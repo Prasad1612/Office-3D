@@ -1,0 +1,4 @@
+flask
+NseKit
+yfinance
+pandas
