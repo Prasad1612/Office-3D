@@ -1323,6 +1323,7 @@ const LIFE={
  Ritu:["Grew up in Shimla and came south for her first job.","Finding the cafeteria.","To see snow with her new friends.","New place, small steps."],
  Aditya:["A college quiz winner from Raipur who loves market history.","Reading about old crashes.","To write market quizzes.","Old mistakes come back in new clothes."],
  Simran:["From Amritsar, she managed festival accounts for her community kitchen.","Checking entries twice.","To manage a fund one day.","Honest books, easy sleep."],
+ Velu:["Served as a temple watchman in Madurai before taking night duty here.","The building is quiet.","To see his daughter become a police officer.","Check the locks, then check again."],
  Candidate:["Took two buses to reach the interview and has revised stop-losses all week.","A little nervous.","To get this job.","Arrive early."],
  Vivek:["Runs a hardware shop and visits to learn about saving.","Waiting with a magazine.","To retire without loans.","Ask what it costs before you buy."],
  Farah:["A school teacher planning for her daughter's studies.","Came with a list of questions.","A library in her street.","Read before you sign."],
@@ -1374,10 +1375,68 @@ const aboutOf=c=>{const L=lifeOf(c),me=PERSONA[c.n];return"I'm "+(c===CD&&c.n===
 function jobOf(c){if(c===CD)c={...c,job:"Candidate",n:c.n};const j=JOB[c.job];if(!j)return"My job: "+c.r+".";
  const qs=(WORK[c.job]||[]).map(q=>q[0]);
  return"My job: "+c.r+(c.n!==c.job&&c.job!=="Candidate"?" (I took over this desk from "+c.job+")":"")+"\n"+j[0]+"\n\nWhat I do:\n"+j.slice(1).map(x=>"• "+x).join("\n")+(qs.length?"\n\nAsk me: "+qs.join(" / "):"")}
+/* ---------- all staff (fiction): character, behaviour, office story ---------- */
+const WHO={
+Aarav:["Curious, warm, a little romantic.","Reads global news aloud and brings two cups of chai.","One Monday he called a gap up and the market opened flat. He wrote 'wait for the open' on a sticky note. It is still on his screen."],
+Rohan:["Loyal, sensitive, steady.","Talks to his sector board as if it can hear him.","He once mixed up two sector names in a meeting. Now he colour-codes every list, and the team copied him."],
+Sana:["Sharp-eyed, patient, affectionate.","Circles patterns in the air with her pen.","She cut a list of forty stocks to three before lunch. The one she skipped hardest was everyone's favourite, and skipping it was right."],
+Meera:["Calm, firm, caring.","Asks 'Where is your stop?' before saying good morning.","She refused a big trade while the room groaned. By evening the same people thanked her with a samosa."],
+Kabir:["Quiet, competitive, hopeful.","Spins a cricket ball while waiting for a setup.","He sat a full day without one trade and called it his best innings of the month."],
+Isha:["Organised, honest, stylish.","Checks her mirror, then her journal.","A journal note from last month stopped the team repeating the same mistake. She underlined it twice."],
+Dev:["Confident, precise, friendly.","Keeps the option chain open even while eating.","He typed a wrong quantity once and caught it before sending. He now reads every order aloud."],
+Neha:["Expressive, quick, dramatic.","Gasps at headlines, then checks the source.","She nearly announced a market shock, then found the news was two years old. The office still says 'check the date'."],
+Arjun:["Inventive, charming, logical.","Sketches formulas on napkins.","His new indicator looked perfect until he tested it on older data. He laughed, scrapped it and built a simpler one."],
+Zoya:["Bold, fair, direct.","Says exactly what she thinks, then listens.","A senior asked her to overlook a late record. She said no politely, and the rule stayed the rule."],
+Priya:["Supportive, alert, practical.","Walks the floor with a notebook and checks on everyone.","When two desks were empty she covered one herself and taught a new joinee the other."],
+"Mr. Mehta":["Patient, sharp, fatherly.","Listens fully before asking one hard question.","On a losing day he ordered tea for the whole floor and said the review could wait until tomorrow."],
+Rajesh:["Methodical, serious, kind underneath.","Counts reports twice and jogs at lunch.","He found a one-rupee mismatch and traced it for an hour. It led to a bigger filing error."],
+Sunita:["Careful, disciplined, generous.","Carries a calculator everywhere.","She held back a costly purchase for one quarter. That saved money paid for better screens."],
+Anil:["Practical, cheerful, quick to act.","Checks switches and the pantry on every round.","The power failed before the open. His backup was running before most people looked up."],
+Vikram:["Funny, fast, generous.","Offers snacks, then jokes about the bill.","He hit his daily loss limit early, shut the screen and ran a quiz for the chai gang instead."],
+Tara:["Level-headed, protective, dry humour.","Taps the desk once when someone rushes.","She made Vikram wait five minutes before a trade. The setup vanished, and so did the loss."],
+Nikhil:["Cheerful, musical, smooth.","Hums while the daily candle forms.","He sang at the office function and held one trade all week. Both went better than expected."],
+Ananya:["Confident, diligent, warm.","Arrives prepared with a neat watchlist.","Someone assumed she was only about style. Her sector notes that morning settled the matter."],
+Harish:["Thoughtful, slow to react, wise.","Reads annual reports with a pencil.","While others chased a rally he kept reading, and found a debt warning on page forty."],
+Divya:["Thrifty, detailed, sincere.","Sorts papers by year.","She spotted the same number copied into two balance sheets, and the report was fixed in time."],
+Kavya:["Encouraging, observant, fair.","Smiles first, then asks the question.","A nervous applicant forgot an answer. She gave him a minute, and he did well."],
+Riya:["Welcoming, lively, attentive.","Remembers names and offers a seat.","A visitor left an umbrella. She recognised it weeks later and returned it at the door."],
+Ramu:["Strict, loyal, early riser.","Salutes Sir and checks every entry.","He stopped a man without a pass. It was a new director, who thanked him for doing the job."],
+Velu:["Quiet, watchful, dependable.","Walks the night round with a torch.","He found a window open before heavy rain and saved two desks of papers."],
+Suresh:["Cheerful, cautious, talkative.","Wipes the car while telling highway tales.","A road closed on the way to a meeting. His old lorry route got Sir there on time."],
+Gopal:["Friendly, humble, attentive.","Knows each person's cup without asking.","On a bad market day he added ginger to every chai. Nobody complained for ten minutes."],
+Lakshmi:["Hardworking, proud, motherly.","Tidies around people without disturbing them.","She found a lost notebook under a desk and returned it without reading a page."],
+Raju:["Sincere, shy, dependable.","Finishes one corner fully before the next.","He stayed late after a celebration so the floor was clean for the morning."],
+Mohan:["Orderly, gentle, sharp memory.","Labels everything.","An auditor asked for an old contract note. He produced it in one minute."],
+Imran:["Calm, clever, helpful.","Says 'Did you restart it?' with a straight face.","The server failed overnight. His tested backup had the office running by opening time."]};
+/* office drama cast (fiction): [name, icon, type, one line, character, behaviour, office story] */
+const CAST=[
+["Aarav","❤️","Office love","Sana and I share chai and charts.","Romantic, open, a bit shy.","Saves the window seat and always brings two cups.","He hid a note in Sana's chart printout. It reached the Monday review first. The room clapped, and she said yes to lunch."],
+["Sana","❤️","Office love","Aarav saves me the window seat.","Sweet, sharp, private.","Pretends to study a chart while smiling.","She wanted it kept secret. Then the whole floor sent her the same heart sticker. She gave up and shared her lunch box with him openly."],
+["Nikhil","🎭","Cheater","Two lunch plans, one very bad calendar.","Charming, careless with promises.","Turns his phone face down and changes the subject.","He promised Friday lunch to two colleagues. Both arrived at the same table. He lost both dates, apologised properly and now keeps one honest calendar."],
+["Kabir","💔","One-side lover","Meera sees a colleague. I see a love story.","Loyal, hopeful, quiet.","Rehearses a line, then asks about stop-losses instead.","He finally asked Meera to coffee. She kindly said no. He thanked her, kept it respectful and went back to being a good teammate."],
+["Neha","👑","Drama queen","One red candle and my whole life flashes by.","Loud, expressive, big-hearted.","Holds her head and announces that everything is over.","Her screen went black and she said goodbye to her career. Imran plugged the cable back in. She took a bow."],
+["Zoya","🔥","Bold girl","I say it straight, in meetings too.","Fearless, honest, fair.","Raises her hand first and does not soften the facts.","A manager took credit for her report. She calmly showed the dated draft in the same meeting, and he corrected himself."],
+["Dev","✨","Handsome guy","Sharp jaw, sharper stop-loss.","Neat, confident, modest.","Fixes his collar and goes straight back to the option chain.","Visitors asked for him at reception all week. He thought it was about futures. Riya is still laughing."],
+["Ananya","💃","Sexy lady","Red outfit, gold earrings, full confidence.","Glamorous, self-assured, clever.","Walks in like it is opening night, then works harder than anyone.","Her red outfit stopped the floor for a moment. Her sector call that day held attention much longer."],
+["Riya","🌸","Beautiful girl","A smile at the door, and a sharp memory.","Graceful, cheerful, attentive.","Tucks a flower by the desk and greets everyone by name.","A courier forgot why he had come after her good morning. She remembered for him: parcel for accounts."]];
+if(!PERSONA.Riya)PERSONA.Riya=P_("🌸","Beautiful girl","",{top:0xec4899,style:"kurta",hair:0x2a140c,x:"flower"});
+CAST.forEach(([n,i,t,b,ch,be,st])=>{Object.assign(PERSONA[n],{i,t,b});WHO[n]=[t+". "+ch,be,st];const c=P.find(q=>q.n===n);if(c&&n==="Riya")build(c)});
+/* one button to meet the cast */
+function showCast(){closeTalk();clearPick();const d=$("npc");d.style.display="block";d.className="pick";d.textContent="";d.appendChild(document.createElement("b")).textContent="Office characters";
+ const box=d.appendChild(document.createElement("div"));box.className="people";
+ CAST.forEach(([n,i,t,,,,st])=>{const c=P.find(q=>q.n===n&&!q.gone),b=box.appendChild(document.createElement("button"));b.appendChild(document.createElement("strong")).textContent=i+" "+t;b.appendChild(document.createElement("small")).textContent=n+(c&&c.g.visible?"":" · not in office");b.disabled=!c;
+  b.onclick=()=>{if(arriving)skipArrival();if(c.g.visible){tapPerson(c);setView("Follow");followTarget=c.g}reply(c,i+" "+t+"\n"+st,[],showCast)}});
+ const x=d.appendChild(document.createElement("button"));x.textContent="Close";x.onclick=()=>d.style.display="none"}
+{const b=document.createElement("button");b.textContent="💘 Characters";b.type="button";b.className=$("aArr").className;b.onclick=showCast;$("acts").appendChild(b);
+ /* sit right after Office stories, once the toolbar has been arranged */
+ setTimeout(()=>{const o=[...$("acts").querySelectorAll("button")].find(q=>/office stories/i.test(q.textContent));if(o)o.after(b)},100)}
+const whoIs=c=>WHO[c.n]||["Eager and careful.","Takes notes and asks before clicking.","I am new here. My first office story is still being written."];
 function chat(c){const L=lifeOf(c),home=()=>menu(c),again=()=>chat(c),to=(label,text,next)=>[label,()=>reply(c,text,next,again)];
  const me=PERSONA[c.n];const o=[
   to("Tell me about yourself",aboutOf(c),[to("Explain your job in detail",jobOf(c))]),
   to("Explain your job in detail",jobOf(c)),
+  to("Character and behaviour","Character: "+whoIs(c)[0]+"\nBehaviour: "+whoIs(c)[1]),
+  to("An office story",whoIs(c)[2]),
   to("How are you today?",L[1],[to("Sounds busy.","It is, but I like it. How is your day?",[to("Good.","Glad to hear it."),to("Not great.","Sorry to hear that. Take a short break, and talk to someone you trust if it stays heavy.")])]),
   to("Tell me your story",L[0]+(me?"\n"+me.i+" "+me.b:""),[to("What is your dream?",L[2],[to("I hope you get there.","Thank you. That means a lot.")])]),
   to("Any advice for me?",L[3],[to("Thank you.","Any time.")])];
@@ -1402,6 +1461,8 @@ const menu0=menu;menu=function(c,all){if(all)return menu0(c,true);const show=()=
 P.concat(Object.keys(LIFE).map(n=>({n}))).forEach(c=>c.n.toUpperCase().split(/[^A-Z]+/).forEach(w=>SKIP.add(w)));
 const runAsk0=runAsk;runAsk=function(c,q){const low=q.trim().toLowerCase(),back=()=>menu(c),hit=mine(c).find(([k])=>k.toLowerCase()===low);
  if(hit)return reply(c,hit[1],[],back);
+ if(/office story/.test(low))return reply(c,whoIs(c)[2],[],back);
+ if(/character|behaviou?r|personality/.test(low))return reply(c,"Character: "+whoIs(c)[0]+"\nBehaviour: "+whoIs(c)[1],[],back);
  if(/your (job|work|role)|what do you do|job detail/.test(low))return reply(c,jobOf(c),[],back);
  if(/about (yourself|you$)/.test(low))return reply(c,aboutOf(c),[],back);
  if(/story|about (you|your)|your life/.test(low))return reply(c,lifeOf(c)[0],[],back);
