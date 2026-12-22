@@ -78,6 +78,12 @@ body.clean{--cw:0px}body.clean #log{display:none}
 body.clean .zoom{display:none}@media (pointer:coarse){.zoom{display:none}}
 .ttl{display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;column-gap:8px}.ttl small{grid-column:1/-1}.ttl #live{justify-self:start;line-height:1.2;white-space:nowrap;text-shadow:none}
 .spd,.nav{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.75rem}.spd input{flex:1;min-width:0}.nav button{flex:1;padding:6px;border:0;border-radius:8px;background:rgba(255,255,255,.12);color:inherit;cursor:pointer}.nav button:disabled{opacity:.4;cursor:default}
+.spd input{-webkit-appearance:none;appearance:none;height:18px;background:transparent;cursor:pointer;--p:0%}
+.spd input::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,#2f6bff var(--p),rgba(255,255,255,.12) var(--p))}
+.spd input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border:0;border-radius:50%;background:#2f6bff}
+.spd input::-moz-range-track{height:4px;border-radius:4px;background:rgba(255,255,255,.12)}
+.spd input::-moz-range-progress{height:4px;border-radius:4px;background:#2f6bff}
+.spd input::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#2f6bff}
 </style></head><body>
 <div class="ttl">🏢 Trading Office <span id="live" class="pill">connecting</span><small>Tap a person to talk · tap a desk for a task · 2 fingers to zoom and move</small></div>
 <div class="top"><span id="mood" class="pill calm">🙂</span><span id="week" class="pill"></span><span id="sess" class="pill" style="align-self:flex-start;font-size:.7rem;margin:0"></span><div id="views"></div><div id="acts"><button id="aArr">🚘 CEO arrival</button><button id="aSkip">⏭ Skip</button><button id="aBrk">💬 Break time</button><button id="aWork">💼 Back to work</button></div></div>
@@ -447,7 +453,7 @@ const HIST=[];let viewI=0,flow=0;
 function navState(){$("prevA").disabled=viewI<=0;$("nextA").disabled=viewI>=HIST.length-1}
 function review(i){const r=HIST[i];viewI=i;navState();if(!r)return;hud(i,"review");$("hp").textContent=r.say||"";$("rows").innerHTML=r.rows.map(a=>`<div><span>${a[0]}</span><b class="${a[2]||""}">${a[1]}</b></div>`).join("");$("chips").innerHTML="";showChart(r.sym||ctx.sym,i>=3&&ctx.risk?ctx.levels:[])}
 $("prevA").onclick=()=>review(viewI-1);$("nextA").onclick=()=>review(viewI+1);navState();
-$("spd").oninput=e=>{SPD=+e.target.value;$("spv").textContent=SPD+"x"};
+$("spd").oninput=e=>{SPD=+e.target.value;$("spv").textContent=SPD+"x";e.target.style.setProperty("--p",(SPD-1)*100+"%")};
 function showResult(i,res){HIST[i]=res;viewI=i;navState();$("hp").textContent=res.err?"⚠ "+(res.rows[0]?res.rows[0][0]+": "+res.rows[0][1]:""):"Live results from "+ST[i].n;
  $("rows").innerHTML=res.rows.map(r=>`<div><span>${r[0]}</span><b class="${r[2]||""}">${r[1]}</b></div>`).join("");
  $("chips").innerHTML="";(res.chips||[]).forEach(c=>{const b=document.createElement("button");b.textContent=c.t;b.className=c.c;b.onclick=c.fn;$("chips").appendChild(b)});
