@@ -424,7 +424,7 @@ async function meeting(){if(arriving)skipArrival();running=false;setRun();const 
  for(const e of L){if(my!==tok||e[0].group!==g)break;await speak(e[0],e[1],my);g.ms.forEach(q=>{if(q!==e[0]&&Math.random()<.5)emote(q,"nod",1.2)});await sleep(700)}
  if(my===tok){B.style.opacity=0;if(groups.includes(g))disband(g);setView("All")}}
 /* ---------- camera ---------- */
-const VIEWS={All:[-1,5,74],Floor:[0,-3,26],Entry:[-21,4,19],CEO:[14,-8,13],Meeting:[13,8,16],Games:[-13,-8,17],"Café":[0,9,16],Follow:[0,0,17],Parking:[-28,0,21],Reception:[-13,0,13],Lounge:[-13.5,18,15],Washroom:[-4.5,18,15],HR:[4.5,15.5,15],Analysts:[13,18,19]};
+const VIEWS={All:[1,6,78],Floor:[0,-3,26],Entry:[-21,4,19],CEO:[14,-8,13],Meeting:[13,8,16],Games:[-13,-8,17],"Café":[0,9,16],Follow:[0,0,17],Parking:[-28,0,21],Reception:[-13,0,13],Lounge:[-13.5,18,15],Washroom:[-4.5,18,15],HR:[4.5,15.5,15],Analysts:[13,18,19]};
 const VW=()=>innerWidth-(innerWidth>700&&document.body.classList.contains("chat")&&!document.body.classList.contains("clean")?320:0);
 const portrait=()=>VW()<innerHeight;
 let az=.55,el=.72,dist=50,view="All",followTarget=null;const tg=new T.Vector3(-6,.8,0),goal={x:-6,z:0,d:0};
@@ -595,7 +595,7 @@ cab(1.4,22.8,1.8);cab(7.6,22.8,1.8);box(2.4,1.2,.08,0xf4f6fb,4.5,1.7,23.3);box(.
 const sofa=(x,z)=>{box(.8,.45,2,0x4a2f2a,x,.23,z);box(.25,.75,2,0x4a2f2a,x+.4,.6,z);block(x-.4,z-1,x+.5,z+1)};
 sofa(17.2,-8.2);sofa(17.2,-1.4);box(.8,.35,1.1,0x3b2f2a,15.9,.18,-8.2);block(15.5,-8.8,16.3,-7.6);
 cab(16.6,-11.6,1.6);cab(11.3,-11.6,1);cab(16.4,-3.6,1.6);cab(12,2.6,1.6);
-[0,1,2].forEach(i=>{cyl(.09,.05,.3,0xf6c445,16.2+i*.4,1.66,-11.6);box(.04,.8,1.1,[0x2f6bff,0x12b886,0xf59f00][i],17.9,2,[-10,-2.8,1.8][i])});
+[0,1,2].forEach(i=>{cyl(.09,.05,.3,0xf6c445,16.2+i*.4,1.66,-11.6);box(.04,.8,1.1,[0x2f6bff,0x12b886,0xf59f00][i],17.9,2,[-10,-2.8,2.5][i])});
 box(.9,.9,.7,0xd9dde6,8.9,.45,-6);box(.7,.2,.5,0x30374a,8.9,1,-6);block(8.4,-6.4,9.4,-5.6);
 box(.5,1,.5,0xf4f6fb,8.9,.5,-2.6);cyl(.22,.22,.5,0x6fc3ff,8.9,1.25,-2.6);block(8.6,-2.9,9.2,-2.3);
 cab(-8.6,-11.6,1.6);cab(8.9,-9,.9);
@@ -773,14 +773,15 @@ const eye=document.createElement("button");eye.className="fab";eye.id="eye";eye.
 /* ---------- surroundings: lawn, compound, trees, server room, daylight ---------- */
 const deco=(m)=>{m.castShadow=false;return m};
 const trees=new T.Group();S.add(trees);
-{const at=[];for(let x=-34;x<=24;x+=5.2)at.push([x,-16.5,1+(x&1)*.15]);for(let z=-9;z<=24;z+=5.5)at.push([35,z,1.1],[-37.5,z,1]);for(let x=-30;x<=20;x+=6)at.push([x,28.5,.95]);
+{const at=[];for(let x=-34;x<=31;x+=5.2)at.push([x,-16.5,1+(x&1)*.15]);for(let z=-9;z<=24;z+=5.5)at.push([35,z,1.1],[-37.5,z,1]);for(let x=-30;x<=20;x+=6)at.push([x,28.5,.95]);
  const trunk=new T.InstancedMesh(new T.CylinderGeometry(.18,.25,1.4,8),M(0x6b4a2a),at.length),leaf=new T.InstancedMesh(new T.SphereGeometry(1,8,6),M(0x2f7d46),at.length*3),o=new T.Object3D();
  at.forEach(([x,z,k],i)=>{o.position.set(x,.5,z);o.scale.setScalar(1);o.updateMatrix();trunk.setMatrixAt(i,o.matrix);[[0,1.9,.9],[.4,1.6,.6],[-.4,1.65,.65]].forEach((p,j)=>{o.position.set(x+p[0],p[1],z);o.scale.setScalar(p[2]*k);o.updateMatrix();leaf.setMatrixAt(i*3+j,o.matrix)})});
  trunk.frustumCulled=leaf.frustumCulled=false;trees.add(trunk,leaf)}
 /* IT server room */
-deco(box(5,.2,7.6,0x2b3040,20.9,-.1,-8));const leds=[];
-[-10.5,-8,-5.5].forEach(z=>{box(1,2.2,1.4,0x14171f,21.6,1.1,z);for(let i=0;i<8;i++){const l=box(.04,.06,.9,0,21.08,.35+i*.23,z,null,{color:0x103020,emissive:i%2?0x2fe0a0:0x2fe0a1});l.castShadow=false;if(!leds.includes(l.material))leds.push(l.material)}});
-glass(18.3,-11.8,18.3,-4.2,2.2);glass(18.3,-11.8,23.4,-11.8,2.2);glass(18.3,-4.2,20,-4.2,2.2);glass(22,-4.2,23.4,-4.2,2.2);floor(5.4,17.4,20.8,4.5,M(0x2b3350),-.11);block(17.9,-12,18.2,3,.1);sign("SERVER ROOM","#39d0ff",20.9,2.7,-11.8,0,3);label("🖥 Server room",21,3.4,-8);
+floor(13.5,36,24.75,6,M(0xffffff,{map:woodT,roughness:.45}),-.104);
+deco(box(5.5,.02,8,0x2b3040,28.75,.012,-8));const leds=[];
+[-10.5,-8,-5.5].forEach(z=>{box(1,2.2,1.4,0x14171f,30.4,1.1,z);for(let i=0;i<8;i++){const l=box(.04,.06,.9,0,29.88,.35+i*.23,z,null,{color:0x103020,emissive:i%2?0x2fe0a0:0x2fe0a1});l.castShadow=false;if(!leds.includes(l.material))leds.push(l.material)}block(29.9,z-.7,30.9,z+.7)});
+glass(26,-12,26,-7,2.2);glass(26,-5,26,-4,2.2);glass(26,-4,31.5,-4,2.2);sign("SERVER ROOM","#39d0ff",28.75,2.9,-11.8,0,3);label("🖥 Server room",28.75,3.4,-8);
 setInterval(()=>leds.forEach(l=>l.emissiveIntensity=Math.random()<.3?.15:1.2),700);
 
 /* ---------- support staff + ordered morning arrival ---------- */
@@ -790,7 +791,7 @@ const build2=build;build=function(c){build2(c);const b=c.g.userData.b;if(c.role=
  if(c.role==="clerk")box(.34,.26,.1,0xf59f00,0,1.02,.3,b);if(c.role==="tech")box(.3,.2,.04,0x111522,0,1.05,.3,b)};
 const support=(n,r,i,fem,role,x,z,face)=>{const c=person(n,r,i,0xb57c55,0x14100d,fem,role,{x,z,face});c.stand=true;c.inside=true;c.g.position.set(x,0,z);return c};
 const CL1=support("Lakshmi","Cleaning staff",24,true,"cleaner",-9.5,3,0),CL2=support("Raju","Cleaning staff",25,false,"cleaner",7.5,3,0);
-const CK=support("Mohan","Office clerk",26,false,"clerk",-8.6,-10.4,0),SV=support("Imran","Server technician",27,false,"tech",20.2,-8,Math.PI/2);
+const CK=support("Mohan","Office clerk",26,false,"clerk",-8.6,-10.4,0),SV=support("Imran","Server technician",27,false,"tech",28.8,-8,Math.PI/2);
 const cones=[-7.5,-4.5,-1.5,1.5,4.5].map(z=>{const m=cyl(.03,.18,.45,0xf97316,-26.9,.28,z);m.visible=false;return m});
 const EARLY=[HR,RC,TB,CL1,CL2,CK,SV];
 const banner=document.createElement("div");banner.style.cssText="position:absolute;left:50%;transform:translateX(-50%);bottom:110px;z-index:4;background:#0b1020ee;color:#fff;padding:8px 14px;border-radius:12px;font-size:.8rem;white-space:nowrap;display:none;pointer-events:none";document.body.appendChild(banner);
@@ -842,41 +843,59 @@ $("hud").classList.add("min");$("mn").textContent="▴";
 setInterval(async()=>{if(!$("cAuto").checked)return;pollMood();if(running||lastI==null)return;try{showResult(lastI,await H[lastI]())}catch(e){}},30000);
 addEventListener("resize",size);size();hud(-1);bioScreen("ID CHECK","");setMood();setView("All");loop();arrival();
 api("/api/status").then(()=>{$("live").textContent="server ok";getChart("NIFTY 50","15m").catch(()=>0);pollMood()}).catch(()=>{$("live").className="pill demo";$("live").textContent="server offline";$("hp").textContent="Start the Python server (python server.py), then open http://localhost:5000";moodSrc=" (no data)";setMood()});
-/* ---------- east wing: training room, phone booths, first aid ---------- */
-carpet(5,9.8,20.8,1,0x24406b);carpet(5,6.4,20.8,9.8,0x2f4a3c);
-box(3.6,1.9,.12,0x0a0e1a,20.8,1.6,-3.9);{const m=new T.Mesh(new T.PlaneGeometry(3.3,1.65),wallS.m);m.position.set(20.8,1.6,-3.82);S.add(m)}block(19,-4,22.6,-3.7);
-const CLASS=[];[-.6,1.6].forEach(z=>[19.4,20.8,22.2].forEach(x=>{chair(x,z,Math.PI,0x2a3a5a);CLASS.push({x,z,face:Math.PI})}));
-sign("TRAINING ROOM","#2fe0a0",20.8,2.95,-3.9,0,3);
-glass(18.3,6.2,19.8,6.2,1.6);glass(21.8,6.2,23.4,6.2,1.6);
-[7.9,9.9].forEach(z=>{box(1.3,2.2,.1,0x3b4a6b,22.7,1.1,z-.8);box(.1,2.2,1.6,0x3b4a6b,23.35,1.1,z);box(.5,.08,.9,0xd9dde6,23,1,z);box(.12,.18,.3,0x111522,23.1,1.14,z);chair(22.3,z,Math.PI/2);block(22.6,z-.85,23.5,z+.85)});
-box(2,.4,.9,0xe8ecf5,19.6,.3,12.2);box(.5,.16,.7,0x6fc3ff,18.9,.58,12.2);block(18.6,11.7,20.6,12.7);
-box(.9,1,.3,0xf4f6fb,21.8,1.3,12.8);box(.5,.14,.04,0xd6303a,21.8,1.3,12.62);box(.14,.5,.04,0xd6303a,21.8,1.3,12.62);block(21.3,12.6,22.3,13);
-plant(18.8,-3.4);plant(23,5.4);plant(23,12.4);
-label("📚 Training",20.8,3.2,1);label("📞 Phone booths · first aid",20.8,2.8,10);
+/* ---------- east side: training room, phone booths, first aid ---------- */
+carpet(5.5,10,28.75,1,0x24406b);carpet(5.5,7,28.75,9.5,0x2f4a3c);
+box(3.6,1.9,.12,0x0a0e1a,28.75,1.6,-3.8);{const m=new T.Mesh(new T.PlaneGeometry(3.3,1.65),wallS.m);m.position.set(28.75,1.6,-3.72);S.add(m)}block(26.9,-3.9,30.6,-3.6);
+const CLASS=[];[-.6,1.6].forEach(z=>[27.3,28.7,30.1].forEach(x=>{chair(x,z,Math.PI,0x2a3a5a);CLASS.push({x,z,face:Math.PI})}));
+sign("TRAINING ROOM","#2fe0a0",28.75,2.95,-3.75,0,3);
+glass(26,-4,26,3,1.6);glass(26,5,26,6,1.6);glass(26,6,31.5,6,1.6);
+[7.9,9.9].forEach(z=>{box(1.3,2.2,.1,0x3b4a6b,30.7,1.1,z-.8);box(.1,2.2,1.6,0x3b4a6b,31.35,1.1,z);box(.5,.08,.9,0xd9dde6,31,1,z);box(.12,.18,.3,0x111522,31.1,1.14,z);chair(30.3,z,Math.PI/2);block(30.6,z-.85,31.5,z+.85)});
+box(2,.4,.9,0xe8ecf5,28.1,.3,12.2);box(.5,.16,.7,0x6fc3ff,27.4,.58,12.2);block(27.1,11.7,29.1,12.7);
+box(.9,1,.3,0xf4f6fb,30.2,1.3,12.8);box(.5,.14,.04,0xd6303a,30.2,1.3,12.62);box(.14,.5,.04,0xd6303a,30.2,1.3,12.62);block(29.7,12.6,30.7,13);
+glass(26,6,26,7.8,1.6);glass(26,10.4,26,13,1.6);glass(26,13,31.5,13,1.6);
+label("📚 Training",28.75,3.2,1);label("📞 Phone booths · first aid",28.75,2.8,10);
 const LESSONS=["Risk first: decide the stop before the entry.","Position size comes from risk, not from confidence.","No setup, no trade.","Write every trade in the journal."];
 async function training(){if(arriving)skipArrival();if(groups.some(g=>g.kind==="class"))return;running=false;setRun();const my=++tok;B.style.opacity=B2.style.opacity=0;cur=null;closeTalk(false);
  groups.filter(g=>g.ms.includes(MG)).forEach(g=>disband(g));
  const ms=shuffle(free4().filter(c=>!c.notice)).slice(0,6),g={kind:"class",ms:[MG,...ms],until:Date.now()+90000};groups.push(g);setView("Training");
- const ok=await Promise.all(g.ms.map((c,i)=>i?join(c,g,CLASS[i-1].x,CLASS[i-1].z,CLASS[i-1].face,"meet",true):join(c,g,22.9,-2.6,-.6,"guide")));
+ const ok=await Promise.all(g.ms.map((c,i)=>i?join(c,g,CLASS[i-1].x,CLASS[i-1].z,CLASS[i-1].face,"meet",true):join(c,g,30.9,-2.6,-.6,"guide")));
  if(ok.every(Boolean))for(const t of LESSONS){if(my!==tok||MG.group!==g)break;await speak(MG,t,my);await sleep(1400)}
  if(my===tok)B.style.opacity=0;if(groups.includes(g))disband(g,"Good session. Back to the desks.")}
-VIEWS.Training=[20.8,2,17];
+VIEWS.Training=[28.75,2,18];
 {const b=document.createElement("button");b.textContent="Training";b.onclick=()=>setView("Training");$("views").appendChild(b)}
 {const b=document.createElement("button");b.textContent="📚 Class";b.onclick=training;$("acts").appendChild(b)}
 /* ---------- executive wing and the reporting chain ---------- */
-floor(8,21,27.5,-1.5,M(0x2b3350),-.11);carpet(5.8,9.8,28.5,-7,0x3b3050);carpet(5.8,10.8,28.5,3.5,0x1f4650);
-glass(25.6,-12,31.5,-12,2.4);glass(31.5,-12,31.5,9,2.4);glass(25.6,9,31.5,9,1.6);glass(25.6,-2,31.5,-2,2.2);
-glass(25.6,-12,25.6,-7,2.2);glass(25.6,-5,25.6,-2,2.2);glass(25.6,-2,25.6,2.5,2.2);glass(25.6,4.5,25.6,9,2.2);
-[[-7.5,"CFO"],[3,"COO"]].forEach(([z,n])=>{desk(28.8,z,0,2.6,0x3b2416);chair(28.8,z-1.3,0,0x4a2c1a);chair(28.8,z+1.6,Math.PI);plant(30.6,z-2.8);box(.6,1.5,2,0x8a93a8,30.9,.75,z+1);block(30.5,z-.1,31.3,z+2.1);
- sign(n+" OFFICE",n==="CFO"?"#2fe0a0":"#39d0ff",28.6,2.9,n==="CFO"?-11.9:-1.9,0,2.6);label(n==="CFO"?"💰 CFO":"⚙ COO",28.6,3.3,z)});
+carpet(5.6,7.8,21,-8,0x3b3050);carpet(5.6,6.8,21,-.5,0x1f4650);
+/* shared walls with a connecting door from CEO to CFO and from Manager to COO */
+glass(18,-12,18,-6.9,2.4);glass(18,-5.1,18,.1,2.4);glass(18,1.9,18,3,2.4);
+glass(23.8,-12,23.8,-7,2.2);glass(23.8,-5,23.8,-4,2.2);glass(23.8,-4,23.8,-1.4,2.2);glass(23.8,.6,23.8,3,2.2);
+glass(18,-4,23.8,-4,2.4);glass(18,3,23.8,3,2.2);
+[[-8,"CFO","#2fe0a0"],[0,"COO","#39d0ff"]].forEach(([z,n,col])=>{desk(21,z,0,2.8,0x3b2416);chair(21,z-1.3,0,0x4a2c1a);chair(21,z+1.6,Math.PI);plant(18.8,z-3);box(1.6,1.5,.55,0x8a93a8,22.6,.75,z-3.55);block(21.8,z-3.85,23.4,z-3.25);
+ sign(n+" OFFICE",col,20.6,2.9,z===-8?-11.9:-3.9,0,2.6);label((n==="CFO"?"💰 ":"⚙ ")+n,21,3.3,z)});
+/* outer walls close the rectangle */
+glass(18.3,-12,31.5,-12,2.6);glass(31.5,-12,31.5,23.8,2.2);
+/* visitor lounge */
+carpet(5.6,7.8,21,9,0x3d2a55);[5.9,11.6].forEach(z=>{box(2.6,.45,.8,0x7a4a6a,21,.23,z);box(2.6,.7,.25,0x7a4a6a,21,.6,z+(z<8?-.4:.4));block(19.7,z-.6,22.3,z+.6)});
+box(1.6,.4,.9,0x6b5440,21,.2,8.75);block(20.2,8.3,21.8,9.2);plant(18.8,8.8);plant(23,8.8);plant(24.9,-11);plant(24.9,12);glass(18,13,23.8,13,1.6);label("🤝 Visitor lounge",21,2.6,9);
+/* dining hall */
+glass(18,14,18,17.6,1.6);glass(18,20.4,18,23.8,1.6);carpet(7,9.8,21.8,18.8,0x5a4020);
+const DINE=[];[[20.2,16.4],[23.4,16.4],[20.2,20.6],[23.4,20.6]].forEach(([x,z])=>{cyl(.75,.75,.08,0xe8e1d0,x,1,z);cyl(.08,.08,1,0x888fa8,x,.5,z);[-.25,.25].forEach(o=>cyl(.16,.13,.05,0xffffff,x+o,1.07,z));block(x-.7,z-.7,x+.7,z+.7,.1);
+ DINE.push({x:x-1.15,z,face:Math.PI/2},{x:x+1.15,z,face:-Math.PI/2})});
+box(5,1.1,.7,0x2b2f45,21.8,.55,23.2);box(5.2,.08,.9,0xd9dde6,21.8,1.13,23.2);block(19.2,22.7,24.4,23.7);sign("DINING HALL","#f6c445",21.8,2.6,23.6,0,3);label("🍱 Dining hall",21.8,2.8,18.5);DAY[2][4]=DINE;
+/* gym */
+glass(25.6,14,25.6,17.6,1.6);glass(25.6,20.4,25.6,23.8,1.6);carpet(5.6,9.8,28.6,18.8,0x2d3342);
+[27.4,29.8].forEach(x=>{box(.9,.18,2,0x14171f,x,.12,21.4);box(.1,1.2,.1,0x888fa8,x-.4,.7,22.3);box(.1,1.2,.1,0x888fa8,x+.4,.7,22.3);box(.9,.35,.12,0x222a44,x,1.4,22.3);block(x-.55,20.3,x+.55,22.5)});
+[27.2,28.6,30].forEach((x,i)=>box(.9,.04,2,[0x12b886,0x2f6bff,0xf472b6][i],x,.05,16.2));
+box(.5,.7,2.4,0x555b70,30.9,.35,18.9);[-.8,0,.8].forEach(o=>{const d=cyl(.18,.18,.6,0x15171f,30.9,.85,18.9+o);d.rotation.z=Math.PI/2});block(30.6,17.6,31.3,20.2);
+sign("GYM","#2fe0a0",28.6,2.6,23.6,0,2.4);label("🏋 Gym",28.6,2.8,18.5);
 /* team manager moves next to the team; the cabin goes to the new manager */
 desk(-10,-5.8,Math.PI,2.2,0x5a4636);chair(-10,-4.6,Math.PI,0x1f4e5f);MG.home={x:-10,z:-4.6,face:Math.PI};
 const exec=(n,r,i,skin,hair,fem,top,home)=>{const c=person(n,r,i,skin,hair,fem,"mgr",home);c.exec=top;build(c);c.stand=true;c.g.position.set(home.x,0,home.z);c.ty=c.face=home.face;
  if(arriving){c.g.visible=false;c.inside=false}else{c.inside=true;work(c)}return c};
 const outfit3=outfit;outfit=function(c,d){return c.exec?{top:c.exec,inner:0xf4f6fb,tie:c.fem?null:0x8b1e2d,pant:0x1c2333,shoe:0x0c0c0c,style:"blazer",name:"Business formal"}:outfit3(c,d)};
 const MNG=exec("Rajesh","Manager",28,0xc99470,0x2a2a30,false,0x2b2d33,{x:14,z:-1.3,face:0});
-const CFO=exec("Sunita","CFO",29,0xe0b08c,0x1c1210,true,0x14532d,{x:28.8,z:-8.8,face:0});
-const CFO_=CFO,COO=exec("Anil","COO",30,0xb87a56,0x15110e,false,0x1e3a8a,{x:28.8,z:1.7,face:0});
+const CFO=exec("Sunita","CFO",29,0xe0b08c,0x1c1210,true,0x14532d,{x:21,z:-9.3,face:0});
+const COO=exec("Anil","COO",30,0xb87a56,0x15110e,false,0x1e3a8a,{x:21,z:-1.3,face:0});
 const EXEC=[MNG,CFO,COO];EARLY.push(...EXEC);
 const boss_=c=>c===BS?null:c===MG?MNG:EXEC.includes(c)?BS:c===HR||c===RC||c===GD||c===DR||["cleaner","clerk","tech","helper"].includes(c.role)?COO:c===CD?HR:MG;
 let reporting=false,repN=0,repT=200;
@@ -902,6 +921,8 @@ setInterval(()=>{if(!document.hidden&&--repT<=0){repT=240;reports(false)}},1000)
 {const b=document.createElement("button");b.textContent="📋 Reports";b.onclick=()=>{if(arriving)skipArrival();running=false;setRun();reports(true)};$("acts").appendChild(b)}
 sb.onclick=()=>{staffList();$("npc").children[1].textContent="Staff → Priya (Team Manager) → Rajesh (Manager) → Mr. Mehta (CEO)\nCFO and COO → CEO · HR and support staff → COO"};
 
+VIEWS.Executive=[17,-4,24];VIEWS.Dining=[25,18,21];
+["Executive","Dining"].forEach(n=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>setView(n);$("views").appendChild(b)});
 /* ---------- toggles: trees, performance ---------- */
 const treeB=document.createElement("button"),liteB=document.createElement("button");$("acts").prepend(treeB,liteB);
 function setTrees(on){trees.visible=on;treeB.textContent=on?"🌳 Hide trees":"🌳 Show trees";pref("to_trees",on?"1":"0");R.shadowMap.needsUpdate=true}

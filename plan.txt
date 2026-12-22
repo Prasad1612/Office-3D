@@ -42,3 +42,189 @@ every character speak chat like log show right side then that chat hide options 
 
 
 Chat with face, want white scroll I hate it, employees report to team manager, team manager report to manager.. Then manager reported to CEO.. Also add CFO COO.
+
+
+
+
+
+
+
+
+game zone & gym near place set.. dinning hall & cafetria merged , visitor lounge & lounge & library merged & placed near reception area. ceo, manager, cfo coo place better area give
+
+all office area better size real office like better set..(why bed huge room hr huge room )
+
+
+then every character work Position based talk to him box ask details show ok..
+
+desktop view zoom in zoom out button add..
+
+market analysis walk move do something add..
+
+
+
+
+
+server.py
+
+pre-open time
+
+gifty nifty near future compare gap up, gap down opening find..
+
+# # 🔹 Fetch live Gift Nifty & USDINR data
+# print(get.cm_live_gifty_nifty())                                                          #  Gift Nifty & USDINR data
+
+then nifty50 vs nifty future permium discount points & % tell
+
+yesterday fii dii cash market fno how money involed analysis
+
+# # 🔹 FII/DII Activity
+# print(get.cm_eod_fii_dii_activity())                                                      # Latest FII/DII trading activity
+
+# # 🔹 FII Stats
+# print(get.fno_eod_fii_stats("17-10-2025"))                                                # FII statistics for a specific trade date (DD-MM-YYYY)
+
+
+# # 🔹 Security Ban
+# print(get.fno_eod_sec_ban("17-10-2025"))                                                  # Securities in ban period (DD-MM-YYYY)
+
+# # 🔹 MWPL (Market Wide Position Limit)
+# print(get.fno_eod_mwpl_3("17-10-2025"))                                                   # MWPL data for a specific trade date (DD-MM-YYYY)
+
+# # 🔹 Combined Open Interest
+# print(get.fno_eod_combine_oi("17-10-2025"))                                               # Combined OI data (DD-MM-YYYY)
+
+# # 🔹 Participant-Wise Open Interest
+# print(get.fno_eod_participant_wise_oi("17-10-2025"))                                      # Participant-wise OI data (DD-MM-YYYY)
+# print(get.fno_eod_participant_wise_oi("17-10-2025",raw_data=True)) 
+
+# # 🔹 Participant-Wise Volume
+# print(get.fno_eod_participant_wise_vol("17-10-2025"))                                     # Participant-wise volume data (DD-MM-YYYY)
+# print(get.fno_eod_participant_wise_vol("17-10-2025",raw_data=True)) 
+
+
+
+
+# # 🔹 Today's Event Calendar
+# print(get.cm_live_today_event_calendar())                                                 # Today's corporate events
+
+
+
+pre market time 9:00am to 9:15am
+
+nifty opening analysis
+
+fno stocks & future pre market  better analysis
+
+# # 🔹 Pre-Open Market Stocks 
+# print(get.pre_market_info("Securities in F&O"))                                           # F&O Stocks Pre-Open
+
+# # 🔹 Pre-Open Market Derivatives
+# print(get.pre_market_derivatives_info("Stock Futures"))                                   # Derivatives Pre-Open data "Index Futures" | "Stock Futures"
+
+best trade opurtunity find..
+
+
+market hours
+
+market statistics analysis
+
+# # 🔹 Fetch live Capital Market statistics from NSE
+# print(get.cm_live_market_statistics())                                                    #  Capital Market statistics
+
+# # 🔹 Most Active Equities
+# print(get.cm_live_most_active_equity())                                                   # Most active equities by traded value
+# print(get.cm_live_most_active_equity("value"))                                            # Most active equities by traded value
+# print(get.cm_live_most_active_equity("volume"))                                           # Most active equities by traded volume
+
+# # 🔹 Volume Spurts
+# print(get.cm_live_volume_spurts())                                                        # Volume Spurts
+
+# # 🔹 52-Week High
+# print(get.cm_live_52week_high())                                                          # Stocks hitting 52-week highs
+
+# # 🔹 52-Week Low
+# print(get.cm_live_52week_low())                                                           # Stocks hitting 52-week lows
+
+# # 🔹 Block Deals
+# print(get.cm_live_block_deal())                                                           # Recent block deal data
+
+
+
+nifty trend, futures performence, buildup , oi, chng in oi% ,  options chain ce pe iv ,  oi, chng in oi% 
+
+# # 🔹 Futures Data
+# print(get.fno_live_futures_data("NIFTY"))                                                 # Index futures data for a symbol
+
+# # 🔹 All Futures & Options contracts Data                 
+# #           (JSON format only)
+# print(get.symbol_full_fno_live_data("TCS"))  
+
+india vix..
+
+sector performence
+
+# # 🔹 All NSE Indices Live Data
+# print(get.index_live_all_indices_data())                                                  # All Indices Live Snapshot
+
+best & worst sector performence top or bottom stocks pick 
+
+# # 🔹 Specific Index Constituents
+# print(get.index_live_indices_stocks_data("Nifty 50"))                                     # Nifty 50 Stocks DataFrame     (Raw)
+# print(get.index_live_indices_stocks_data("Securities in F&O", short=True))                # FnO Stocks DataFrame          (Short)
+
+# # 🔹 Equity Information
+# print(get.cm_live_equity_info("RELIANCE"))                                                # Equity details for a symbol
+
+that stocks  futures performence, buildup , oi, chng in oi% ,  options chain ce pe iv ,  oi, chng in oi% 
+
+# # 🔹 Futures Data
+# print(get.fno_live_futures_data("RELIANCE"))                                              # Stock futures data for a symbol
+
+# # 🔹 Most Active Underlying
+# print(get.fno_live_most_active_underlying())                                              # Most Active Underlying
+
+# # 🔹 Change in Open Interest
+# print(get.fno_live_change_in_oi())                                                        # Change in Open Interest
+
+# # 🔹 All Futures & Options contracts Data                 
+# #           (JSON format only)
+# print(get.symbol_full_fno_live_data("TCS"))  
+
+
+# # 🔹 Active Contracts
+# print(get.fno_live_active_contracts("NIFTY"))                                             # Active index option contracts
+# print(get.fno_live_active_contracts("NIFTY", expiry_date="30-Jun-2026"))                  # Active index contracts with expiry
+
+# print(get.fno_live_active_contracts("RELIANCE"))                                          # Active stock option contracts
+
+
+
+vwap near stock find
+# # 🔹 Specific Index Heatmap (For Vwap use only (upto 50 Symbols))
+# print(get.index_live_heatmap("Nifty 50"))                                                 # Nifty 50 Stocks Vwap data
+
+
+vwap, volume profile, smc concepts use..
+
+
+market hours 3:00 pm to 3:30pm
+
+trade close adviced,then today market & trades analysis
+
+
+CAS analysis
+
+# # 🔹 Closing Auction Session — all symbols reporting this tick
+# print(get.nse_closing_auction_session())                                                  # DataFrame, all CAS symbols
+
+
+then after market hours next day plan, stock pick  do analysis..
+
+
+
+
+
+
+
+
