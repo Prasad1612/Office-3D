@@ -2,7 +2,7 @@
 Run:  pip install -r requirements.txt && python server.py   ->  http://localhost:5000
 NSE live data via NseKit, charts via yfinance. If a source fails, the API returns
 clearly flagged DEMO data so the office still runs (UI shows LIVE / DEMO)."""
-import os, time, math, random, datetime as dt, functools
+import os, re, time, math, random, datetime as dt, functools
 import pandas as pd
 from flask import Flask, jsonify, request, send_from_directory
 
@@ -207,6 +207,431 @@ def r_ban(): return jsonify(ban())
 def r_chart():
     iv = request.args.get("interval", "15m"); iv = iv if iv in ("5m", "15m", "1d") else "15m"
     return jsonify(candles(request.args.get("symbol", "NIFTY 50").upper(), iv))
+
+# ======================= market desk reports =======================
+# Each report uses LIVE data only. If NSE does not answer, the section says so;
+# demo numbers are never used here.
+IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
+
+def now_ist(): return dt.datetime.now(IST)
+
+def phase():
+    n = now_ist(); m = n.hour * 60 + n.minute
+    if n.weekday() > 4: return "after"
+    return ("before" if m < 540 else "preopen" if m < 555 else "market" if m < 900
+            else "close" if m < 930 else "cas" if m < 945 else "after")
+
+class NoData(Exception): pass
+
+_raw = {}
+def nget(ttl, method, *args):
+    """Cached NseKit call. Raises NoData instead of returning nothing."""
+    if nse is None: raise NoData("NseKit is not installed")
+    k = (method,) + args; hit = _raw.get(k)
+    if hit and time.time() - hit[0] < ttl: v = hit[1]
+    else:
+        try: v = getattr(nse, method)(*args)
+        except Exception as e:
+            print(method, args, "->", e); v = None
+        _raw[k] = (time.time(), v)
+    if v is None or (hasattr(v, "__len__") and len(v) == 0): raise NoData(method + ": no data from NSE")
+    return v
+
+def key(s): return re.sub(r"[^a-z0-9]", "", str(s).lower())
+
+def pickcol(df, *names):
+    low = {key(c): c for c in df.columns}
+    for n in names:
+        if key(n) in low: return low[key(n)]
+    return None
+
+def g(row, *names):
+    low = {key(c): c for c in row.index}
+    for n in names:
+        if key(n) in low: return row[low[key(n)]]
+    return None
+
+def fm(x, d=2):
+    v = num(x)
+    return "-" if v is None or v != v else f"{v:,.{d}f}"
+
+def sg(x, d=2):
+    v = num(x)
+    return "-" if v is None or v != v else f"{v:+,.{d}f}"
+
+def table(title, cols, rows): return {"title": title, "cols": cols, "rows": [[str(c) for c in r] for r in rows]}
+
+def buildup(pchg, oichg):
+    p, o = num(pchg), num(oichg)
+    if p is None or o is None: return "-"
+    if o > 0: return "Long buildup" if p > 0 else "Short buildup"
+    return "Short covering" if p > 0 else "Long unwinding"
+
+def index_row(name):
+    ai = nget(20, "index_live_all_indices_data")
+    ci = pickcol(ai, "index", "indexSymbol")
+    m = ai[ai[ci].astype(str).str.upper() == name]
+    if not len(m): raise NoData(name + " not in index list")
+    return m.iloc[0]
+
+def futures(sym):
+    df = nget(30, "fno_live_futures_data", sym).copy()
+    ce = pickcol(df, "expiryDate")
+    df["_x"] = pd.to_datetime(df[ce], format="mixed", dayfirst=True, errors="coerce")
+    return df.sort_values("_x")
+
+def fut_table(sym):
+    rows = []
+    for _, r in futures(sym).head(3).iterrows():
+        pc, oc = g(r, "pchange"), g(r, "pchangeinOpenInterest")
+        rows.append([g(r, "expiryDate"), fm(g(r, "lastPrice")), sg(pc) + "%", fm(g(r, "openInterest"), 0), sg(oc) + "%", buildup(pc, oc)])
+    return table(sym + " futures", ["Expiry", "LTP", "Chg", "OI", "OI chg", "Buildup"], rows)
+
+# ---- individual reports: each returns (title, lines, tables) ----
+def rp_gap(sym):
+    gf = nget(20, "cm_live_gifty_nifty").iloc[0]
+    spot = index_row("NIFTY 50"); near = futures("NIFTY").iloc[0]
+    gift = num(g(gf, "lastprice"))
+    fprev, sprev = num(g(near, "prevClose")), num(g(spot, "previousClose"))
+    if not gift or not fprev or not sprev: raise NoData("GIFT Nifty or previous close missing")
+    d = gift - fprev; pc = d / fprev * 100
+    call = "GAP UP" if pc > .25 else "GAP DOWN" if pc < -.25 else "FLAT"
+    lines = [f"Expected opening: {call} ({sg(d, 0)} pts, {sg(pc)}%) - GIFT Nifty against the near future's last close.",
+             f"GIFT {fm(gift)} | near future prev close {fm(fprev)} | Nifty spot prev close {fm(sprev)}.",
+             f"GIFT minus spot close: {sg(gift - sprev, 0)} pts (this includes the futures premium).",
+             f"USDINR {fm(g(gf, 'usdInr_ltp'), 4)}. GIFT time: {g(gf, 'timestmp')}."]
+    if phase() not in ("before", "preopen"): lines.append("The opening gap is only a forecast before 9:15; after that it just compares live prices.")
+    return "Gap up / gap down", lines, []
+
+def rp_basis(sym):
+    spot = num(g(index_row("NIFTY 50"), "last"))
+    rows = []
+    for _, r in futures("NIFTY").head(3).iterrows():
+        f = num(g(r, "lastPrice"))
+        if f and spot: rows.append([g(r, "expiryDate"), fm(f), sg(f - spot), sg((f - spot) / spot * 100) + "%", "Premium" if f > spot else "Discount"])
+    if not rows: raise NoData("futures prices missing")
+    return "Spot vs future", [f"Nifty spot {fm(spot)}. Near future is at a {rows[0][4].lower()} of {rows[0][2]} pts ({rows[0][3]})."], [table("Basis", ["Expiry", "Future", "Points", "%", "State"], rows)]
+
+def latest_eod(method, days=8):
+    for back in range(days):
+        d = now_ist().date() - dt.timedelta(days=back)
+        if d.weekday() > 4: continue
+        ds = d.strftime("%d-%m-%Y")
+        try: return ds, nget(3600, method, ds)
+        except NoData: continue
+    raise NoData(method + ": no file in the last week")
+
+def rp_fiidii(sym):
+    lines, tables = [], []
+    try:
+        df = nget(900, "cm_eod_fii_dii_activity")
+        rows = [[g(r, "Category"), g(r, "Date"), fm(g(r, "Buy Value (₹ Cr)")), fm(g(r, "Sell Value (₹ Cr)")), sg(g(r, "Net Value (₹ Cr)"))] for _, r in df.iterrows()]
+        tables.append(table("Cash market (₹ Cr)", ["Who", "Date", "Buy", "Sell", "Net"], rows))
+        lines += [f"{r[0]} cash net {r[4]} Cr on {r[1]}." for r in rows]
+    except NoData as e: lines.append(str(e))
+    try:
+        d, df = latest_eod("fno_eod_fii_stats")
+        rows = []
+        for _, r in df.iterrows():
+            name = str(r.iloc[0]).strip(); vals = [num(x) for x in r.iloc[1:]]
+            vals = [v for v in vals if v is not None and v == v]
+            if len(vals) >= 6 and re.search("FUTURES|OPTIONS", name, re.I): rows.append([name, sg(vals[1] - vals[3]), fm(vals[4], 0), fm(vals[5])])
+        if rows: tables.append(table(f"FII derivatives {d}", ["Segment", "Net ₹ Cr", "OI contracts", "OI ₹ Cr"], rows))
+    except NoData as e: lines.append(str(e))
+    try:
+        d, df = latest_eod("fno_eod_participant_wise_oi")
+        rows = []
+        for _, r in df.iterrows():
+            who = str(g(r, "Client Type")).strip()
+            lo, sh = num(g(r, "Future Index Long")), num(g(r, "Future Index Short"))
+            if who.upper() == "TOTAL" or lo is None or sh is None or not lo + sh: continue
+            rows.append([who, fm(lo, 0), fm(sh, 0), fm(lo / (lo + sh) * 100, 0) + "%"])
+            if who.upper() == "FII": lines.append(f"FII index futures are {lo / (lo + sh) * 100:.0f}% long ({d}).")
+        if rows: tables.append(table(f"Index futures OI by participant {d}", ["Who", "Long", "Short", "Long %"], rows))
+    except NoData as e: lines.append(str(e))
+    if not tables: raise NoData("FII / DII data not available")
+    return "FII / DII activity", lines, tables
+
+def rp_ban(sym):
+    b = ban(); lines, tables = [], []
+    if b["live"]: lines.append(f"In F&O ban ({b['date']}): " + (", ".join(b["symbols"]) or "none") + ".")
+    else: lines.append("Ban list not available - check NSE before trading.")
+    try:
+        d, df = latest_eod("fno_eod_combine_oi")
+        cs, cm, co = pickcol(df, "NSE Symbol", "Symbol", "Scrip Name"), pickcol(df, "MWPL"), pickcol(df, "Open Interest", "OpenInterest")
+        if not (cs and cm and co): raise NoData("combined OI file has unexpected columns")
+        use = sorted(((str(r[cs]), num(r[co]) / num(r[cm]) * 100) for _, r in df.iterrows() if num(r[cm]) and num(r[co]) is not None), key=lambda x: -x[1])[:10]
+        tables.append(table(f"Highest MWPL use {d}", ["Symbol", "OI / MWPL"], [[s, f"{u:.1f}%"] for s, u in use]))
+    except NoData as e: lines.append(str(e))
+    if not b["live"] and not tables: raise NoData("ban and MWPL data not available")
+    return "F&O ban and MWPL", lines, tables
+
+def rp_events(sym):
+    df = nget(900, "cm_live_today_event_calendar")
+    rows = [[g(r, "symbol"), g(r, "purpose"), g(r, "date")] for _, r in df.head(30).iterrows()]
+    return "Events calendar", [f"{len(df)} corporate events listed."], [table("Events", ["Symbol", "Purpose", "Date"], rows)]
+
+def rp_preopen(sym):
+    df = nget(20, "pre_market_info", "Securities in F&O")
+    data = []
+    for _, r in df.iterrows():
+        pc, b, s = num(g(r, "pChange")), num(g(r, "totalBuyQuantity")), num(g(r, "totalSellQuantity"))
+        if pc is None: continue
+        data.append((str(g(r, "symbol")), pc, num(g(r, "iep")) or num(g(r, "lastPrice")), b / s if b and s else None, num(g(r, "totalTurnover"))))
+    if not data: raise NoData("pre-open has no rows yet")
+    cols = ["Symbol", "Gap", "IEP", "Buy/Sell qty"]
+    row = lambda x: [x[0], sg(x[1]) + "%", fm(x[2]), fm(x[3])]
+    data.sort(key=lambda x: -x[1])
+    longs = [x for x in data if .5 <= x[1] <= 3 and x[3] and x[3] > 1.3][:5]
+    shorts = [x for x in data[::-1] if -3 <= x[1] <= -.5 and x[3] and x[3] < .77][:5]
+    tables = [table("Top gap up", cols, [row(x) for x in data[:6]]), table("Top gap down", cols, [row(x) for x in data[::-1][:6]]),
+              table("Watch long: moderate gap, buyers ahead", cols, [row(x) for x in longs]), table("Watch short: moderate gap, sellers ahead", cols, [row(x) for x in shorts])]
+    lines = [f"F&O pre-open: {sum(x[1] > 0 for x in data)} up, {sum(x[1] < 0 for x in data)} down.",
+             "Best candidates: long " + (", ".join(x[0] for x in longs) or "none") + "; short " + (", ".join(x[0] for x in shorts) or "none") + ". Wait for the first 15 minutes to confirm."]
+    for cat in ("Index Futures", "Stock Futures"):
+        try:
+            f = nget(20, "pre_market_derivatives_info", cat).copy()
+            f["_p"] = f[pickcol(f, "pChange")].map(num)
+            f = f.dropna(subset=["_p"])
+            f = f.reindex(f["_p"].abs().sort_values(ascending=False).index).head(6)
+            tables.append(table(cat + " pre-open", ["Symbol", "Expiry", "Chg", "IEP"], [[g(r, "symbol"), g(r, "expiryDate"), sg(r["_p"]) + "%", fm(g(r, "iep"))] for _, r in f.iterrows()]))
+        except NoData as e: lines.append(str(e))
+    return "Pre-open (9:00-9:15)", lines, tables
+
+def rp_breadth(sym):
+    r = nget(30, "cm_live_market_statistics").iloc[0]
+    rows = [[c, r[c]] for c in r.index]
+    a, d = num(g(r, "Advances")), num(g(r, "Declines"))
+    lines = [f"Advances {fm(a, 0)}, declines {fm(d, 0)}" + (f" (ratio {a / d:.2f})." if a and d else ".")]
+    return "Market statistics", lines, [table("Capital market", ["Item", "Value"], rows)]
+
+def top(df, n, spec):
+    return [[fmt(g(r, *names)) for _, names, fmt in spec] for _, r in df.head(n).iterrows()]
+
+def rp_active(sym):
+    lines, tables = [], []
+    for title, method, args, spec in (
+        ("Most active by value", "cm_live_most_active_equity", ("value",), [("Symbol", ("symbol",), str), ("LTP", ("lastPrice", "ltp"), fm), ("Chg %", ("pChange", "perChange"), sg), ("Value", ("totalTradedValue", "turnover"), fm)]),
+        ("Volume spurts", "cm_live_volume_spurts", (), [("Symbol", ("Symbol",), str), ("LTP", ("LTP",), fm), ("Chg %", ("% Change",), sg), ("x 1-week vol", ("1 Week Change (×)",), fm)])):
+        try:
+            t = top(nget(45, method, *args), 10, spec)
+            tables.append(table(title, [s[0] for s in spec], t)); lines.append(title + ": " + ", ".join(x[0] for x in t[:4]) + ".")
+        except NoData as e: lines.append(str(e))
+    if not tables: raise NoData("activity data not available")
+    return "Most active and volume spurts", lines, tables
+
+def rp_extremes(sym):
+    lines, tables = [], []
+    for title, method in (("52-week highs", "cm_live_52week_high"), ("52-week lows", "cm_live_52week_low"), ("Block deals", "cm_live_block_deal")):
+        try:
+            df = nget(60, method)
+            spec = [("Symbol", ("symbol",), str), ("Price", ("lastPrice", "ltp", "new52WHL", "new52WL"), fm), ("Chg %", ("pchange", "pChange", "perChange"), sg)]
+            tables.append(table(title, [s[0] for s in spec], top(df, 10, spec))); lines.append(f"{title}: {len(df)}.")
+        except NoData as e: lines.append(str(e))
+    if not tables: raise NoData("52-week and block deal data not available")
+    return "52-week high / low and block deals", lines, tables
+
+def rp_indexfut(sym):
+    t = fut_table("NIFTY"); m = market()
+    lines = [f"Nifty daily trend: {m['trend']['state']}." if m["live"] else "Daily trend not available."]
+    lines.append(f"Near future: {t['rows'][0][5]} (price {t['rows'][0][2]}, OI {t['rows'][0][4]}).")
+    return "Nifty futures", lines, [t]
+
+def chain_data(sym):
+    df = nget(45, "fno_live_option_chain", sym)
+    exp = pd.to_datetime(df["Expiry_Date"], format="mixed", dayfirst=True, errors="coerce")
+    today = pd.Timestamp(now_ist().date())
+    near = exp[exp >= today].min() if (exp >= today).any() else exp.min()
+    df = df[exp == near].sort_values("Strike_Price")
+    spot = num(df["Underlying_Value"].iloc[0])
+    if not spot: raise NoData("option chain has no underlying price")
+    ce_oi, pe_oi = df["CALLS_OI"].sum(), df["PUTS_OI"].sum()
+    atm = (df["Strike_Price"] - spot).abs().values.argmin()
+    res = df.loc[df["CALLS_OI"].idxmax(), "Strike_Price"]; sup = df.loc[df["PUTS_OI"].idxmax(), "Strike_Price"]
+    pct = lambda oi, chg: sg(chg / (oi - chg) * 100, 1) + "%" if oi - chg > 0 else "-"
+    rows = [[fm(r.CALLS_OI, 0), pct(r.CALLS_OI, r.CALLS_Chng_in_OI), fm(r.CALLS_IV, 1), fm(r.CALLS_LTP), fm(r.Strike_Price, 0),
+             fm(r.PUTS_LTP), fm(r.PUTS_IV, 1), pct(r.PUTS_OI, r.PUTS_Chng_in_OI), fm(r.PUTS_OI, 0)] for r in df.iloc[max(0, atm - 5):atm + 6].itertuples()]
+    a = df.iloc[atm]
+    lines = [f"{sym} {near.strftime('%d-%b-%Y')} expiry, spot {fm(spot)}. PCR (OI) {pe_oi / ce_oi:.2f}." if ce_oi else f"{sym} spot {fm(spot)}.",
+             f"Highest call OI {fm(res, 0)} (resistance), highest put OI {fm(sup, 0)} (support).",
+             f"ATM {fm(a['Strike_Price'], 0)}: call IV {fm(a['CALLS_IV'], 1)}, put IV {fm(a['PUTS_IV'], 1)}; call OI chg {fm(a['CALLS_Chng_in_OI'], 0)}, put OI chg {fm(a['PUTS_Chng_in_OI'], 0)}."]
+    return lines, table(sym + " option chain", ["CE OI", "CE OI%", "CE IV", "CE LTP", "Strike", "PE LTP", "PE IV", "PE OI%", "PE OI"], rows)
+
+def rp_chain(sym):
+    lines, t = chain_data(sym or "NIFTY")
+    return "Option chain", lines, [t]
+
+def rp_vix(sym):
+    v, n = index_row("INDIA VIX"), index_row("NIFTY 50")
+    last, spot = num(g(v, "last")), num(g(n, "last"))
+    if not last or not spot: raise NoData("VIX missing")
+    move = last / (252 ** .5)
+    return "India VIX", [f"VIX {fm(last)} ({sg(g(v, 'percentChange'))}%). Implied one-day move about ±{move:.2f}% = ±{spot * move / 100:,.0f} Nifty points.",
+                        "Low VIX: options are cheap, ranges narrow." if last < 13 else "High VIX: use smaller size and wider stops." if last > 18 else "VIX is in a middle range."], []
+
+def constituents(idx, n=5):
+    df = nget(45, "index_live_indices_stocks_data", idx)
+    data = [(str(g(r, "symbol")), num(g(r, "pChange")), num(g(r, "lastPrice"))) for _, r in df.iterrows() if str(g(r, "symbol")).upper() != idx]
+    data = sorted((x for x in data if x[1] is not None), key=lambda x: -x[1])
+    cols = ["Symbol", "Chg", "LTP"]; row = lambda x: [x[0], sg(x[1]) + "%", fm(x[2])]
+    return (table(idx + " top", cols, [row(x) for x in data[:n]]), table(idx + " bottom", cols, [row(x) for x in data[::-1][:n]]), data)
+
+def rp_sectors(sym):
+    s = sectors()
+    if not s["live"]: raise NoData("sector data not available from NSE")
+    l = s["sectors"]; best, worst = l[0], l[-1]
+    tables = [table("Sector performance", ["Sector", "Chg", "Advancing"], [[x["index"], sg(x["chg"]) + "%", "-" if x["breadth"] is None else f"{x['breadth']}%"] for x in l])]
+    lines = [f"Best: {best['index']} {sg(best['chg'])}%. Worst: {worst['index']} {sg(worst['chg'])}%."]
+    for x, which in ((best, 0), (worst, 1)):
+        try:
+            c = constituents(x["index"]); tables.append(c[which])
+            lines.append(("Leaders: " if not which else "Laggards: ") + ", ".join(r[0] for r in c[which]["rows"][:3]) + ".")
+        except NoData as e: lines.append(str(e))
+    return "Sector performance", lines, tables
+
+def rp_stock(sym):
+    sym = sym or "RELIANCE"; lines, tables = [], []
+    try:
+        tables.append(fut_table(sym)); r = tables[-1]["rows"][0]
+        lines.append(f"{sym} near future {r[1]} ({r[2]}), OI {r[4]}: {r[5]}.")
+    except NoData as e: lines.append(str(e))
+    try:
+        cl, t = chain_data(sym); lines += cl; tables.append(t)
+    except NoData as e: lines.append(str(e))
+    if not tables: raise NoData(f"no F&O data for {sym} - check the symbol")
+    return sym + " futures and options", lines, tables
+
+def rp_vwap(sym):
+    df = nget(30, "index_live_heatmap", "NIFTY 50")
+    out = []
+    for _, r in df.iterrows():
+        p, v = num(g(r, "lastPrice")), num(g(r, "VWAP"))
+        if p and v and abs(p - v) / v < .003: out.append((str(g(r, "symbol")), p, v, (p - v) / v * 100, num(g(r, "pchange"))))
+    out.sort(key=lambda x: abs(x[3]))
+    return "Stocks near VWAP", [f"{len(out)} Nifty 50 stocks are within 0.3% of VWAP."], [table("Near VWAP", ["Symbol", "LTP", "VWAP", "Distance", "Day chg"], [[x[0], fm(x[1]), fm(x[2]), sg(x[3]) + "%", sg(x[4]) + "%"] for x in out[:15]])]
+
+def live_candles(sym, iv="15m"):
+    c = candles(sym, iv)
+    if not c["live"]: raise NoData(f"no live chart for {sym}")
+    return c["candles"]
+
+def volume_profile(rows, bins=30):
+    lo, hi = min(r["l"] for r in rows), max(r["h"] for r in rows)
+    step = (hi - lo) / bins or 1; vol = [0.0] * bins
+    traded = sum(r["v"] for r in rows) > 0
+    for r in rows:
+        a, b = int((r["l"] - lo) / step), min(bins - 1, int((r["h"] - lo) / step))
+        for i in range(a, b + 1): vol[i] += (r["v"] if traded else 1) / (b - a + 1)
+    poc = vol.index(max(vol)); a = b = poc; got = vol[poc]
+    while got < .7 * sum(vol) and (a > 0 or b < bins - 1):
+        left, right = vol[a - 1] if a > 0 else -1, vol[b + 1] if b < bins - 1 else -1
+        if right >= left: b += 1; got += right
+        else: a -= 1; got += left
+    return lo + (poc + .5) * step, lo + (b + 1) * step, lo + a * step, traded
+
+def rp_smc(sym):
+    sym = sym or "NIFTY 50"; rows = live_candles(sym)
+    last = rows[-1]; poc, vah, val, traded = volume_profile(rows)
+    highs = [rows[i]["h"] for i in range(2, len(rows) - 2) if rows[i]["h"] == max(x["h"] for x in rows[i - 2:i + 3])]
+    lows = [rows[i]["l"] for i in range(2, len(rows) - 2) if rows[i]["l"] == min(x["l"] for x in rows[i - 2:i + 3])]
+    struct = "inside the last swing range"
+    if highs and last["c"] > highs[-1]: struct = "bullish break of structure (close above last swing high)"
+    elif lows and last["c"] < lows[-1]: struct = "bearish break of structure (close below last swing low)"
+    gaps = []
+    for i in range(2, len(rows)):
+        a, c = rows[i - 2], rows[i]; after = rows[i + 1:]
+        if c["l"] > a["h"] and all(x["l"] > a["h"] for x in after): gaps.append(["Bullish FVG", fm(a["h"]), fm(c["l"])])
+        if c["h"] < a["l"] and all(x["h"] < a["l"] for x in after): gaps.append(["Bearish FVG", fm(c["h"]), fm(a["l"])])
+    levels = [["Price", fm(last["c"])], ["VWAP", fm(last.get("vwap")) if last.get("vwap") else "no volume"], ["POC", fm(poc)], ["Value area high", fm(vah)], ["Value area low", fm(val)],
+              ["Swing high", fm(highs[-1]) if highs else "-"], ["Swing low", fm(lows[-1]) if lows else "-"]]
+    lines = [f"{sym} (15m, Yahoo, may be delayed): {struct}.",
+             "Above value area - buyers in control." if last["c"] > vah else "Below value area - sellers in control." if last["c"] < val else "Inside value area - expect rotation around POC."]
+    if not traded: lines.append("No volume for this index, so the profile counts time at price.")
+    return "VWAP, volume profile and SMC", lines, [table("Levels", ["Level", "Price"], levels), table("Unfilled fair value gaps", ["Type", "From", "To"], gaps[-4:])]
+
+def rp_opportunities(sym):
+    s = scan("SECURITIES IN F&O", "auto")
+    if not s["live"]: raise NoData("F&O scan not available from NSE")
+    b = ban()
+    if not b["live"]: raise NoData("ban list not available, so no trade ideas are given")
+    out = []
+    for p in s["picks"]:
+        if p["symbol"] in b["symbols"] or p["signal"] not in ("Long buildup", "Short buildup"): continue
+        try: rows = live_candles(p["symbol"])
+        except NoData: continue
+        last = rows[-1]; vw = last.get("vwap"); side = "LONG" if p["signal"] == "Long buildup" else "SHORT"
+        if not vw or (side == "LONG") != (last["c"] > vw): continue
+        risk = max(sum(x["h"] - x["l"] for x in rows[-14:]) / 14 * 1.2, last["c"] * .004); k = 1 if side == "LONG" else -1
+        out.append([p["symbol"], side, p["signal"], sg(p["pchg"]) + "%", sg(p["oichg"]) + "%", fm(last["c"]), fm(last["c"] - k * risk), fm(last["c"] + 2 * k * risk), fm(vw)])
+        if len(out) == 5: break
+    lines = ["Candidates: " + ", ".join(f"{r[0]} ({r[1]})" for r in out) + "." if out else "Nothing lines up (buildup + VWAP side + not banned). No trade is fine.",
+             "Study list only, not advice. Charts may be delayed: check the price on your terminal."]
+    if phase() not in ("market", "close"): lines.append("Market is not in the live session, so treat levels as yesterday's.")
+    return "Trade opportunities", lines, [table("Candidates (1:2)", ["Symbol", "Side", "OI signal", "Price", "OI", "Entry ref", "Stop", "Target", "VWAP"], out)]
+
+def rp_closing(sym):
+    n = index_row("NIFTY 50"); chg = num(g(n, "percentChange"))
+    a, d = num(g(n, "advances")), num(g(n, "declines"))
+    lines = [f"Nifty {fm(g(n, 'last'))} ({sg(chg)}%), day range {fm(g(n, 'low'))} - {fm(g(n, 'high'))}.",
+             f"Nifty 50 breadth: {fm(a, 0)} up, {fm(d, 0)} down.",
+             "Close intraday positions by 3:15; do not open fresh intraday trades now.",
+             "Carry a position overnight only if it was planned as swing and the stop is in place.",
+             "Then journal each trade: did it follow the plan?"]
+    tables = []
+    try: c = constituents("NIFTY 50"); tables = [c[0], c[1]]
+    except NoData as e: lines.append(str(e))
+    return "Closing hour and today's review", lines, tables
+
+def rp_cas(sym):
+    try: df = nget(20, "nse_closing_auction_session")
+    except NoData: raise NoData("CAS only reports during the closing auction window")
+    f = df.copy(); f["_p"] = f["perChange"].map(num); f = f.dropna(subset=["_p"]).sort_values("_p", ascending=False)
+    cols = ["Symbol", "Ref price", "Final", "Chg", "Value"]
+    row = lambda r: [r["symbol"], fm(r["refrencePrice"]), fm(r["finalPrice"] or r["IEP"]), sg(r["_p"]) + "%", fm(r["finalValue"], 0)]
+    return "Closing auction (CAS)", [f"{len(f)} symbols reporting."], [table("CAS gainers", cols, [row(r) for _, r in f.head(8).iterrows()]), table("CAS losers", cols, [row(r) for _, r in f.tail(8).iloc[::-1].iterrows()])]
+
+def rp_plan(sym):
+    lines, tables = [], []
+    try:
+        c = live_candles("NIFTY 50", "1d")[-1]; p = (c["h"] + c["l"] + c["c"]) / 3
+        tables.append(table("Nifty levels for next session", ["R2", "R1", "Pivot", "S1", "S2"], [[fm(p + c["h"] - c["l"]), fm(2 * p - c["l"]), fm(p), fm(2 * p - c["h"]), fm(p - c["h"] + c["l"])]]))
+        lines.append(f"Pivot {fm(p)} (from the {c['t'][:10]} candle).")
+    except NoData as e: lines.append(str(e))
+    for fn in (rp_sectors, rp_fiidii):
+        try: _, l, t = fn(None); lines += l[:2]; tables += t[:1]
+        except NoData as e: lines.append(str(e))
+    s = scan("SECURITIES IN F&O", "auto")
+    if s["live"]:
+        tables.append(table("Stock watchlist (OI)", ["Symbol", "Signal", "Price", "OI"], [[p["symbol"], p["signal"], sg(p["pchg"]) + "%", sg(p["oichg"]) + "%"] for p in s["picks"]]))
+        lines.append("Watchlist: " + ", ".join(p["symbol"] for p in s["picks"][:5]) + ".")
+    else: lines.append("F&O scan not available.")
+    b = ban()
+    if b["live"]: lines.append("Avoid (ban): " + (", ".join(b["symbols"]) or "none") + ".")
+    if not tables: raise NoData("no data for a plan")
+    return "Next day plan", lines, tables
+
+REPORTS = {"gap": rp_gap, "basis": rp_basis, "fiidii": rp_fiidii, "ban": rp_ban, "events": rp_events, "preopen": rp_preopen,
+           "breadth": rp_breadth, "active": rp_active, "extremes": rp_extremes, "indexfut": rp_indexfut, "chain": rp_chain,
+           "vix": rp_vix, "sectors": rp_sectors, "stock": rp_stock, "vwap": rp_vwap, "smc": rp_smc,
+           "opportunities": rp_opportunities, "closing": rp_closing, "cas": rp_cas, "plan": rp_plan}
+
+def report(kind, sym):
+    try:
+        title, lines, tables = REPORTS[kind](sym)
+        ok = True
+    except NoData as e:
+        title, lines, tables, ok = kind, [f"Not available: {e}."], [], False
+    except Exception as e:
+        print("report", kind, "failed:", repr(e))
+        title, lines, tables, ok = kind, [f"Could not build this report ({type(e).__name__}). See the server window."], [], False
+    return {"ok": ok, "kind": kind, "title": title, "lines": lines, "tables": tables, "phase": phase(), "asof": now_ist().strftime("%d-%b %H:%M IST")}
+
+@app.route("/api/report")
+def r_report():
+    kind = request.args.get("kind", "")
+    sym = re.sub(r"[^A-Z0-9&\- ]", "", request.args.get("symbol", "").upper())[:30]
+    if kind not in REPORTS: return jsonify(ok=False, title="Unknown report", lines=["Unknown report: " + kind[:30]], tables=[]), 404
+    return jsonify(report(kind, sym))
 
 if __name__ == "__main__":
     print("Open http://localhost:5000"); app.run(host="127.0.0.1", port=5000, debug=False)

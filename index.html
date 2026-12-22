@@ -69,6 +69,13 @@ body.clean{--cw:0px}body.clean #log{display:none}
 ::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}::-webkit-scrollbar-thumb{background:#33457a;border-radius:9px}::-webkit-scrollbar-button{display:none}
 @supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:#33457a transparent}}
 #list div.msg{display:grid;grid-template-columns:36px 1fr;gap:8px;align-items:start}#list .msg img{width:36px;height:36px;border-radius:50%}#list div.msg>div{padding:0;margin:0;background:none;min-width:0}
+/* talk box */
+#npc{max-height:62vh;max-width:760px;background:#0e1528f7;color:#eaf0ff;--tx:#eaf0ff}body.talking #hud,body.talking #gate{display:none}
+#npc .tw{overflow-x:auto;margin:8px 0}#npc table{border-collapse:collapse;width:100%;font-size:.74rem;white-space:nowrap}#npc caption{text-align:left;font-weight:700;color:#7fb0ff;padding:2px 0}
+#npc th,#npc td{padding:3px 8px;border-bottom:1px solid #26345c;text-align:right}#npc th{color:#8fa3cc;font-weight:600}#npc th:first-child,#npc td:first-child{text-align:left}
+#npc input{width:170px;margin-right:4px;text-transform:uppercase}#npc .grp{display:block;margin-top:8px;font-size:.66rem;font-weight:700;color:#8fa3cc;letter-spacing:.06em}
+.zoom{position:absolute;right:calc(12px + var(--cw));bottom:120px;z-index:6;display:grid;gap:6px}.zoom button{width:40px;height:40px;border-radius:12px;border:1px solid #3a4a7a;background:#101830ee;color:#eaf0ff;font-size:1.25rem}
+body.clean .zoom{display:none}@media (pointer:coarse){.zoom{display:none}}
 </style></head><body>
 <div class="ttl">🏢 Trading Office <span id="live" class="pill">connecting</span><small>Tap a person to talk · tap a desk for a task · 2 fingers to zoom and move</small></div>
 <div class="top"><span id="mood" class="pill calm">🙂</span><span id="week" class="pill"></span><span id="sess" class="pill" style="align-self:flex-start;font-size:.7rem;margin:0"></span><div id="views"></div><div id="acts"><button id="aArr">🚘 CEO arrival</button><button id="aSkip">⏭ Skip</button><button id="aBrk">💬 Break time</button><button id="aWork">💼 Back to work</button></div></div>
@@ -136,22 +143,22 @@ const roadT=ctex(256,256,(x,w,h)=>{x.fillStyle="#30333b";x.fillRect(0,0,w,h);for
 floor(36,24,0,0,M(0xffffff,{map:woodT,roughness:.4}));
 floor(16,32,-26,4,M(0xffffff,{map:roadT,roughness:.95}),-.12);
 const carpet=(w,d,x,z,c,y=.012)=>{const m=box(w,.012,d,c,x,y,z,null,{roughness:1});m.castShadow=false;return m};
-const marble=new T.Mesh(new T.PlaneGeometry(8,9),M(0xffffff,{map:marbleT,roughness:.2,metalness:.15}));marble.rotation.x=-Math.PI/2;marble.position.set(-14,.014,3.5);marble.receiveShadow=true;S.add(marble);
-carpet(18,13,0,-3,0x1b2a52);carpet(7.8,7.8,14,-8,0x3a2430);carpet(7.8,6.8,14,-.5,0x173c46);carpet(9.8,7.8,13,8,0x1c2748);carpet(9.8,7.8,-13,-8,0x1f4a38);carpet(9,3.6,-13,10,0x3d2a55);
+const marble=new T.Mesh(new T.PlaneGeometry(8,11),M(0xffffff,{map:marbleT}));marble.rotation.x=-Math.PI/2;marble.position.set(-14,.014,2.5);marble.receiveShadow=true;S.add(marble);
+floor(13.5,36,24.75,6,M(0xffffff,{map:woodT}),-.104);
+/* rugs: [width, depth, centre x, centre z, colour] */
+[[18.5,16,.5,-4,0x1b2a52],[7.8,8.8,-14,-7.5,0x3d2a55],[17.5,5.8,-.7,8,0x12334a],[22.6,12.4,1.5,17.4,0x4a3a26],
+ [4.8,8.2,12.5,-7.7,0x173c46],[4.8,8.2,17.5,-7.7,0x1f4650],[4.8,8.2,22.5,-7.7,0x3b3050],[6.3,8.2,28.2,-7.7,0x3a2430],
+ [9.8,8.6,15,4,0x1c2748],[6.8,8.6,23.5,4,0x24406b],[4.4,8.6,29.2,4,0x2b3040],
+ [9.8,12.4,18,17.4,0x1f4a38],[8.2,12.4,27.2,17.4,0x2d3342],[7.8,5.2,-14,10.7,0x3b3420],[7.8,3.8,-14,15.5,0x2f4a3c],[7.8,6,-14,20.7,0x243b55]].forEach(r=>carpet(...r));
 /* back wall with window strip */
-box(36,4.4,.3,0x2b3661,0,2.2,-12.15);block(-18,-12.4,18,-12);
+box(36,4.4,.3,0x2b3661,0,2.2,-12.15);box(13.5,4.4,.3,0x2b3661,24.75,2.2,-12.15);block(-18,-12.4,31.5,-12);
 const cityT=ctex(1024,192,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,"#16224d");g.addColorStop(1,"#6a4a7a");x.fillStyle=g;x.fillRect(0,0,w,h);for(let i=0;i<64;i++){const bh=40+Math.random()*120,bx=i*16;x.fillStyle="#0b0f24";x.fillRect(bx,h-bh,14+Math.random()*14,bh);for(let a=0;a<bh/10;a++)for(let b=0;b<2;b++)if(Math.random()>.5){x.fillStyle=Math.random()>.5?"#ffd978":"#8fd3ff";x.fillRect(bx+2+b*6,h-bh+4+a*10,3,4)}}});
-[-13,13].forEach(px=>{const w=new T.Mesh(new T.PlaneGeometry(9,2.2),new T.MeshBasicMaterial({map:cityT}));w.position.set(px,2.4,-11.98);S.add(w)});
-box(36,.08,.08,0x39d0ff,0,4.35,-11.98,null,{emissive:0x39d0ff,emissiveIntensity:1.5});
+[-13,13,22.5].forEach(px=>{const w=new T.Mesh(new T.PlaneGeometry(px>20?5:9,2.2),new T.MeshBasicMaterial({map:cityT}));w.position.set(px,2.4,-11.98);S.add(w)});
+box(49.5,.08,.08,0x39d0ff,6.75,4.35,-11.98,null,{emissive:0x39d0ff,emissiveIntensity:1.5});
 const glassM=new T.MeshLambertMaterial({color:0x9fd4ff,transparent:true,opacity:.15,depthWrite:false});
 function glass(x0,z0,x1,z1,h=2.6){const w=Math.max(.08,x1-x0),d=Math.max(.08,z1-z0),cx=(x0+x1)/2,cz=(z0+z1)/2;const m=new T.Mesh(new T.BoxGeometry(w,h,d),glassM);m.position.set(cx,h/2,cz);S.add(m);box(w+.02,.08,d+.02,0x10162c,cx,h,cz);box(w+.02,.1,d+.02,0x10162c,cx,.05,cz);block(x0,z0,x0+w,z0+d,.12)}
-/* west wall (entrance gap z 3..5.4) */
-glass(-18,-12,-18,3,3);glass(-18,5.4,-18,12,3);
-/* CEO cabin, manager cabin, meeting room */
-glass(10,-12,10,-7);glass(10,-5.2,10,-4);glass(10,-4,18,-4);
-glass(10,-4,10,-1);glass(10,.8,10,3);glass(10,3,18,3);
-glass(8,4,8,5);glass(8,6.8,8,12);glass(8,4,18,4);
-sign("CEO OFFICE","#f6c445",9.93,3,-6.1,-Math.PI/2,2.4);sign("MANAGER","#39d0ff",9.93,3,-.1,-Math.PI/2,2.2);sign("BOARD ROOM","#a78bfa",12,3,4,0,3);
+/* outer walls (entrance gap z 3..5.4) */
+glass(-18,-12,-18,3,3);glass(-18,5.4,-18,23.8,2.4);glass(31.5,-12,31.5,23.8,2.2);
 /* ---------- furniture ---------- */
 function plant(x,z){cyl(.3,.22,.45,0x6b4f3a,x,.22,z);for(let i=0;i<3;i++)ball3(.34,0x2fa86b,x+Math.sin(i*2)*.13,.7+i*.22,z+Math.cos(i*2)*.13);block(x-.2,z-.2,x+.2,z+.2)}
 function chair(x,z,face,cc){const c=new T.Group();c.position.set(x,0,z);c.rotation.y=face;S.add(c);box(.6,.1,.55,cc||0x22283f,0,.34,.3,c);box(.56,.65,.09,cc||0x22283f,0,.72,.02,c);box(.07,.24,.07,0x888fa8,0,.2,.3,c);box(.5,.05,.07,0x15171f,0,.07,.3,c);box(.07,.05,.5,0x15171f,0,.07,.3,c)}
@@ -172,29 +179,71 @@ ST.forEach((s,i)=>{s.w=i;s.scr=scrMat();desk(s.x,s.z,Math.PI,2.8,0x5a4636,s.scr.
  const h=mkHit(2.8,1.9,1.2,.95,{st:i});h.position.x=s.x;h.position.z=s.z;S.add(h);hits.push(h);
  s.tag=label(s.n,s.x,2.5,s.z,"desk");s.tag.onclick=()=>userVisit(i)});
 const DESKS=[-6,-2,2,6].map(x=>{desk(x,2.4,Math.PI,2,0x6b5a48);chair(x,3.6,Math.PI);return{x,z:3.6,face:Math.PI}});
-/* executive desks */
-desk(14,-8,0,3,0x3b2416);chair(14,-9.3,0,0x4a2c1a);const BOSS_SEAT={x:14,z:-9.3,face:0};
-desk(14,0,0,2.8,0x5a4636);chair(14,-1.3,0,0x1f4e5f);const MGR_SEAT={x:14,z:-1.3,face:0};
-[13,15].forEach(x=>{chair(x,-6.4,Math.PI,0x3a2418)});
-box(3,2.2,.45,0x3b2f2a,14,1.1,-11.7);for(let i=0;i<24;i++)box(.09,.35,.3,[0xc0392b,0x2980b9,0x27ae60,0xf1c40f][i%4],12.8+i*.105,.65+(i%3)*.55,-11.45);block(12.5,-12,15.5,-11.4);plant(11,-11);plant(17,-5);plant(17,2);plant(11,-3);
-/* board room */
-const tbl=box(5.6,.1,2.2,0x5a4030,13.2,.8,8,null,{roughness:.25});box(3.6,.74,.5,0x20263f,13.2,.37,8);block(10.4,6.9,16,9.1,.1);
-const SEATS=[];[11,12.1,13.2,14.3,15.4].forEach(x=>{SEATS.push({x,z:6.2,face:0},{x,z:9.8,face:Math.PI})});SEATS.push({x:9.6,z:8,face:Math.PI/2},{x:16.8,z:8,face:-Math.PI/2});SEATS.forEach(s=>chair(s.x,s.z,s.face,0x2a3a5a));
-box(.1,1.6,3,0x0a0e1a,17.8,1.8,8);const tvm=new T.Mesh(new T.PlaneGeometry(2.8,1.45),wallS.m);tvm.rotation.y=-Math.PI/2;tvm.position.set(17.73,1.8,8);S.add(tvm);
-/* reception */
+/* ----- executive row: Manager | COO | CFO | CEO (corner) ----- */
+const EXECX={mgr:12.5,coo:17.5,cfo:22.5,ceo:28.25};
+const sofa=(x,z,col,w=2.6,back=-1)=>{box(w,.45,.85,col,x,.23,z);box(w,.75,.25,col,x,.6,z+back*.42);block(x-w/2,z-.55,x+w/2,z+.55)};
+const cab=(x,z,w)=>{box(w,1.5,.55,0x8a93a8,x,.75,z);for(let i=0;i<3;i++)box(w-.1,.04,.57,0x30374a,x,.35+i*.45,z);block(x-w/2,z-.3,x+w/2,z+.3)};
+[10,15,20,25].forEach(x=>glass(x,-12,x,-3.5,2.4));
+[[10,12.5,15],[15,17.5,20],[20,22.5,25],[25,28.25,31.5]].forEach(([a,c,b])=>{glass(a,-3.5,c-1,-3.5,2.2);glass(c+1,-3.5,b,-3.5,2.2)});
+[[EXECX.mgr,2.6,0x5a4636,0x1f4e5f,"MANAGER","#39d0ff"],[EXECX.coo,2.6,0x3b2416,0x4a2c1a,"COO","#39d0ff"],[EXECX.cfo,2.6,0x3b2416,0x4a2c1a,"CFO","#2fe0a0"],[EXECX.ceo,3,0x3b2416,0x4a2c1a,"CEO","#f6c445"]].forEach(([x,w,top,seat,n,col])=>{
+ desk(x,-8,0,w,top);chair(x,-9.3,0,seat);[-1,1].forEach(q=>chair(x+q,-6.4,Math.PI,0x3a2418));cab(x,-11.6,1.8);sign(n,col,x,2.95,-3.45,0,2.2);plant(x-1.9,-11)});
+const BOSS_SEAT={x:EXECX.ceo,z:-9.3,face:0},MGR_SEAT={x:EXECX.mgr,z:-9.3,face:0};
+box(.85,.45,2.6,0x4a2f2a,30.9,.23,-8);box(.25,.75,2.6,0x4a2f2a,31.3,.6,-8);block(30.4,-9.4,31.5,-6.6);
+[0,1,2].forEach(i=>cyl(.09,.05,.3,0xf6c445,27.9+i*.35,1.66,-11.6));
+/* ----- board room ----- */
+glass(10,-.5,18,-.5,2.4);glass(10,-.5,10,6,2.4);glass(10,8,10,8.5,2.4);glass(10,8.5,20,8.5,2.4);glass(20,-.5,20,8.5,2.4);
+const tbl=box(5.6,.1,2.2,0x5a4030,15,.8,4,null,{roughness:.25});box(3.6,.74,.5,0x20263f,15,.37,4);block(12.2,2.9,17.8,5.1,.1);
+const SEATS=[];[12.8,13.9,15,16.1,17.2].forEach(x=>{SEATS.push({x,z:2.2,face:0},{x,z:5.8,face:Math.PI})});SEATS.push({x:11.4,z:4,face:Math.PI/2},{x:18.6,z:4,face:-Math.PI/2});SEATS.forEach(s=>chair(s.x,s.z,s.face,0x2a3a5a));
+box(.1,1.6,3,0x0a0e1a,19.85,1.8,4);{const m=new T.Mesh(new T.PlaneGeometry(2.8,1.45),wallS.m);m.rotation.y=-Math.PI/2;m.position.set(19.78,1.8,4);S.add(m)}
+sign("BOARD ROOM","#a78bfa",12.4,3,-.45,0,2.6);
+/* ----- training room ----- */
+box(3.6,1.9,.12,0x0a0e1a,23.5,1.6,-.3);{const m=new T.Mesh(new T.PlaneGeometry(3.3,1.65),wallS.m);m.position.set(23.5,1.6,-.22);S.add(m)}
+glass(20,-.5,27,-.5,2.4);glass(27,-.5,27,8.5,2.2);glass(20,8.5,22.4,8.5,2.2);glass(24.6,8.5,27,8.5,2.2);
+const CLASS=[];[3.2,5.4].forEach(z=>[21.8,23.5,25.2].forEach(x=>{chair(x,z,Math.PI,0x2a3a5a);CLASS.push({x,z,face:Math.PI})}));
+sign("TRAINING ROOM","#2fe0a0",23.5,2.95,-.3,0,3);
+/* ----- server room ----- */
+glass(27,-.5,28,-.5,2.2);glass(29.8,-.5,31.5,-.5,2.2);glass(27,8.5,31.5,8.5,2.2);sign("SERVER","#39d0ff",30.6,2.9,-.45,0,1.6);
+/* ----- reception ----- */
 box(.8,1.1,3,0x2a3150,-12.5,.55,.2);box(1,.08,3.2,0xd9dde6,-12.5,1.13,.2);block(-12.9,-1.3,-12.1,1.7);sign("SMART TRADE CAPITAL","#2fe0a0",-12.92,.65,.2,-Math.PI/2,2.7);
-[[-17,-.5],[-17,8],[-10.5,7],[-8.5,-3.2],[8.5,-11],[-8.5,11.3],[7,11.3],[7,-.2]].forEach(a=>plant(a[0],a[1]));
-/* play zone */
-const tt=new T.Group();tt.position.set(-14.5,0,-8.3);S.add(tt);box(1.7,.07,3.1,0x1f7a4a,0,.78,0,tt);box(1.7,.01,.04,0xffffff,0,.82,0,tt);box(.04,.01,3.1,0xffffff,0,.82,0,tt);box(1.75,.16,.02,0xdddddd,0,.9,0,tt);[[-.7,-1.35],[.7,-1.35],[-.7,1.35],[.7,1.35]].forEach(a=>box(.08,.76,.08,0x222222,a[0],.38,a[1],tt));block(-15.35,-9.85,-13.65,-6.75);
-box(1.7,.14,.9,0x6b4a2a,-10.5,.82,-9);box(1.55,.02,.75,0x2b8a3e,-10.5,.9,-9);[-.5,-.17,.17,.5].forEach(o=>box(.04,.04,1.15,0xcccccc,-10.5+o,1.01,-9));[[-.75,-.35],[.75,-.35],[-.75,.35],[.75,.35]].forEach(a=>box(.08,.76,.08,0x222222,-10.5+a[0],.38,-9+a[1]));block(-11.35,-9.45,-9.65,-8.55);
-[-16.8,-15.6].forEach((x,i)=>{box(.8,1.9,.7,i?0x551f3f:0x2a1f55,x,.95,-11.55);box(.6,.5,.02,0,x,1.4,-11.19,null,{color:0x111122,emissive:i?0xff5aa0:0x7a5cff,emissiveIntensity:1});block(x-.4,-11.9,x+.4,-11.2)});
+/* ----- visitor lounge and library, next to reception ----- */
+glass(-10,-12,-10,-5,2.2);
+sofa(-15.4,-10.4,0x394a7a);sofa(-12.4,-10.4,0x394a7a);sofa(-13.9,-5.4,0x7a4a6a,2.6,1);box(2,.35,.9,0x6b5440,-13.9,.18,-7.9);block(-15,-8.4,-12.8,-7.4);
+[-9.2,-6.8].forEach(z=>{box(.4,2.1,1.7,0x3b2f2a,-17.6,1.05,z);for(let i=0;i<30;i++)box(.3,.3,.1,[0xc0392b,0x2980b9,0x27ae60,0xf1c40f,0x8e44ad][i%5],-17.45,.4+(i%3)*.55,z-.7+((i/3)|0)*.15);block(-17.9,z-.85,-17.3,z+.85)});
+box(.7,1.3,.55,0x15171f,-17,.65,-11.4);ball3(.18,0x444a5c,-16.6,.85,-11.4);block(-17.4,-11.8,-16.5,-11);
+/* ----- HR (small), health room, washroom ----- */
+glass(-18,8,-10,8,2.2);glass(-18,13.5,-10,13.5,2.2);glass(-18,17.5,-10,17.5,2.2);
+glass(-10,8,-10,9.4,2.2);glass(-10,11.2,-10,14.4,2.2);glass(-10,16.2,-10,18,2.2);glass(-10,19.8,-10,23.8,2.2);
+desk(-14,10.6,Math.PI,2.4,0x5a4636);chair(-14,9.3,0,0x7a3550);chair(-14,12,Math.PI);cab(-17,12.8,1.4);plant(-17.2,8.7);
+box(2.2,.45,.9,0xe8ecf5,-16.2,.3,15.5);box(.5,.16,.7,0x6fc3ff,-16.9,.58,15.5);block(-17.4,15,-15,16);
+box(.9,1,.3,0xf4f6fb,-12,1.2,13.75);box(.5,.14,.04,0xd6303a,-12,1.2,13.93);box(.14,.5,.04,0xd6303a,-12,1.2,13.93);
+[19.2,20.9].forEach(z=>{box(.3,.75,.55,0xf4f6fb,-17.75,.75,z);box(.7,1.4,.06,0x5b6b85,-17.6,.9,z+.8)});block(-18,18.8,-17.5,21.3);
+[-15.4,-14,-12.6].forEach(x=>{box(.06,1.9,1.5,0x41506b,x+.68,.95,23);box(.5,.4,.6,0xf4f6fb,x,.25,23.35)});box(.06,1.9,1.5,0x41506b,-16.1,.95,23);block(-16.2,23,-11.8,23.8);
+[-16.2,-14,-12.6].forEach(x=>{box(.8,.15,.5,0xf4f6fb,x,.9,18);box(.15,.85,.15,0x888fa8,x,.43,18);box(.7,.8,.05,0xbfe6ff,x,1.7,17.65);block(x-.4,17.7,x+.4,18.3)});
+for(let i=0;i<4;i++)ball3(.07,0xfff2b0,-16.6+i*.27,2.2,17.65,null,{emissive:0xffd978});
+/* ----- cafeteria and dining hall (one room) ----- */
+box(10,1.1,.8,0x2b2f45,-1,.55,23);box(10.2,.08,1,0xd9dde6,-1,1.13,23);box(.7,.6,.45,0x15171f,-4.8,1.47,23);box(.06,.06,.06,0,-4.8,1.6,22.75,null,{color:0xff4d4d,emissive:0xff4d4d,emissiveIntensity:2});block(-6,22.6,4,23.5);
+const DINE=[];[14.6,19.2].forEach(z=>[-6,0,6].forEach(x=>{cyl(.65,.65,.07,0xe8e1d0,x,1,z);cyl(.07,.07,1,0x888fa8,x,.5,z);cyl(.35,.35,.05,0x888fa8,x,.03,z);[-.2,.2].forEach(o=>cyl(.07,.06,.14,0xffffff,x+o,1.1,z));block(x-.6,z-.6,x+.6,z+.6,.1);
+ DINE.push({x:x-1.1,z,face:Math.PI/2},{x:x+1.1,z,face:-Math.PI/2})}));
+box(.9,2,.7,0xc0392b,-8.8,1,23);box(.65,1.1,.03,0x9fd4ff,-8.8,1.3,22.63);box(.9,1.8,.7,0xdfe3ea,-7.6,.9,23);block(-9.3,22.6,-7.1,23.4);
+sign("CAFETERIA · DINING","#f6c445",-1,2.7,23.7,0,4);
+/* ----- games zone, next to the gym ----- */
+glass(13,11,13,12,1.6);glass(13,15,13,23.8,1.6);glass(13,11,17,11,2.2);glass(19.4,11,26,11,2.2);glass(28.4,11,31.5,11,2.2);
+const tt=new T.Group();tt.position.set(16,0,15);S.add(tt);box(1.7,.07,3.1,0x1f7a4a,0,.78,0,tt);box(1.7,.01,.04,0xffffff,0,.82,0,tt);box(.04,.01,3.1,0xffffff,0,.82,0,tt);box(1.75,.16,.02,0xdddddd,0,.9,0,tt);[[-.7,-1.35],[.7,-1.35],[-.7,1.35],[.7,1.35]].forEach(a=>box(.08,.76,.08,0x222222,a[0],.38,a[1],tt));block(15.15,13.45,16.85,16.55);
+box(1.7,.14,.9,0x6b4a2a,20.5,.82,15);box(1.55,.02,.75,0x2b8a3e,20.5,.9,15);[-.5,-.17,.17,.5].forEach(o=>box(.04,.04,1.15,0xcccccc,20.5+o,1.01,15));[[-.75,-.35],[.75,-.35],[-.75,.35],[.75,.35]].forEach(a=>box(.08,.76,.08,0x222222,20.5+a[0],.38,15+a[1]));block(19.65,14.55,21.35,15.45);
+[19,20.4].forEach((x,i)=>{box(.8,1.9,.7,i?0x551f3f:0x2a1f55,x,.95,23.2);box(.6,.5,.02,0,x,1.4,22.83,null,{color:0x111122,emissive:i?0xff5aa0:0x7a5cff,emissiveIntensity:1});block(x-.4,22.8,x+.4,23.6)});
 const pball=new T.Mesh(new T.SphereGeometry(.06,10,8),new T.MeshBasicMaterial({color:0xffffff}));pball.visible=false;S.add(pball);
-/* cafeteria + lounge + library */
-box(4.5,1.1,.8,0x2b2f45,-3.5,.55,11.4);box(4.7,.08,1,0xd9dde6,-3.5,1.13,11.4);box(.7,.6,.45,0x15171f,-4.8,1.47,11.4);box(.06,.06,.06,0,-4.8,1.6,11.15,null,{color:0xff4d4d,emissive:0xff4d4d,emissiveIntensity:2});block(-5.8,11,-1.2,12);
-[[0,8.6],[4,9.6]].forEach(a=>{cyl(.6,.6,.07,0xe8e1d0,a[0],1,a[1]);cyl(.07,.07,1,0x888fa8,a[0],.5,a[1]);cyl(.35,.35,.05,0x888fa8,a[0],.03,a[1]);[-.2,.2].forEach(o=>cyl(.07,.06,.14,0xffffff,a[0]+o,1.1,a[1]));block(a[0]-.6,a[1]-.6,a[0]+.6,a[1]+.6,.1)});
-[[-15,11.3],[-11,11.3]].forEach(a=>{box(2.6,.45,.9,0x394a7a,a[0],.23,a[1]);box(2.6,.7,.28,0x394a7a,a[0],.6,a[1]+.45);block(a[0]-1.3,10.85,a[0]+1.3,12)});box(1.4,.35,.8,0x6b5440,-13,.18,9.6);block(-13.7,9.2,-12.3,10);
-[7.6,9.6].forEach(z=>{box(.4,2.1,1.7,0x3b2f2a,-17.6,1.05,z);for(let i=0;i<30;i++)box(.3,.3,.1,[0xc0392b,0x2980b9,0x27ae60,0xf1c40f,0x8e44ad][i%5],-17.45,.4+(i%3)*.55,z-.7+((i/3)|0)*.15);block(-17.9,z-.85,-17.3,z+.85)});
-label("🏓 Games zone",-13,3,-8);label("☕ Cafeteria",0,3,11);label("🛋 Lounge & library",-13,2.6,10.5);label("🛎 Reception",-13.5,2.6,.5);label("🅿 Cars",-29.5,3,0);
+sign("GAMES","#a78bfa",16,2.7,23.7,0,2);
+/* ----- gym ----- */
+glass(23,11,23,17,1.6);glass(23,20,23,23.8,1.6);
+[25.6,28.2].forEach(x=>{box(.9,.18,2,0x14171f,x,.12,21.4);box(.1,1.2,.1,0x888fa8,x-.4,.7,22.3);box(.1,1.2,.1,0x888fa8,x+.4,.7,22.3);box(.9,.35,.12,0x222a44,x,1.4,22.3);block(x-.55,20.3,x+.55,22.5)});
+[25.2,27,28.8].forEach((x,i)=>box(.9,.04,2,[0x12b886,0x2f6bff,0xf472b6][i],x,.05,14));
+box(.5,.7,2.4,0x555b70,30.9,.35,18);[-.8,0,.8].forEach(o=>{const d=cyl(.18,.18,.6,0x15171f,30.9,.85,18+o);d.rotation.z=Math.PI/2});block(30.6,16.7,31.3,19.3);
+sign("GYM","#2fe0a0",27,2.7,23.7,0,2);
+/* ----- analyst bay board ----- */
+box(.1,1.5,3,0xf4f6fb,6.6,1.7,8);[.3,-.2,.05,-.35].forEach((o,i)=>box(.02,.05,1.8-i*.3,[0x2f6bff,0x12b886,0xd6303a,0x15171f][i],6.53,1.7+o,8));box(.1,1,.1,0x888fa8,6.6,.5,6.7);box(.1,1,.1,0x888fa8,6.6,.5,9.3);block(6.45,6.5,6.75,9.5);
+[[-17.3,-3.6],[-10.6,6.8],[-8.5,-3.2],[8.5,-11],[-9.3,11.6],[8.6,11.6],[12,7.6],[30.6,9.7],[11,-2],[30.6,-2]].forEach(a=>plant(a[0],a[1]));
+[["🏓 Games zone",18,3,15.5],["🍽 Cafeteria & dining",0,3,17],["🛋 Visitor lounge & library",-13.8,2.8,-8],["🛎 Reception",-13.5,2.6,.5],["🅿 Cars",-29.5,3,0],["📚 Training",23.5,3.2,3],["🖥 Server room",29.2,3.4,4],
+ ["🏋 Gym",27,3,17],["👥 HR",-14,2.8,10.5],["⛑ First aid",-14,2.6,15.5],["🚻 Washroom",-14,2.8,21]].forEach(a=>label(...a));
 /* ---------- entrance: glass door, biometrics, guard booth ---------- */
 const doors=[-1,1].map(q=>{const m=new T.Mesh(new T.BoxGeometry(.09,2.6,1.18),new T.MeshLambertMaterial({color:0x8fd8ff,transparent:true,opacity:.38}));m.position.set(-18,1.3,4.2+q*.6);S.add(m);box(.12,.6,.05,0xe8ecf5,0,0,-q*.45,m);return m});
 box(.4,.3,2.8,0x10162c,-18,2.85,4.2);sign("ENTRANCE · ID REQUIRED","#2fe0a0",-18.25,3.35,4.2,-Math.PI/2,3.4);
@@ -372,7 +421,7 @@ function skipArrival(){arrivalId++;arriving=false;driving=null;gate=Promise.reso
  parkAll();STAFF.concat(ANL).forEach(c=>{cancel(c);c.g.visible=true;c.inside=true;c.mode="work";c.g.position.set(c.home.x,0,c.home.z);c.ty=c.face=c.home.face;c.g.rotation.y=c.ty;c.seated=true;c.sit=1;c.act="type"});cancel(DR);show(DR,-26.5,-7.6,Math.PI/2);setView("All")}
 /* ---------- groups: chat, meeting, games ---------- */
 const CHAT=[["Did you see the Bank Nifty move?","My stop-loss saved me yesterday.","Coffee first, charts later!"],["VIX is the thing to watch today.","I'm updating the journal tonight.","Who is up for table tennis?"],["Lunch at one?","Read the sector board before deciding.","Small size, clear plan."]];
-const CENTRES=[{x:1.8,z:7.8},{x:-13,z:7.6},{x:-7,z:8}];
+const CENTRES=[{x:-3,z:17},{x:3,z:17},{x:10,z:14.5}];
 async function join(c,group,x,z,face,act,sit){const my=cancel(c);c.mode="break";c.group=group;c.speed=1.9;if(await go(c,x,z,face,sit)&&c.seq===my){c.act=act;return true}return false}
 const free4=()=>EMP.filter(c=>c.inside&&!c.gone&&c.mode==="work"&&c!==cur);
 const shuffle=a=>a.map(v=>[Math.random(),v]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
@@ -380,7 +429,7 @@ let groupNo=0;
 function chatGroup(n=3){const ms=shuffle(free4()).slice(0,n);if(ms.length<2)return;const ci=groupNo++%3,o=CENTRES[ci],g={kind:"chat",lines:CHAT[ci],ms,until:Date.now()+28000};
  ms.forEach((c,i)=>{const a=i/ms.length*6.283;join(c,g,o.x+Math.sin(a)*.85,o.z+Math.cos(a)*.85,a+Math.PI,"chat")});groups.push(g)}
 function gameGroup(){const ms=shuffle(free4()).slice(0,4);if(ms.length<2)return;const g={kind:"play",ms,until:Date.now()+30000};
- const sp=[[-14.5,-10.6,0,"play"],[-14.5,-6,Math.PI,"play"],[-10.5,-10.2,0,"foos"],[-10.5,-7.8,Math.PI,"foos"]];ms.forEach((c,i)=>join(c,g,...sp[i]));groups.push(g)}
+ const sp=[[16,12.7,0,"play"],[16,17.3,Math.PI,"play"],[20.5,13.8,0,"foos"],[20.5,16.2,Math.PI,"foos"]];ms.forEach((c,i)=>join(c,g,...sp[i]));groups.push(g)}
 let groups=[];
 function disband(g,msg){groups=groups.filter(x=>x!==g);const ms=g.ms.filter(c=>c.group===g);ms.forEach((c,i)=>{const my=cancel(c);c.mode="work";emote(c,"wave",.9);c.ty=Math.atan2(C.position.x-c.g.position.x,C.position.z-c.g.position.z);c.face=c.ty;setTimeout(()=>{if(c.seq===my)work(c)},800+i*450)});
  if(ms[0]&&msg)say(B2,ms[0],msg,2600)}
@@ -424,7 +473,7 @@ async function meeting(){if(arriving)skipArrival();running=false;setRun();const 
  for(const e of L){if(my!==tok||e[0].group!==g)break;await speak(e[0],e[1],my);g.ms.forEach(q=>{if(q!==e[0]&&Math.random()<.5)emote(q,"nod",1.2)});await sleep(700)}
  if(my===tok){B.style.opacity=0;if(groups.includes(g))disband(g);setView("All")}}
 /* ---------- camera ---------- */
-const VIEWS={All:[1,6,78],Floor:[0,-3,26],Entry:[-21,4,19],CEO:[14,-8,13],Meeting:[13,8,16],Games:[-13,-8,17],"Café":[0,9,16],Follow:[0,0,17],Parking:[-28,0,21],Reception:[-13,0,13],Lounge:[-13.5,18,15],Washroom:[-4.5,18,15],HR:[4.5,15.5,15],Analysts:[13,18,19]};
+const VIEWS={All:[1,6,78],Floor:[0,-3,26],Entry:[-21,4,19],CEO:[28,-7,13],Meeting:[15,4,15],Games:[18,17,16],"Café":[0,17,20],Follow:[0,0,17],Parking:[-28,0,21],Reception:[-13,0,13],Lounge:[-14,-8,15],Washroom:[-14,20,13],HR:[-14,11,12],Analysts:[-1.5,8,17]};
 const VW=()=>innerWidth-(innerWidth>700&&document.body.classList.contains("chat")&&!document.body.classList.contains("clean")?320:0);
 const portrait=()=>VW()<innerHeight;
 let az=.55,el=.72,dist=50,view="All",followTarget=null;const tg=new T.Vector3(-6,.8,0),goal={x:-6,z:0,d:0};
@@ -498,7 +547,7 @@ function step(dt,t){P.forEach(c=>{if(c.gone)c.g.visible=false;upd(c,dt,t)});life
  const nearBar=Math.abs(bossCar.position.z-11.5)<5&&bossCar.position.x>-25.5;arm.rotation.z+=((nearBar?1.45:0)-arm.rotation.z)*Math.min(1,dt*3);
  const op=Date.now()<doorOpen;doors.forEach((m,i)=>{const q=i?1:-1;m.position.z+=(4.2+q*(op?1.75:.6)-m.position.z)*Math.min(1,dt*5)});
  if(beam.visible)beam.position.set(-19,1.5+Math.sin(t*9)*.2,5.2);
- const playing=P.filter(c=>c.act==="play");pball.visible=playing.length>1;if(pball.visible){const u=(Math.sin(t*4.5)+1)/2;pball.position.set(-14.5+Math.sin(t*2.1)*.4,.98+Math.sin(u*Math.PI)*.35,-9.7+u*2.8)}}
+ const playing=P.filter(c=>c.act==="play");pball.visible=playing.length>1;if(pball.visible){const u=(Math.sin(t*4.5)+1)/2;pball.position.set(16+Math.sin(t*2.1)*.4,.98+Math.sin(u*Math.PI)*.35,13.6+u*2.8)}}
 const clk=new T.Clock();
 let lastF=0;
 function loop(now){requestAnimationFrame(loop);if(now-lastF<(lite?1000/30:1000/60)-3)return;lastF=now||0;const dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime;step(dt,t);
@@ -514,17 +563,11 @@ function loop(now){requestAnimationFrame(loop);if(now-lastF<(lite?1000/30:1000/6
  R.render(S,C)}
 
 /* ---------- new wing: rest room, makeup room, HR, analyst bay ---------- */
-floor(36,12,0,18,M(0xffffff,{map:woodT,roughness:.45}));
-carpet(8.6,9,-13.5,17,0x243b55);carpet(8.6,9,-4.5,17,0x5a2a4a);carpet(8.6,9,4.5,17,0x3b3420);carpet(8.6,11,13.5,18,0x12334a);
-[-9,0,9].forEach(x=>glass(x,14,x,23.5,1.6));
-[-16.2,-13.4].forEach(x=>{box(1.6,.4,3,0x46588a,x,.3,20);box(1.3,.18,.7,0xe8ecf5,x,.6,21);block(x-.8,18.5,x+.8,21.5)});
-box(3,1.1,.5,0x6b4a5a,-2.3,.55,21);box(2.8,1.5,.06,0xbfe6ff,-2.3,1.95,21.2,null,{metalness:.9,roughness:.05});for(let i=0;i<7;i++)ball3(.07,0xfff2b0,-3.6+i*.43,2.8,21.15,null,{emissive:0xffd978});block(-3.8,20.7,-.8,21.3);
-desk(4.5,17,Math.PI,2.6,0x5a4636);chair(4.5,15.7,0,0x7a3550);chair(4.5,18.4,Math.PI);
-sign("LOUNGE · MUSIC","#39d0ff",-13.5,2.6,23,0,3);sign("MAKEUP","#ff8fc0",-2.3,3.6,21.3,0,2.4);sign("WASHROOM","#39d0ff",-6.8,2.6,23.3,0,2.8);sign("HR · INTERVIEWS","#f6c445",4.5,2.6,23,0,3);sign("MARKET ANALYSTS","#2fe0a0",13.5,2.6,23.5,0,4);
 const DESKAT=(x,z)=>{desk(x,z,0,2,0x6b5a48);chair(x,z-1.3,0);return{x,z:z-1.3,face:0}};
-const ANL=[["Vikram","Intraday",0],["Tara","Intraday",1],["Nikhil","Swing",0],["Ananya","Swing",1],["Harish","Long-term",0],["Divya","Long-term",1]].map((a,i)=>{const c=person(a[0],a[1]+" analyst",14+i,a[2]?0xe5b08a:0xc08a64,0x1a120c,!!a[2],"emp",DESKAT(i%2?15.6:11.6,15+(i/2|0)*3.4));c.style=a[1];return c});
-const HR=person("Kavya","HR Manager",20,0xe0b08c,0x241710,true,"emp",{x:4.5,z:18.4,face:Math.PI});
-const CD=person("Candidate","Applicant",21,0xc99470,0x15110e,false,"emp",{x:4.5,z:15.7,face:0});CD.gone=true;
+sign("MARKET ANALYSTS","#2fe0a0",-1.5,2.9,11.2,0,3.4);
+const ANL=[["Vikram","Intraday",0],["Tara","Intraday",1],["Nikhil","Swing",0],["Ananya","Swing",1],["Harish","Long-term",0],["Divya","Long-term",1]].map((a,i)=>{const c=person(a[0],a[1]+" analyst",14+i,a[2]?0xe5b08a:0xc08a64,0x1a120c,!!a[2],"emp",DESKAT([-6,-1.5,3][i/2|0],i%2?9.9:6.9));c.style=a[1];return c});
+const HR=person("Kavya","HR Manager",20,0xe0b08c,0x241710,true,"emp",{x:-14,z:12,face:Math.PI});
+const CD=person("Candidate","Applicant",21,0xc99470,0x15110e,false,"emp",{x:-14,z:9.3,face:0});CD.gone=true;
 ANL.concat(HR).forEach(c=>{c.inside=true;c.g.position.set(c.home.x,0,c.home.z);work(c)});
 /* ---------- calendar: interviews, notice period, resignations ---------- */
 const WEEK=40,QA=[["What is a stop-loss?","An exit order that caps the loss on a trade."],["What does India VIX show?","The volatility the market expects."],["Price is above VWAP. What does it suggest?","Buyers are stronger in this session."],["What is position sizing?","Deciding quantity from capital and risk per trade."],["Swing versus intraday?","Swing holds for days, intraday closes the same day."],["What is a P/E ratio?","Share price divided by earnings per share."]];
@@ -536,9 +579,9 @@ async function leave(c){const my=cancel(c);c.mode="leave";say(B2,c,"My last day.
 async function interview(){const slot=team().find(c=>c.gone);if(itv)return;itv=true;
  const nm=NEW[hireN%NEW.length];CD.n=nm[0];CD.fem=!!nm[1];build(CD);CD.gone=false;CD.g.visible=true;CD.g.position.set(-17,0,4.2);
  const my=cancel(CD),hs=HR.seq;CD.mode="itv";const ok=()=>CD.seq===my&&HR.seq===hs;
- if(await go(CD,4.5,15.7,0,true)&&ok()){for(const q of pick([[0,1],[2,3],[4,5]]).map(i=>QA[i])){if(!ok())break;HR.talk=true;say(B2,HR,q[0],3500);await sleep(3800);HR.talk=false;if(!ok())break;CD.talk=true;say(B2,CD,q[1],3500);await sleep(3800);CD.talk=false}
+ if(await go(CD,-14,9.3,0,true)&&ok()){for(const q of pick([[0,1],[2,3],[4,5]]).map(i=>QA[i])){if(!ok())break;HR.talk=true;say(B2,HR,q[0],3500);await sleep(3800);HR.talk=false;if(!ok())break;CD.talk=true;say(B2,CD,q[1],3500);await sleep(3800);CD.talk=false}
   if(ok()){say(B2,HR,slot?"Selected. Welcome to the team! 🎉":"Good answers. No seat free, so you're on our waitlist.",3200);await sleep(3200);
-   if(slot&&ok()){hireN++;slot.n=CD.n;slot.fem=CD.fem;slot.r="New joinee";build(slot);slot.gone=false;slot.leaving=false;slot.inside=true;slot.g.visible=true;slot.g.position.set(4.5,0,15.7);CD.gone=true;work(slot);calendar()}}}
+   if(slot&&ok()){hireN++;slot.n=CD.n;slot.fem=CD.fem;slot.r="New joinee";build(slot);slot.gone=false;slot.leaving=false;slot.inside=true;slot.g.visible=true;slot.g.position.set(-14,0,9.3);CD.gone=true;work(slot);calendar()}}}
  if(!CD.gone){await go(CD,-20,4.2,null);CD.gone=true}
  HR.talk=false;itv=false}
 function newWeek(){week++;calendar();team().forEach(c=>{if(c.notice&&!c.gone&&--c.notice===0){c.notice=0;c.leaving=true}});
@@ -546,13 +589,13 @@ function newWeek(){week++;calendar();team().forEach(c=>{if(c.notice&&!c.gone&&--
  else interview()}
 /* break-time life: notice-period slacking, makeup, friendly flirting */
 function scene(kind){const f=free4().filter(c=>!c.notice);
- if(kind){const g={kind:"makeup",ms:shuffle(f.filter(c=>c.fem)).slice(0,2),until:Date.now()+18000};g.ms.forEach((c,i)=>join(c,g,-3.1+i*1.6,19.9,0,"makeup"));if(g.ms.length)groups.push(g);return}
- const b=pick(f.filter(c=>!c.fem)),w=pick(f.filter(c=>c.fem));if(!b||!w)return;const g={kind:"flirt",ms:[b,w],until:Date.now()+17000};groups.push(g);join(w,g,-6.2,8,Math.PI/2,"chat");
- join(b,g,-7.6,8,Math.PI/2,"chat").then(async ok=>{if(!ok)return;const yes=Math.random()<.6;say(B2,b,pick(["You look lovely today. Coffee after close? ☕","Your chart reading impressed me. Lunch together?"]),3200);await sleep(3600);if(w.group===g)say(B2,w,yes?"Sweet of you 😊 Sure, after market close.":"Thanks, but no. Let's keep it to work.",3200)})}
+ if(kind){const g={kind:"makeup",ms:shuffle(f.filter(c=>c.fem)).slice(0,2),until:Date.now()+18000};g.ms.forEach((c,i)=>join(c,g,-16.2+i*1.3,18.9,Math.PI,"makeup"));if(g.ms.length)groups.push(g);return}
+ const b=pick(f.filter(c=>!c.fem)),w=pick(f.filter(c=>c.fem));if(!b||!w)return;const g={kind:"flirt",ms:[b,w],until:Date.now()+17000};groups.push(g);join(w,g,10.4,17,-Math.PI/2,"chat");
+ join(b,g,9,17,Math.PI/2,"chat").then(async ok=>{if(!ok)return;const yes=Math.random()<.6;say(B2,b,pick(["You look lovely today. Coffee after close? ☕","Your chart reading impressed me. Lunch together?"]),3200);await sleep(3600);if(w.group===g)say(B2,w,yes?"Sweet of you 😊 Sure, after market close.":"Thanks, but no. Let's keep it to work.",3200)})}
 let sc=0;
 function office(dt){if(arriving)return;wt+=dt;if(wt>=WEEK){wt=0;newWeek()}
  funT-=dt;if(funT>0)return;funT=14;if(running)return;if(!strict())play();
- team().forEach(c=>{if(c.gone||c.mode!=="work")return;if(c.leaving){leave(c)}else if(c.notice){const p=pick([[-10.5,-10.2,0,"foos"],[-14.5,-6,Math.PI,"play"],[-13,8.6,0,"chat"]]);join(c,null,...p).then(async ok=>{if(!ok)return;const n=c.seq;say(B2,c,"Notice period… work can wait 😴",2600);await sleep(11000);if(c.seq===n)work(c)})}})}
+ team().forEach(c=>{if(c.gone||c.mode!=="work")return;if(c.leaving){leave(c)}else if(c.notice){const p=pick([[20.5,13.8,0,"foos"],[16,17.3,Math.PI,"play"],[3,21,0,"chat"]]);join(c,null,...p).then(async ok=>{if(!ok)return;const n=c.seq;say(B2,c,"Notice period… work can wait 😴",2600);await sleep(11000);if(c.seq===n)work(c)})}})}
 calendar();
 /* ---------- tap to talk (game NPC) ---------- */
 let talking=null,talkSeq=0;
@@ -578,42 +621,19 @@ function talk(c){if(talking&&talking!==c)closeTalk();if(c.gone)return;const same
 /* ---------- receptionist, washroom, lounge music, office fittings ---------- */
 const RC=person("Riya","Receptionist",22,0xf0c4a0,0x2a140c,true,"reception",{x:-11.45,z:.2,face:-1.05});RC.inside=true;RC.g.position.set(-11.45,0,.2);RC.face=RC.ty=-1.05;RC.seated=true;chair(-11.45,.2,-1.05,0x7a3550);
 box(.5,.35,.06,0x111522,-12.5,1.35,-.5);box(.18,.08,.3,0xc0392b,-12.5,1.21,.9);
-/* washroom: urinals, cubicles, basins */
-glass(-4.5,17,-4.5,23.5,2);
-[16.6,18.2].forEach(z=>{box(.3,.75,.55,0xf4f6fb,-8.75,.75,z);box(.06,.3,.35,0x9fb6c8,-8.58,.85,z);box(.7,1.4,.06,0x5b6b85,-8.6,.9,z+.75)});block(-9,16.2,-8.5,18.6);
-[-8,-6.6,-5.2].forEach(x=>{box(1.2,1.9,.08,0x6f86a8,x,.95,21.6);box(.06,1.9,1.8,0x41506b,x+.66,.95,22.5);box(.5,.4,.6,0xf4f6fb,x,.25,22.8);ball3(.05,0xf6c445,x+.4,1,21.54)});block(-8.7,21.5,-4.5,23.4);
-[-7.6,-6.2].forEach(x=>{box(.8,.15,.5,0xf4f6fb,x,.9,14.6);box(.15,.85,.15,0x888fa8,x,.43,14.6);box(.7,.8,.05,0xbfe6ff,x,1.7,14.3,null,{metalness:.9,roughness:.05});block(x-.4,14.3,x+.4,14.9)});
-/* lounge: speaker, side table, sofa */
-box(.8,1.4,.6,0x15171f,-10,.7,22.6);ball3(.22,0x444a5c,-10,.9,22.25);ball3(.13,0x444a5c,-10,.4,22.3);block(-10.4,22.3,-9.6,23);
-box(.6,.6,.6,0x6b5440,-14.8,.3,21);box(2.4,.45,.8,0x7a4a6a,-13,.23,15);box(2.4,.7,.25,0x7a4a6a,-13,.6,14.6);block(-14.2,14.5,-11.8,15.4);plant(-17.3,15);
-/* small corporate HR room */
-glass(0,14,3.4,14,2.2);glass(5.8,14,9,14,2.2);
-const cab=(x,z,w)=>{box(w,1.5,.55,0x8a93a8,x,.75,z);for(let i=0;i<3;i++)box(w-.1,.04,.57,0x30374a,x,.35+i*.45,z);block(x-w/2,z-.3,x+w/2,z+.3)};
-cab(1.4,22.8,1.8);cab(7.6,22.8,1.8);box(2.4,1.2,.08,0xf4f6fb,4.5,1.7,23.3);box(.5,.35,.06,0x111522,4.5,1.15,17);plant(8.3,15);plant(.8,15);
-[16.4,17.6,18.8].forEach(z=>chair(8.3,z,-Math.PI/2,0x2a3a5a));
-/* CEO cabin, manager cabin, open floor */
-const sofa=(x,z)=>{box(.8,.45,2,0x4a2f2a,x,.23,z);box(.25,.75,2,0x4a2f2a,x+.4,.6,z);block(x-.4,z-1,x+.5,z+1)};
-sofa(17.2,-8.2);sofa(17.2,-1.4);box(.8,.35,1.1,0x3b2f2a,15.9,.18,-8.2);block(15.5,-8.8,16.3,-7.6);
-cab(16.6,-11.6,1.6);cab(11.3,-11.6,1);cab(16.4,-3.6,1.6);cab(12,2.6,1.6);
-[0,1,2].forEach(i=>{cyl(.09,.05,.3,0xf6c445,16.2+i*.4,1.66,-11.6);box(.04,.8,1.1,[0x2f6bff,0x12b886,0xf59f00][i],17.9,2,[-10,-2.8,2.5][i])});
-box(.9,.9,.7,0xd9dde6,8.9,.45,-6);box(.7,.2,.5,0x30374a,8.9,1,-6);block(8.4,-6.4,9.4,-5.6);
-box(.5,1,.5,0xf4f6fb,8.9,.5,-2.6);cyl(.22,.22,.5,0x6fc3ff,8.9,1.25,-2.6);block(8.6,-2.9,9.2,-2.3);
-cab(-8.6,-11.6,1.6);cab(8.9,-9,.9);
 /* music: soft generated tune */
 let au=null,tune=0,ni=0;const mb=document.createElement("button");mb.textContent="🎵 Music";$("acts").appendChild(mb);
 mb.onclick=()=>{if(tune){clearInterval(tune);tune=0;mb.textContent="🎵 Music";return}au=au||new(window.AudioContext||window.webkitAudioContext)();au.resume();mb.textContent="🔇 Music off";
  tune=setInterval(()=>{const o=au.createOscillator(),g=au.createGain(),t=au.currentTime;o.frequency.value=[262,330,392,440,392,330,294,349][ni++%8];g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+.9);o.connect(g);g.connect(au.destination);o.start(t);o.stop(t+1)},480)};
 /* visits: washroom, nap, reception greeting */
 let visitT=9,vn=0;
-async function toilet(c){const i=Math.random()*3|0,man=!c.fem&&Math.random()<.6;if(!await join(c,null,man?-8.2:-8+i*1.4,man?(i%2?18.2:16.6):21,man?-Math.PI/2:0,null))return;const n=c.seq;
- if(!man)c.g.visible=false;await sleep(6000);if(!c.gone)c.g.visible=true;if(c.seq!==n)return;if(await join(c,null,c.fem?-2.3:-6.9,c.fem?19.9:15.3,c.fem?0:Math.PI,c.fem?"makeup":null)){const m=c.seq;await sleep(6000);if(c.seq===m)work(c)}}
-async function nap(c,i){if(!await join(c,null,i?-13.4:-16.2,19.6,Math.PI,null,true))return;const n=c.seq;say(B2,c,"Short break with some music 🎧",2600);await sleep(12000);if(c.seq===n)work(c)}
+async function toilet(c){const i=Math.random()*3|0,man=!c.fem&&Math.random()<.6;if(!await join(c,null,man?-17.1:-15.4+i*1.4,man?(i%2?20.9:19.2):22.4,man?-Math.PI/2:0,null))return;const n=c.seq;
+ if(!man)c.g.visible=false;await sleep(6000);if(!c.gone)c.g.visible=true;if(c.seq!==n)return;if(await join(c,null,c.fem?-16.2:-12.6,18.9,Math.PI,c.fem?"makeup":null)){const m=c.seq;await sleep(6000);if(c.seq===m)work(c)}}
+async function nap(c,i){if(!await join(c,null,i?-15.4:-12.4,-9.4,0,null,true))return;const n=c.seq;say(B2,c,"Short break with some music 🎧",2600);await sleep(12000);if(c.seq===n)work(c)}
 function visits(dt){if(arriving||running||strict())return;visitT-=dt;if(visitT>0)return;visitT=11;const c=pick(free4());vn++;
  if(vn%3===0&&talking!==RC){emote(RC,"wave",2);say(B2,RC,pick(["Good day! Welcome to Smart Trade Capital 😊","Your visitor is waiting at reception, sir.","HR room is straight ahead, please."]),3000)}else if(c)vn%2?toilet(c):nap(c,vn%4?0:1)}
 /* ---------- glass doors + CEO greeting ---------- */
-glass(-18,14,-11.2,14,2.2);glass(-9.6,14,-9,14,2.2);glass(-9,14,-5.8,14,2.2);glass(-4.5,14,-3,14,2.2);glass(-1.2,14,0,14,2.2);
-glass(9,13,12.6,13,2.2);glass(14.6,13,18,13,2.2);glass(9,13,9,14,1.6);
-const DOORS=[[10,-6.1,1.8,1],[10,-.1,1.8,1],[8,5.9,1.8,1],[4.6,14,2.4],[-10.4,14,1.6],[-5.15,14,1.3],[-2.1,14,1.8],[13.6,13,2]].map(([x,z,w,side])=>{
+const DOORS=[[EXECX.mgr,-3.5,2],[EXECX.coo,-3.5,2],[EXECX.cfo,-3.5,2],[EXECX.ceo,-3.5,2],[10,7,2,1],[23.5,8.5,2.2],[28.9,-.5,1.8],[-10,10.3,1.8,1],[-10,15.3,1.8,1],[-10,18.9,1.8,1],[18.2,11,2.4],[27.2,11,2.4]].map(([x,z,w,side])=>{
  const g=new T.Group();g.position.set(x,0,z);g.rotation.y=side?Math.PI/2:0;S.add(g);box(w+.1,.1,.14,0x10162c,0,2.25,0,g);
  const leaf=[-1,1].map(q=>{const m=new T.Mesh(new T.BoxGeometry(w/2,2.15,.06),glassM);m.position.set(q*w/4,1.1,0);g.add(m);box(.05,.5,.1,0xd9dde6,-q*(w/4-.1),0,0,m);return{m,q}});return{x,z,w,leaf}});
 let greeted=false;
@@ -656,7 +676,7 @@ sign("NO MOBILES · CALLS RECORDED","#f0525a",-8.6,1.75,1.6,0,2.6);
 [[-17.7,2.4],[9.6,-4.6],[9.2,12.6]].forEach(([x,z])=>{cyl(.14,.14,.6,0xd6303a,x,.55,z);cyl(.05,.05,.12,0x15171f,x,.91,z)});
 sign("EXIT ➜","#2fe0a0",-17.8,3,4.2,Math.PI/2,1.6);
 /* schedule (IST): [start, end, message, speaker, places] */
-const cafe=[[0,7.5],[0,9.7],[4,8.5],[4,10.7],[-1.3,8.6],[5.3,9.6],[1.3,8.6],[2.7,9.6]].map(a=>({x:a[0],z:a[1],face:Math.atan2((a[0]<2?0:4)-a[0],(a[0]<2?8.6:9.6)-a[1])}));
+const cafe=DINE;
 const DAY=[[525,550,"Morning huddle: global cues, GIFT Nifty, levels and risk limits.",MG,SEATS],[660,675,"Tea break, team. ☕",RC,cafe],[780,810,"Lunch time. Keep one eye on open positions. 🍱",MG,cafe],[945,975,"Post-market review: positions, mistakes, tomorrow's watchlist.",MG,SEATS],[1080,1095,"Day done. Update your journals before leaving.",MG,null]];
 let did="";
 function schedule(){const m=nowMin(),i=DAY.findIndex(e=>m>=e[0]&&m<e[1]);if(sim==null&&/Weekend|holiday/.test(session()[0]))return;if(i<0){did="";return}if(did===i||arriving||running)return;did=i;
@@ -742,28 +762,24 @@ const SCENES=[
  [["Arjun","Zoya"],[[0,"Coffee after close? No pressure."],[1,"Since you asked nicely, yes. You pay."]]],
  [["Neha","Tara"],[[0,"My stock fell 1%. My life is OVER! 🎭"],[1,"It's already back up, drama queen."]]],
  [["Zoya","Nikhil"],[[0,"Less charm, more work, Nikhil. 🔥"],[1,"Yes ma'am. Right away."]]]];
-const SPOTS=[[-7.6,8],[-6.2,8],[-6.9,6.9]];let sn=0;
+const SPOTS=[[8.8,19.6],[10.2,19.6],[9.5,20.9]];let sn=0;
 const ready=c=>c&&c.inside&&!c.gone&&!c.notice&&c.mode==="work"&&c!==cur;
 function play(){if(arriving||running||groups.some(g=>g.kind==="story"))return;sn++;
- if(sn%4===0){const q=EMP.find(c=>c.n==="Isha");if(ready(q)){const g={kind:"makeup",ms:[q],until:Date.now()+15000};groups.push(g);join(q,g,-2.3,19.9,0,"makeup").then(ok=>{if(ok)say(B2,q,"Lipstick check. The market can wait. 💄",3000)})}return}
+ if(sn%4===0){const q=EMP.find(c=>c.n==="Isha");if(ready(q)){const g={kind:"makeup",ms:[q],until:Date.now()+15000};groups.push(g);join(q,g,-16.2,18.9,Math.PI,"makeup").then(ok=>{if(ok)say(B2,q,"Lipstick check. The market can wait. 💄",3000)})}return}
  for(let t=0;t<SCENES.length;t++){const [names,lines]=SCENES[(sn+t)%SCENES.length],ms=names.map(n=>EMP.concat(ANL).find(c=>c.n===n));
   if(!ms.every(ready))continue;const g={kind:"story",ms:[...ms],until:Date.now()+26000};groups.push(g);
-  Promise.all(ms.map((c,i)=>join(c,g,SPOTS[i][0],SPOTS[i][1],Math.atan2(-6.9-SPOTS[i][0],7.6-SPOTS[i][1]),"chat"))).then(async ok=>{if(!ok.every(Boolean))return;for(const [w,txt] of lines){if(ms[w].group!==g)return;ms[w].talk=true;say(B2,ms[w],txt,3200);await sleep(3400);ms[w].talk=false}});return}}
+  Promise.all(ms.map((c,i)=>join(c,g,SPOTS[i][0],SPOTS[i][1],Math.atan2(9.5-SPOTS[i][0],20-SPOTS[i][1]),"chat"))).then(async ok=>{if(!ok.every(Boolean))return;for(const [w,txt] of lines){if(ms[w].group!==g)return;ms[w].talk=true;say(B2,ms[w],txt,3200);await sleep(3400);ms[w].talk=false}});return}}
 const pb=document.createElement("button");pb.textContent="💞 Office stories";$("acts").prepend(pb);
 pb.onclick=()=>{if(arriving)skipArrival();groups.filter(g=>g.kind==="story").forEach(g=>disband(g));setView("Stories");setTimeout(play,100)};
-VIEWS.Stories=[-7,8,13];
+VIEWS.Stories=[9.5,20,13];
 /* ---------- lived-in details, pantry, tea service, clean view ---------- */
 EMP.concat(ANL).forEach((c,i)=>{const d=c.home,z=d.z+(d.face?-1.2:1.3),m=[0xef4444,0x2f6bff,0xfacc15,0x12b886][i%4];
  cyl(.07,.06,.14,m,d.x-.75,.94,z);box(.32,.03,.42,0xf8fafc,d.x-.42,.88,z);box(.5,.03,.17,0x222838,d.x,.88,z+(d.face?.28:-.28));
  if(i%3===0){cyl(.09,.07,.13,0x8a5a3a,d.x+.45,.93,z);ball3(.11,0x2fa86b,d.x+.45,1.08,z)}});
 const poster=(t,col,x)=>sign(t,col,x,3.1,-11.95,0,2.8);poster("PROTECT CAPITAL","#2fe0a0",-6);poster("PLAN THE TRADE","#39d0ff",1);poster("NO REVENGE TRADING","#f6c445",8);
-/* pantry: vending machine and fridge */
-box(.9,2,.7,0xc0392b,.1,1,11.5);box(.65,1.1,.03,0x9fd4ff,.1,1.3,11.13);for(let i=0;i<9;i++)box(.13,.22,.02,[0xfacc15,0x22c55e,0xf472b6][i%3],-.1+(i%3)*.2,1+(i/3|0)*.33,11.1);
-box(.9,1.8,.7,0xdfe3ea,1.3,.9,11.5);box(.04,.6,.04,0x555b70,1,1.2,11.13);block(-.4,11.1,1.8,11.9);
-[[-8.8,3],[9,1.8],[-1,-11.4],[3.5,-11.4],[17.2,11],[-17.3,-4]].forEach(a=>plant(...a));
 /* office assistant serving chai */
 const build1=build;build=function(c){build1(c);if(c.role==="helper"){const b=c.g.userData.b;box(.55,.04,.32,0xb8bec9,0,.98,.42,b);[-.16,0,.16].forEach(x=>cyl(.05,.04,.1,0xf6c445,x,1.05,.42,b))}};
-const TB=person("Gopal","Office assistant",23,0xb57c55,0x14100d,false,"helper",{x:-2.6,z:10.4,face:Math.PI});TB.inside=true;TB.g.position.set(-2.6,0,10.4);TB.face=TB.ty=Math.PI;
+const TB=person("Gopal","Office assistant",23,0xb57c55,0x14100d,false,"helper",{x:6,z:22.4,face:Math.PI});TB.inside=true;TB.g.position.set(6,0,22.4);TB.face=TB.ty=Math.PI;
 let teaT=8;
 async function serve(){const t=pick(EMP.concat(ANL).filter(c=>c.act==="type"&&!c.gone));if(!t)return;const n=cancel(TB);TB.mode="serve";TB.speed=2.2;
  if(!await go(TB,t.home.x+1.2,t.home.z,null,false)||TB.seq!==n)return;TB.face=TB.ty=-Math.PI/2;say(B2,TB,"Chai for you, "+t.n+" ☕",2600);await sleep(2800);
@@ -778,10 +794,8 @@ const trees=new T.Group();S.add(trees);
  at.forEach(([x,z,k],i)=>{o.position.set(x,.5,z);o.scale.setScalar(1);o.updateMatrix();trunk.setMatrixAt(i,o.matrix);[[0,1.9,.9],[.4,1.6,.6],[-.4,1.65,.65]].forEach((p,j)=>{o.position.set(x+p[0],p[1],z);o.scale.setScalar(p[2]*k);o.updateMatrix();leaf.setMatrixAt(i*3+j,o.matrix)})});
  trunk.frustumCulled=leaf.frustumCulled=false;trees.add(trunk,leaf)}
 /* IT server room */
-floor(13.5,36,24.75,6,M(0xffffff,{map:woodT,roughness:.45}),-.104);
-deco(box(5.5,.02,8,0x2b3040,28.75,.012,-8));const leds=[];
-[-10.5,-8,-5.5].forEach(z=>{box(1,2.2,1.4,0x14171f,30.4,1.1,z);for(let i=0;i<8;i++){const l=box(.04,.06,.9,0,29.88,.35+i*.23,z,null,{color:0x103020,emissive:i%2?0x2fe0a0:0x2fe0a1});l.castShadow=false;if(!leds.includes(l.material))leds.push(l.material)}block(29.9,z-.7,30.9,z+.7)});
-glass(26,-12,26,-7,2.2);glass(26,-5,26,-4,2.2);glass(26,-4,31.5,-4,2.2);sign("SERVER ROOM","#39d0ff",28.75,2.9,-11.8,0,3);label("🖥 Server room",28.75,3.4,-8);
+const leds=[];
+[2,4.4,6.8].forEach(z=>{box(1,2.2,1.4,0x14171f,30.4,1.1,z);for(let i=0;i<8;i++){const l=box(.04,.06,.9,0,29.88,.35+i*.23,z,null,{color:0x103020,emissive:i%2?0x2fe0a0:0x2fe0a1});l.castShadow=false;if(!leds.includes(l.material))leds.push(l.material)}block(29.9,z-.7,30.9,z+.7)});
 setInterval(()=>leds.forEach(l=>l.emissiveIntensity=Math.random()<.3?.15:1.2),700);
 
 /* ---------- support staff + ordered morning arrival ---------- */
@@ -791,7 +805,7 @@ const build2=build;build=function(c){build2(c);const b=c.g.userData.b;if(c.role=
  if(c.role==="clerk")box(.34,.26,.1,0xf59f00,0,1.02,.3,b);if(c.role==="tech")box(.3,.2,.04,0x111522,0,1.05,.3,b)};
 const support=(n,r,i,fem,role,x,z,face)=>{const c=person(n,r,i,0xb57c55,0x14100d,fem,role,{x,z,face});c.stand=true;c.inside=true;c.g.position.set(x,0,z);return c};
 const CL1=support("Lakshmi","Cleaning staff",24,true,"cleaner",-9.5,3,0),CL2=support("Raju","Cleaning staff",25,false,"cleaner",7.5,3,0);
-const CK=support("Mohan","Office clerk",26,false,"clerk",-8.6,-10.4,0),SV=support("Imran","Server technician",27,false,"tech",28.8,-8,Math.PI/2);
+const CK=support("Mohan","Office clerk",26,false,"clerk",-8.6,-10.4,0),SV=support("Imran","Server technician",27,false,"tech",28.6,4.4,Math.PI/2);
 const cones=[-7.5,-4.5,-1.5,1.5,4.5].map(z=>{const m=cyl(.03,.18,.45,0xf97316,-26.9,.28,z);m.visible=false;return m});
 const EARLY=[HR,RC,TB,CL1,CL2,CK,SV];
 const banner=document.createElement("div");banner.style.cssText="position:absolute;left:50%;transform:translateX(-50%);bottom:110px;z-index:4;background:#0b1020ee;color:#fff;padding:8px 14px;border-radius:12px;font-size:.8rem;white-space:nowrap;display:none;pointer-events:none";document.body.appendChild(banner);
@@ -806,11 +820,11 @@ function bring(c,aid,after){const n=c.seq,v=veh[c.n],ok=()=>c.seq===n&&aid===arr
 const home=async c=>{const n=c.seq;if(await go(c,c.home.x,c.home.z,c.home.face,c===RC||c===HR)&&c.seq===n)c.mode="work"};
 /* cleaning round: sweep each spot, then go back */
 async function clean(c,spots,n){for(const [x,z] of spots){if(!await walkTo(c,x,z,0,n))return;c.act="mop";await sleep(2500);if(c.seq!==n)return;c.act=null}home(c)}
-const ROUND=[[[-9.5,3],[-4,0],[0,5],[-13,7.6],[-6.8,16.5]],[[7.5,3],[4,-3],[8.8,-8],[13,5.5],[5,12]]];
+const ROUND=[[[-9.5,3],[-4,0],[0,4.6],[3,17],[-14,4]],[[8.6,1],[4,-3],[11,9.8],[24,9.8],[21,-2]]];
 async function clerkJob(c,aid){const n=c.seq;show(c,-21,9,Math.PI);
  for(const [i,z] of [-4.5,1.5].entries()){if(!await walkTo(c,-26.5,z,-Math.PI/2,n))return;say(B2,c,i?"Parking bays ready for the cars. 🚗":"Arranging the car parking first.",2600);cones.slice(i*2,i*2+3).forEach(m=>m.visible=true);await sleep(1500);if(c.seq!==n)return}
  await verify(c,n,aid);if(c.seq!==n||!await walkTo(c,-16.5,4.2,Math.PI/2,n))return;c.inside=true;
- for(const [x,z] of [[11.3,-10.8],[1.4,21.9]]){if(!await walkTo(c,x,z,x<5?0:Math.PI,n))return;c.act="scan";say(B2,c,"Sorting the files. 🗂",2200);await sleep(2500);if(c.seq!==n)return;c.act=null}home(c)}
+ for(const [x,z] of [[19,-2],[-16,12.8]]){if(!await walkTo(c,x,z,x<5?0:Math.PI,n))return;c.act="scan";say(B2,c,"Sorting the files. 🗂",2200);await sleep(2500);if(c.seq!==n)return;c.act=null}home(c)}
 arrival=async function(){const aid=++arrivalId,live=()=>aid===arrivalId,wait=async s=>{await sleep(s*1000);return live()};
  closeTalk(false);arriving=true;running=false;setRun();tok++;B.style.opacity=B2.style.opacity=0;cur=null;gate=Promise.resolve();groups=[];driving=null;rides.length=0;
  Object.values(veh).forEach(v=>v.m.visible=false);cones.forEach(m=>m.visible=false);
@@ -843,59 +857,25 @@ $("hud").classList.add("min");$("mn").textContent="▴";
 setInterval(async()=>{if(!$("cAuto").checked)return;pollMood();if(running||lastI==null)return;try{showResult(lastI,await H[lastI]())}catch(e){}},30000);
 addEventListener("resize",size);size();hud(-1);bioScreen("ID CHECK","");setMood();setView("All");loop();arrival();
 api("/api/status").then(()=>{$("live").textContent="server ok";getChart("NIFTY 50","15m").catch(()=>0);pollMood()}).catch(()=>{$("live").className="pill demo";$("live").textContent="server offline";$("hp").textContent="Start the Python server (python server.py), then open http://localhost:5000";moodSrc=" (no data)";setMood()});
-/* ---------- east side: training room, phone booths, first aid ---------- */
-carpet(5.5,10,28.75,1,0x24406b);carpet(5.5,7,28.75,9.5,0x2f4a3c);
-box(3.6,1.9,.12,0x0a0e1a,28.75,1.6,-3.8);{const m=new T.Mesh(new T.PlaneGeometry(3.3,1.65),wallS.m);m.position.set(28.75,1.6,-3.72);S.add(m)}block(26.9,-3.9,30.6,-3.6);
-const CLASS=[];[-.6,1.6].forEach(z=>[27.3,28.7,30.1].forEach(x=>{chair(x,z,Math.PI,0x2a3a5a);CLASS.push({x,z,face:Math.PI})}));
-sign("TRAINING ROOM","#2fe0a0",28.75,2.95,-3.75,0,3);
-glass(26,-4,26,3,1.6);glass(26,5,26,6,1.6);glass(26,6,31.5,6,1.6);
-[7.9,9.9].forEach(z=>{box(1.3,2.2,.1,0x3b4a6b,30.7,1.1,z-.8);box(.1,2.2,1.6,0x3b4a6b,31.35,1.1,z);box(.5,.08,.9,0xd9dde6,31,1,z);box(.12,.18,.3,0x111522,31.1,1.14,z);chair(30.3,z,Math.PI/2);block(30.6,z-.85,31.5,z+.85)});
-box(2,.4,.9,0xe8ecf5,28.1,.3,12.2);box(.5,.16,.7,0x6fc3ff,27.4,.58,12.2);block(27.1,11.7,29.1,12.7);
-box(.9,1,.3,0xf4f6fb,30.2,1.3,12.8);box(.5,.14,.04,0xd6303a,30.2,1.3,12.62);box(.14,.5,.04,0xd6303a,30.2,1.3,12.62);block(29.7,12.6,30.7,13);
-glass(26,6,26,7.8,1.6);glass(26,10.4,26,13,1.6);glass(26,13,31.5,13,1.6);
-label("📚 Training",28.75,3.2,1);label("📞 Phone booths · first aid",28.75,2.8,10);
 const LESSONS=["Risk first: decide the stop before the entry.","Position size comes from risk, not from confidence.","No setup, no trade.","Write every trade in the journal."];
 async function training(){if(arriving)skipArrival();if(groups.some(g=>g.kind==="class"))return;running=false;setRun();const my=++tok;B.style.opacity=B2.style.opacity=0;cur=null;closeTalk(false);
  groups.filter(g=>g.ms.includes(MG)).forEach(g=>disband(g));
  const ms=shuffle(free4().filter(c=>!c.notice)).slice(0,6),g={kind:"class",ms:[MG,...ms],until:Date.now()+90000};groups.push(g);setView("Training");
- const ok=await Promise.all(g.ms.map((c,i)=>i?join(c,g,CLASS[i-1].x,CLASS[i-1].z,CLASS[i-1].face,"meet",true):join(c,g,30.9,-2.6,-.6,"guide")));
+ const ok=await Promise.all(g.ms.map((c,i)=>i?join(c,g,CLASS[i-1].x,CLASS[i-1].z,CLASS[i-1].face,"meet",true):join(c,g,26.2,1,-.8,"guide")));
  if(ok.every(Boolean))for(const t of LESSONS){if(my!==tok||MG.group!==g)break;await speak(MG,t,my);await sleep(1400)}
  if(my===tok)B.style.opacity=0;if(groups.includes(g))disband(g,"Good session. Back to the desks.")}
-VIEWS.Training=[28.75,2,18];
+VIEWS.Training=[23.5,3,15];
 {const b=document.createElement("button");b.textContent="Training";b.onclick=()=>setView("Training");$("views").appendChild(b)}
 {const b=document.createElement("button");b.textContent="📚 Class";b.onclick=training;$("acts").appendChild(b)}
 /* ---------- executive wing and the reporting chain ---------- */
-carpet(5.6,7.8,21,-8,0x3b3050);carpet(5.6,6.8,21,-.5,0x1f4650);
-/* shared walls with a connecting door from CEO to CFO and from Manager to COO */
-glass(18,-12,18,-6.9,2.4);glass(18,-5.1,18,.1,2.4);glass(18,1.9,18,3,2.4);
-glass(23.8,-12,23.8,-7,2.2);glass(23.8,-5,23.8,-4,2.2);glass(23.8,-4,23.8,-1.4,2.2);glass(23.8,.6,23.8,3,2.2);
-glass(18,-4,23.8,-4,2.4);glass(18,3,23.8,3,2.2);
-[[-8,"CFO","#2fe0a0"],[0,"COO","#39d0ff"]].forEach(([z,n,col])=>{desk(21,z,0,2.8,0x3b2416);chair(21,z-1.3,0,0x4a2c1a);chair(21,z+1.6,Math.PI);plant(18.8,z-3);box(1.6,1.5,.55,0x8a93a8,22.6,.75,z-3.55);block(21.8,z-3.85,23.4,z-3.25);
- sign(n+" OFFICE",col,20.6,2.9,z===-8?-11.9:-3.9,0,2.6);label((n==="CFO"?"💰 ":"⚙ ")+n,21,3.3,z)});
-/* outer walls close the rectangle */
-glass(18.3,-12,31.5,-12,2.6);glass(31.5,-12,31.5,23.8,2.2);
-/* visitor lounge */
-carpet(5.6,7.8,21,9,0x3d2a55);[5.9,11.6].forEach(z=>{box(2.6,.45,.8,0x7a4a6a,21,.23,z);box(2.6,.7,.25,0x7a4a6a,21,.6,z+(z<8?-.4:.4));block(19.7,z-.6,22.3,z+.6)});
-box(1.6,.4,.9,0x6b5440,21,.2,8.75);block(20.2,8.3,21.8,9.2);plant(18.8,8.8);plant(23,8.8);plant(24.9,-11);plant(24.9,12);glass(18,13,23.8,13,1.6);label("🤝 Visitor lounge",21,2.6,9);
-/* dining hall */
-glass(18,14,18,17.6,1.6);glass(18,20.4,18,23.8,1.6);carpet(7,9.8,21.8,18.8,0x5a4020);
-const DINE=[];[[20.2,16.4],[23.4,16.4],[20.2,20.6],[23.4,20.6]].forEach(([x,z])=>{cyl(.75,.75,.08,0xe8e1d0,x,1,z);cyl(.08,.08,1,0x888fa8,x,.5,z);[-.25,.25].forEach(o=>cyl(.16,.13,.05,0xffffff,x+o,1.07,z));block(x-.7,z-.7,x+.7,z+.7,.1);
- DINE.push({x:x-1.15,z,face:Math.PI/2},{x:x+1.15,z,face:-Math.PI/2})});
-box(5,1.1,.7,0x2b2f45,21.8,.55,23.2);box(5.2,.08,.9,0xd9dde6,21.8,1.13,23.2);block(19.2,22.7,24.4,23.7);sign("DINING HALL","#f6c445",21.8,2.6,23.6,0,3);label("🍱 Dining hall",21.8,2.8,18.5);DAY[2][4]=DINE;
-/* gym */
-glass(25.6,14,25.6,17.6,1.6);glass(25.6,20.4,25.6,23.8,1.6);carpet(5.6,9.8,28.6,18.8,0x2d3342);
-[27.4,29.8].forEach(x=>{box(.9,.18,2,0x14171f,x,.12,21.4);box(.1,1.2,.1,0x888fa8,x-.4,.7,22.3);box(.1,1.2,.1,0x888fa8,x+.4,.7,22.3);box(.9,.35,.12,0x222a44,x,1.4,22.3);block(x-.55,20.3,x+.55,22.5)});
-[27.2,28.6,30].forEach((x,i)=>box(.9,.04,2,[0x12b886,0x2f6bff,0xf472b6][i],x,.05,16.2));
-box(.5,.7,2.4,0x555b70,30.9,.35,18.9);[-.8,0,.8].forEach(o=>{const d=cyl(.18,.18,.6,0x15171f,30.9,.85,18.9+o);d.rotation.z=Math.PI/2});block(30.6,17.6,31.3,20.2);
-sign("GYM","#2fe0a0",28.6,2.6,23.6,0,2.4);label("🏋 Gym",28.6,2.8,18.5);
 /* team manager moves next to the team; the cabin goes to the new manager */
-desk(-10,-5.8,Math.PI,2.2,0x5a4636);chair(-10,-4.6,Math.PI,0x1f4e5f);MG.home={x:-10,z:-4.6,face:Math.PI};
+desk(-8.7,-5.8,Math.PI,2,0x5a4636);chair(-8.7,-4.6,Math.PI,0x1f4e5f);MG.home={x:-8.7,z:-4.6,face:Math.PI};
 const exec=(n,r,i,skin,hair,fem,top,home)=>{const c=person(n,r,i,skin,hair,fem,"mgr",home);c.exec=top;build(c);c.stand=true;c.g.position.set(home.x,0,home.z);c.ty=c.face=home.face;
  if(arriving){c.g.visible=false;c.inside=false}else{c.inside=true;work(c)}return c};
 const outfit3=outfit;outfit=function(c,d){return c.exec?{top:c.exec,inner:0xf4f6fb,tie:c.fem?null:0x8b1e2d,pant:0x1c2333,shoe:0x0c0c0c,style:"blazer",name:"Business formal"}:outfit3(c,d)};
-const MNG=exec("Rajesh","Manager",28,0xc99470,0x2a2a30,false,0x2b2d33,{x:14,z:-1.3,face:0});
-const CFO=exec("Sunita","CFO",29,0xe0b08c,0x1c1210,true,0x14532d,{x:21,z:-9.3,face:0});
-const COO=exec("Anil","COO",30,0xb87a56,0x15110e,false,0x1e3a8a,{x:21,z:-1.3,face:0});
+const MNG=exec("Rajesh","Manager",28,0xc99470,0x2a2a30,false,0x2b2d33,MGR_SEAT);
+const CFO=exec("Sunita","CFO",29,0xe0b08c,0x1c1210,true,0x14532d,{x:EXECX.cfo,z:-9.3,face:0});
+const COO=exec("Anil","COO",30,0xb87a56,0x15110e,false,0x1e3a8a,{x:EXECX.coo,z:-9.3,face:0});
 const EXEC=[MNG,CFO,COO];EARLY.push(...EXEC);
 const boss_=c=>c===BS?null:c===MG?MNG:EXEC.includes(c)?BS:c===HR||c===RC||c===GD||c===DR||["cleaner","clerk","tech","helper"].includes(c.role)?COO:c===CD?HR:MG;
 let reporting=false,repN=0,repT=200;
@@ -911,18 +891,18 @@ async function reports(show){if(reporting||arriving||running||groups.some(g=>g.k
   if(await join(from,g,x,z,face,"guide")&&my===tok){await speak(from,to.n+", "+text,my);await sleep(900);if(my===tok){emote(to,"nod",1.5);await speak(to,reply,my);await sleep(900)}}
   if(my===tok)B.style.opacity=0;groups=groups.filter(k=>k!==g);if(from.group===g)work(from)};
  try{const team=EMP.concat(ANL).filter(c=>!c.gone&&c.inside&&!c.notice);
-  for(let i=0;i<2;i++){const c=team[repN++%team.length];await visit(c,MG,-10,-7,0,update(c),"Noted, "+c.n+". I'll add it to the team report.")}
-  await visit(MG,MNG,14,1.5,Math.PI,"team report: "+team.length+" people in; "+update({n:"Sana"}),"Good. I'll take it to the CEO.");
-  await visit(CFO,BS,13,-6.4,Math.PI,"finance: capital ₹"+f(+$("cCap").value,0)+", risk limit "+f(+$("cRisk").value)+"% per trade, paper trades only.","Fine. Capital protection comes first.");
-  await visit(COO,BS,15,-6.4,Math.PI,"operations: "+P.filter(c=>c.inside&&!c.gone).length+" people in the office today.","Thank you. Keep it running smoothly.");
-  await visit(MNG,BS,14,-6.4,Math.PI,"manager's summary: "+update({n:"Meera"}),"Noted. Good discipline, everyone.")}
+  for(let i=0;i<2;i++){const c=team[repN++%team.length];await visit(c,MG,-8.7,-7,0,update(c),"Noted, "+c.n+". I'll add it to the team report.")}
+  await visit(MG,MNG,12.5,-5.2,Math.PI,"team report: "+team.length+" people in; "+update({n:"Sana"}),"Good. I'll take it to the CEO.");
+  await visit(CFO,BS,27.2,-5.2,Math.PI,"finance: capital ₹"+f(+$("cCap").value,0)+", risk limit "+f(+$("cRisk").value)+"% per trade, paper trades only.","Fine. Capital protection comes first.");
+  await visit(COO,BS,29.3,-5.2,Math.PI,"operations: "+P.filter(c=>c.inside&&!c.gone).length+" people in the office today.","Thank you. Keep it running smoothly.");
+  await visit(MNG,BS,28.25,-4.8,Math.PI,"manager's summary: "+update({n:"Meera"}),"Noted. Good discipline, everyone.")}
  finally{reporting=false;if(show&&my===tok)setView("All")}}
 setInterval(()=>{if(!document.hidden&&--repT<=0){repT=240;reports(false)}},1000);
 {const b=document.createElement("button");b.textContent="📋 Reports";b.onclick=()=>{if(arriving)skipArrival();running=false;setRun();reports(true)};$("acts").appendChild(b)}
 sb.onclick=()=>{staffList();$("npc").children[1].textContent="Staff → Priya (Team Manager) → Rajesh (Manager) → Mr. Mehta (CEO)\nCFO and COO → CEO · HR and support staff → COO"};
 
-VIEWS.Executive=[17,-4,24];VIEWS.Dining=[25,18,21];
-["Executive","Dining"].forEach(n=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>setView(n);$("views").appendChild(b)});
+VIEWS.Executive=[21,-7,24];VIEWS.Gym=[27,17,15];
+["Executive","Gym"].forEach(n=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>setView(n);$("views").appendChild(b)});
 /* ---------- toggles: trees, performance ---------- */
 const treeB=document.createElement("button"),liteB=document.createElement("button");$("acts").prepend(treeB,liteB);
 function setTrees(on){trees.visible=on;treeB.textContent=on?"🌳 Hide trees":"🌳 Show trees";pref("to_trees",on?"1":"0");R.shadowMap.needsUpdate=true}
@@ -976,4 +956,65 @@ chatB.onclick=()=>setChat(!document.body.classList.contains("chat"),true);$("hid
 $("clr").onclick=()=>{if(!confirm("Delete all saved chat lines?"))return;LOG=[];list.textContent="";count();save()};
 eye.onclick=()=>{document.body.classList.toggle("clean");size()};
 LOG.forEach(row);count();setChat(pref("to_chatopen")?pref("to_chatopen")==="1":innerWidth>700);
+/* ---------- desktop zoom buttons ---------- */
+{const z=document.createElement("div");z.className="zoom";[["+","Zoom in",()=>dist*=.8],["−","Zoom out",()=>dist*=1.25],["⌂","Reset view",()=>{az=.55;el=.72;setView("All")}]].forEach(([t,l,fn])=>{const b=document.createElement("button");b.textContent=t;b.title=l;b.setAttribute("aria-label",l);b.onclick=()=>{if(t!=="⌂")goal.d=0;fn();dist=Math.max(7,Math.min(95,dist))};z.appendChild(b)});document.body.appendChild(z)}
+addEventListener("keydown",e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==="+"||e.key==="="){goal.d=0;dist=Math.max(7,dist*.85)}if(e.key==="-"){goal.d=0;dist=Math.min(95,dist*1.18)}});
+new MutationObserver(()=>document.body.classList.toggle("talking",$("npc").style.display==="block")).observe($("npc"),{attributes:true,attributeFilter:["style"]});
+/* ---------- position-based talk box ---------- */
+const RL={gap:"Gap up / down",basis:"Spot vs future",fiidii:"FII / DII",ban:"Ban & MWPL",events:"Events today",preopen:"Pre-open F&O",breadth:"Market stats",active:"Most active",extremes:"52W & block deals",
+ indexfut:"Nifty futures",chain:"Option chain",vix:"India VIX",sectors:"Best / worst sector",stock:"Stock F&O",vwap:"Near VWAP",smc:"VWAP · profile · SMC",opportunities:"Find trades",closing:"Closing advice",cas:"CAS",plan:"Next day plan"};
+const SYMKIND=["stock","chain","smc"];
+const ROLE={Aarav:["gap","basis","breadth","vix"],Rohan:["sectors","breadth","stock"],Sana:["opportunities","preopen","active","vwap","stock"],Meera:["ban","vix","events"],
+ Kabir:["opportunities","smc","chain","closing"],Isha:["closing","plan","fiidii"],Dev:["indexfut","chain","basis","extremes"],Neha:["fiidii","events","extremes"],Arjun:["smc","chain","vwap","stock"],Zoya:["ban","events","cas"],
+ Priya:["opportunities","gap","sectors","closing"],Rajesh:["plan","closing","breadth"],Sunita:["fiidii","basis","vix"],"Mr. Mehta":["gap","fiidii","sectors","plan"],Riya:["events"]};
+const BYSTYLE={Intraday:["preopen","vwap","smc","active"],Swing:["sectors","stock","extremes","plan"],"Long-term":["extremes","events","fiidii","sectors"]};
+const PHASES=[["Pre-open 9:00-9:15",["gap","basis","preopen","fiidii","ban","events"]],["Market hours",["breadth","active","indexfut","chain","vix","sectors","stock","vwap","smc","extremes","opportunities"]],["Closing 3:00-3:30",["closing","cas"]],["After market",["plan","fiidii","ban","events"]]];
+let talkSym="";
+const kinds=c=>c.style?BYSTYLE[c.style]:ROLE[c.n]||(c.role==="emp"&&c!==CD&&c!==HR?["gap","sectors","breadth"]:[]);
+const who=c=>c.role==="boss"?"Sir here. What do you need to know?":c.role==="mgr"?"Yes, what do you want to review?":c.role==="helper"?"Yes, what can I get you?":c.role==="cleaner"?"Yes? I handle housekeeping.":c.role==="clerk"?"Yes? Files and paperwork are with me.":c.role==="tech"?"Server room and systems are mine.":c.role==="guard"?"Gate duty. Yes, sir?":c.role==="driver"?"Car is my job, sir.":c.role==="reception"?"Reception. How can I help?":c===HR?"HR here. What do you need?":c===CD?"I'm here for the interview.":c.notice?"I'm on notice, but go on.":"Yes? Ask me about my desk.";
+/* duties that don't need market data */
+function duties(c,o,show){const back=()=>show();const tell=t=>dialog(c,t,[["← Back",back]]);
+ if(c.role==="helper")o.push(["Bring me chai ☕",()=>tell("Coming right away. ☕")],["Pantry status",()=>tell("Tea, coffee and water are stocked. The cafeteria counter is open.")]);
+ if(c.role==="cleaner")o.push(["Clean the floor now",()=>{talking=null;$("npc").style.display="none";clean(c,ROUND[c===CL1?0:1],cancel(c))}]);
+ if(c.role==="clerk")o.push(["File status",()=>tell("Trade journal, attendance and vendor files are in the cabinets. The journal itself is saved in this browser.")]);
+ if(c.role==="tech")o.push(["Check the data server",async()=>{try{const r=await api("/api/status");tell("Server is up. NSE library: "+(r.nse?"loaded":"missing")+". Charts library: "+(r.yf?"loaded":"missing")+".")}catch(e){tell("Server is not answering. Start it with: python server.py")}}]);
+ if(c.role==="guard")o.push(["Gate report",()=>tell("Entry is by fingerprint and face ID. "+P.filter(q=>q.inside&&!q.gone).length+" people are inside.")]);
+ if(c.role==="driver")o.push(["Car status",()=>tell("Sir's car is in bay 2, ready whenever needed.")]);
+ if(c.role==="reception")o.push(["Who sits where?",()=>tell("North: trading floor, then Manager, COO, CFO and CEO cabins.\nMiddle: analysts, board room, training, server room.\nSouth: cafeteria, games and gym.\nWest: lounge, reception, HR, first aid, washroom.")]);
+ if(c===HR)o.push(["Headcount",()=>tell(P.filter(q=>!q.gone&&q!==CD).length+" people on the rolls today. "+EMP.filter(q=>q.notice).length+" serving notice.")],["Ask me an interview question",()=>{const q=pick(QA);dialog(c,q[0],[["Show answer",()=>dialog(c,q[0]+"\n"+q[1],[["← Back",back]])],["← Back",back]])}]);
+ if(c===CD)o.push(["Tell me about yourself",()=>tell("I'm applying for a desk here. I know stop-losses and position sizing.")]);
+ if(c.n==="Sunita")o.push(["Capital and risk",()=>{const cap=+$("cCap").value||0,r=+$("cRisk").value||0;tell("Capital ₹"+f(cap,0)+". Risk per trade "+f(r)+"% = ₹"+f(cap*r/100,0)+". Suggested daily loss stop: 3 trades = ₹"+f(3*cap*r/100,0)+". Paper trading only.")}]);
+ if(c.role==="mgr"&&c.n!=="Sunita")o.push(["Office status",()=>tell(P.filter(q=>q.inside&&!q.gone).length+" people in. "+EMP.filter(q=>q.act==="type").length+" working at desks, "+groups.reduce((n,g)=>n+g.ms.length,0)+" away in groups.")])}
+function talkPanel(c,text,o,sym){dialog(c,text,o);const d=$("npc");if(!sym)return;const i=document.createElement("input");i.placeholder="Symbol e.g. RELIANCE";i.value=talkSym;i.setAttribute("aria-label","Stock or index symbol");i.oninput=()=>talkSym=i.value.trim().toUpperCase();d.insertBefore(i,d.children[2]||null)}
+async function ask(c,kind,back){const n=talkSeq,nav=[["← Back",back],["↻ Refresh",()=>ask(c,kind,back)]];
+ talkPanel(c,RL[kind]+": checking live NSE data…",nav,SYMKIND.includes(kind));let r;
+ try{r=await api("/api/report?kind="+kind+"&symbol="+encodeURIComponent(talkSym))}catch(e){r={title:RL[kind],lines:[/HTTP 404/.test(e.message)?"Your server.py is the old one. Replace it with the new server.py and restart it.":"I can't reach the data server. Run  python server.py  and open http://localhost:5000"],tables:[]}}
+ if(talking!==c||talkSeq!==n)return;
+ talkPanel(c,r.title+(r.asof?" · "+r.asof:"")+"\n"+r.lines.join("\n"),nav,SYMKIND.includes(kind));const d=$("npc");
+ r.tables.forEach(t=>{if(!t.rows.length)return;const w=document.createElement("div"),tb=document.createElement("table"),cp=document.createElement("caption");w.className="tw";cp.textContent=t.title;tb.appendChild(cp);
+  [t.cols,...t.rows].forEach((row,ri)=>{const tr=tb.insertRow();row.forEach(v=>{const cell=document.createElement(ri?"td":"th");cell.textContent=v;tr.appendChild(cell)})});w.appendChild(tb);d.insertBefore(w,d.querySelector("button"))});d.scrollTop=0}
+function menu(c,all){const show=()=>menu(c,all),o=[];
+ if(all){talkPanel(c,"Market desk. Pick a report for the session you are in.",[],true);const d=$("npc"),last=d.querySelector("button");
+  PHASES.forEach(([t,ks])=>{const h=document.createElement("span");h.className="grp";h.textContent=t.toUpperCase();d.insertBefore(h,last);ks.forEach(k=>{const b=document.createElement("button");b.textContent=RL[k];b.onclick=()=>ask(c,k,show);d.insertBefore(b,last)})});return}
+ kinds(c).forEach(k=>o.push([RL[k],()=>ask(c,k,show)]));
+ if(c.style)o.push(["My "+c.style.toLowerCase()+" view",()=>answer(c,[["← Back",show]],c.style)]);
+ duties(c,o,show);const me=PERSONA[c.n];if(me)o.push(["About you",()=>dialog(c,me.i+" "+me.t+"\n"+me.b,[["← Back",show]])]);
+ if(c!==CD)o.push(["Go where I tap",()=>{selA=c;closeTalk(false);say(B2,c,"Sure. Tap the floor.",2500)}]);
+ talkPanel(c,who(c),o,kinds(c).some(k=>SYMKIND.includes(k)))}
+talk=function(c,all){if(talking&&talking!==c)closeTalk();if(c.gone)return;if(talking!==c){talkSeq=cancel(c);talking=c;c.mode="talk";c.seated=false;c.ty=c.face=Math.atan2(C.position.x-c.g.position.x,C.position.z-c.g.position.z);emote(c,"wave",1);$("bub2").style.opacity=0}menu(c,all)};
+{const b=document.createElement("button");b.textContent="📊 Market desk";b.onclick=()=>{if(arriving)skipArrival();const c=P.find(q=>q.n==="Aarav"&&!q.gone)||MG;talk(c,true)};$("acts").prepend(b)}
+/* ---------- session announcements and analysts on the move ---------- */
+const phaseNow=()=>{const m=nowMin();if(sim==null&&/Weekend|holiday/.test(session()[0]))return"after";return m<540?"before":m<555?"preopen":m<900?"market":m<930?"close":m<945?"cas":"after"};
+const PHASEKIND={before:"gap",preopen:"preopen",market:"indexfut",close:"closing",cas:"cas",after:"plan"};
+let lastPhase="",deskNews=[];
+async function announce(){const p=phaseNow();if(p===lastPhase||arriving)return;let r;try{r=await api("/api/report?kind="+PHASEKIND[p])}catch(e){return}
+ if(!r.ok)return;lastPhase=p;deskNews=r.lines.slice(0,3);const c=P.find(q=>q.n==="Aarav"&&!q.gone)||MG;say(B2,c,r.title+": "+r.lines[0],6000)}
+setInterval(announce,30000);setTimeout(announce,8000);
+const IDLE={Intraday:["Price against VWAP — checking.","Watching volume at this level.","Marking the opening range."],Swing:["Checking the daily trend.","Sector strength first, then the stock.","Updating swing levels."],"Long-term":["Reading quarterly numbers.","Valuation check before adding.","Adding this to the watchlist."]};
+const POSTS=[[6,8.2,Math.PI/2],[6,7,Math.PI/2],[-3,-9.9,Math.PI],[3,-9.9,Math.PI]];let walkT=6;
+async function analystWalk(){const c=pick(ANL.filter(q=>q.inside&&!q.gone&&q.act==="type"&&q!==talking&&q.mode==="work"));if(!c)return;
+ const mate=pick(ANL.filter(q=>q!==c&&!q.gone&&q.act==="type")),spot=mate&&Math.random()<.4?[mate.home.x+1.25,mate.home.z,-Math.PI/2]:pick(POSTS),g={kind:"walk",ms:[c],until:Date.now()+120000};groups.push(g);
+ if(await join(c,g,spot[0],spot[1],spot[2],"guide")){c.talk=true;say(B2,c,deskNews.length&&Math.random()<.5?pick(deskNews):pick(IDLE[c.style]),3400);await sleep(3800);c.talk=false}
+ groups=groups.filter(k=>k!==g);if(c.group===g)work(c)}
+const step0=step;step=function(dt,t){step0(dt,t);if(arriving||running)return;walkT-=dt;if(walkT<=0){walkT=9;analystWalk()}};
 </script></body></html>
