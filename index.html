@@ -1295,8 +1295,51 @@ let CONVO={};try{CONVO=JSON.parse(pref("to_convo")||"{}")||{}}catch(e){}
 const mine=c=>CONVO[c.n]||(CONVO[c.n]=[]);
 const saveConvo=()=>pref("to_convo",JSON.stringify(CONVO));
 const reply=(c,text,next,back)=>talkPanel(c,text,(next||[]).concat([["← Back",back]]),false);
+/* ---------- "about me" and "my job" answers: keyed by desk, so a new joinee explains the inherited job ---------- */
+const JOB={
+ Aarav:["I read the overall market before anyone trades.","Check sentiment, and whether we open gap up or gap down.","Watch breadth: how many stocks rise against how many fall.","Watch VIX (expected swings) and the gap between spot and future."],
+ Rohan:["I find which sectors are strong and which are weak.","Compare sectors such as Banks and IT through the day.","Point the team to strong sectors before they pick a stock."],
+ Sana:["I scan many stocks and shortlist a few.","Read the pre-open numbers before the market starts.","Find F&O stocks worth a look and the most active names."],
+ Meera:["I control risk. I can say no to a trade.","Check the F&O ban list and position limits (MWPL).","Backtest our plan rules to see how they did on past data."],
+ Kabir:["I turn the research into a trade plan.","Set out entry, stop-loss and target before acting.","Look for a counter trade in case the first view is wrong."],
+ Isha:["I keep the trading journal and review the day.","Note why each trade was taken and how it ended.","Summarise the close and draft tomorrow's plan."],
+ Dev:["I am the dealer and watch futures and options.","Read Nifty futures and the option chain, including open interest.","Track active contracts, 52-week levels and block deals."],
+ Neha:["I do research on money flow and events.","See what FII (foreign) and DII (domestic) investors did.","Check company events and participant-wise volume."],
+ Arjun:["I am the quant: I study price and volume with numbers.","Mark VWAP (average price weighted by volume), volume profile and SMC levels.","List stocks trading near VWAP and analyse one stock in detail."],
+ Zoya:["I look after compliance, so we follow the rules.","Watch the closing auction session (CAS).","Check records and stop anything that should be hidden or is not allowed."],
+ Priya:["I manage the trading team.","Collect the market view and trade plan from each desk.","Cover a desk when its person is away, and guide new joiners."],
+ "Mr. Mehta":["I am the CEO and take the final decisions.","Ask for the market view and tomorrow's plan.","Protect the firm's capital before chasing profit."],
+ Rajesh:["I am a manager and review the work.","Check the closing summary and tomorrow's plan.","Follow up on reports and attendance."],
+ Sunita:["I am the CFO and look after the firm's money.","Track capital and risk per trade.","Watch FII and DII money flow."],
+ Anil:["I am the COO and keep the office running.","Check power backup, pantry and other facilities.","Keep an eye on who is in and at work."],
+ Vikram:["I am an intraday analyst: trades open and close the same day.","Study pre-open, VWAP and active stocks.","Watch price levels closely and respect a daily loss limit."],
+ Tara:["I am an intraday analyst: trades open and close the same day.","Study VWAP and SMC levels.","Keep the desk calm and stop rushed trades."],
+ Nikhil:["I am a swing analyst: I study moves lasting days or weeks.","Check the daily trend and moving averages.","Compare sectors before choosing a stock."],
+ Ananya:["I am a swing analyst: I study moves lasting days or weeks.","Keep a clean watchlist.","Check sector strength and 52-week levels."],
+ Harish:["I am a long-term analyst: I think in years.","Read annual reports and company events.","Watch where big investors put money."],
+ Divya:["I am a long-term analyst: I think in years.","Compare company balance sheets.","Look for steady businesses to buy in parts."],
+ Kavya:["I am the HR manager.","Interview applicants and welcome new joiners.","Track headcount and notice periods."],
+ Candidate:["I am applying for a desk here.","Answer the HR interview questions.","Show that I understand stop-losses and position sizing."],
+ Riya:["I am the receptionist, the first face visitors see.","Greet visitors and ask them to take a seat.","Tell people who sits where."],
+ Ramu:["I am the day watchman.","Guard the gate and watch the biometric entry.","Report how many people are inside."],
+ Velu:["I am the night security guard.","Watch the gate after office hours.","Check that the doors are locked."],
+ Suresh:["I am the chauffeur for Sir.","Keep the car clean and ready.","Drive safely and leave on time."],
+ Gopal:["I am the office assistant.","Bring chai to the desks.","Keep the pantry stocked."],
+ Lakshmi:["I am on the cleaning staff.","Mop the floors and keep desk areas tidy.","Clean up whenever someone asks."],
+ Raju:["I am on the cleaning staff.","Mop the floors, including the cafeteria side.","Clean up whenever someone asks."],
+ Mohan:["I am the office clerk.","Sort contract notes and paperwork.","File the trade journal, attendance and vendor records."],
+ Imran:["I am the server technician.","Check that the data server is up.","Run backups and fix faults."],
+ Vivek:["I am a visitor. I run a hardware shop.","I serve customers and manage stock and accounts there.","I come here to learn about saving."],
+ Farah:["I am a visitor. I work as a school teacher.","I teach classes and check homework.","I come here to plan for my daughter's studies."],
+ Joseph:["I am a visitor. I am a retired ship engineer.","I used to look after the engines at sea.","Now I read the paper and ask about investing."]};
+const aboutOf=c=>{const L=lifeOf(c),me=PERSONA[c.n];return"I'm "+(c===CD&&c.n==="Candidate"?"here for an interview":c.n+", "+c.r)+".\n"+L[0]+(me?"\n"+me.i+" "+me.t+": "+me.b:"")+"\nMy dream: "+L[2]};
+function jobOf(c){if(c===CD)c={...c,job:"Candidate",n:c.n};const j=JOB[c.job];if(!j)return"My job: "+c.r+".";
+ const qs=(WORK[c.job]||[]).map(q=>q[0]);
+ return"My job: "+c.r+(c.n!==c.job&&c.job!=="Candidate"?" (I took over this desk from "+c.job+")":"")+"\n"+j[0]+"\n\nWhat I do:\n"+j.slice(1).map(x=>"• "+x).join("\n")+(qs.length?"\n\nAsk me: "+qs.join(" / "):"")}
 function chat(c){const L=lifeOf(c),home=()=>menu(c),again=()=>chat(c),to=(label,text,next)=>[label,()=>reply(c,text,next,again)];
  const me=PERSONA[c.n];const o=[
+  to("Tell me about yourself",aboutOf(c),[to("Explain your job in detail",jobOf(c))]),
+  to("Explain your job in detail",jobOf(c)),
   to("How are you today?",L[1],[to("Sounds busy.","It is, but I like it. How is your day?",[to("Good.","Glad to hear it."),to("Not great.","Sorry to hear that. Take a short break, and talk to someone you trust if it stays heavy.")])]),
   to("Tell me your story",L[0]+(me?"\n"+me.i+" "+me.b:""),[to("What is your dream?",L[2],[to("I hope you get there.","Thank you. That means a lot.")])]),
   to("Any advice for me?",L[3],[to("Thank you.","Any time.")])];
@@ -1321,6 +1364,8 @@ const menu0=menu;menu=function(c,all){if(all)return menu0(c,true);const show=()=
 P.concat(Object.keys(LIFE).map(n=>({n}))).forEach(c=>c.n.toUpperCase().split(/[^A-Z]+/).forEach(w=>SKIP.add(w)));
 const runAsk0=runAsk;runAsk=function(c,q){const low=q.trim().toLowerCase(),back=()=>menu(c),hit=mine(c).find(([k])=>k.toLowerCase()===low);
  if(hit)return reply(c,hit[1],[],back);
+ if(/your (job|work|role)|what do you do|job detail/.test(low))return reply(c,jobOf(c),[],back);
+ if(/about (yourself|you$)/.test(low))return reply(c,aboutOf(c),[],back);
  if(/story|about (you|your)|your life/.test(low))return reply(c,lifeOf(c)[0],[],back);
  if(/^(hi|hello|hey|vanakkam|good (morning|evening))\b|how are you/.test(low))return reply(c,"Hello! "+lifeOf(c)[1],[["💬 Talk",()=>chat(c)]],back);
  if(/advice/.test(low))return reply(c,lifeOf(c)[3],[],back);
