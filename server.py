@@ -412,6 +412,7 @@ def rp_active(sym):
     lines, tables = [], []
     for title, method, args, spec in (
         ("Most active by value", "cm_live_most_active_equity", ("value",), [("Symbol", ("symbol",), str), ("LTP", ("lastPrice", "ltp"), fm), ("Chg %", ("pChange", "perChange"), sg), ("Value", ("totalTradedValue", "turnover"), fm)]),
+        ("Most active by volume", "cm_live_most_active_equity", ("volume",), [("Symbol", ("symbol",), str), ("LTP", ("lastPrice", "ltp"), fm), ("Chg %", ("pChange", "perChange"), sg), ("Volume", ("totalTradedVolume", "quantityTraded", "volume"), fm)]),
         ("Volume spurts", "cm_live_volume_spurts", (), [("Symbol", ("Symbol",), str), ("LTP", ("LTP",), fm), ("Chg %", ("% Change",), sg), ("x 1-week vol", ("1 Week Change (×)",), fm)])):
         try:
             t = top(nget(45, method, *args), 10, spec)
@@ -500,6 +501,15 @@ def rp_stock(sym):
     except NoData as e: lines.append(str(e))
     try: tables.append(any_table(sym + " equity info", nget(300, "cm_live_equity_info", sym)))
     except NoData as e: lines.append(str(e))
+    try:
+        raw = nget(45, "symbol_full_fno_live_data", sym)
+        rows = raw.get("data") if isinstance(raw, dict) else None
+        if not rows: raise NoData("symbol_full_fno_live_data: no contracts from NSE")
+        rows = sorted(rows, key=lambda r: -(num(r.get("openInterest")) or 0))[:12]
+        tables.append(table(sym + " F&O contracts with highest OI", ["Expiry", "Type", "Strike", "LTP", "Chg %", "OI", "OI chg"],
+                            [[r.get("expiryDate"), r.get("optionType"), r.get("strikePrice"), fm(r.get("lastPrice")), sg(r.get("pchange")),
+                              fm(r.get("openInterest"), 0), sg(r.get("changeinOpenInterest"), 0)] for r in rows]))
+    except NoData as e: lines.append(str(e))
     if not tables: raise NoData(f"no F&O data for {sym} - check the symbol")
     return sym + " futures and options", lines, tables
 
@@ -587,6 +597,7 @@ def rp_closing(sym):
 def rp_cas(sym):
     try: df = nget(20, "nse_closing_auction_session")
     except NoData: raise NoData("CAS only reports during the closing auction window")
+    if not isinstance(df, pd.DataFrame): raise NoData(str(df)[:120])
     f = df.copy(); f["_p"] = f["perChange"].map(num); f = f.dropna(subset=["_p"]).sort_values("_p", ascending=False)
     cols = ["Symbol", "Ref price", "Final", "Chg", "Value"]
     row = lambda r: [r["symbol"], fm(r["refrencePrice"]), fm(r["finalPrice"] or r["IEP"]), sg(r["_p"]) + "%", fm(r["finalValue"], 0)]
@@ -616,7 +627,8 @@ def any_table(title, data, n=12, width=7):
     if isinstance(data, dict):
         rows = [[k, v] for k, v in data.items() if not isinstance(v, (dict, list))]
         return table(title, ["Item", "Value"], rows)
-    df = data.iloc[:n, :width]
+    df = pd.DataFrame(data) if isinstance(data, list) else data
+    df = df.iloc[:n, :width]
     return table(title, list(df.columns), df.values.tolist())
 
 def rp_underlying(sym):
@@ -624,7 +636,10 @@ def rp_underlying(sym):
 
 def rp_contracts(sym):
     sym = sym or "NIFTY"
-    return sym + " active contracts", [], [any_table(sym + " options", nget(45, "fno_live_active_contracts", sym))]
+    df = pd.DataFrame(nget(45, "fno_live_active_contracts", sym))
+    keep = ["Expiry Date", "Option Type", "Strike Price", "Last", "%Change", "Volume (Contracts)", "OI", "% Chng in OI"]
+    df = df[[c for c in keep if c in df.columns]]
+    return sym + " active contracts", [], [any_table(sym + " options", df, 15, 8)]
 
 def rp_partvol(sym):
     d, df = latest_eod("fno_eod_participant_wise_vol")
