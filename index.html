@@ -121,16 +121,20 @@ const GX=-47,GZ=-13,CS=.4,GW=200,GH=105,grid=new Uint8Array(GW*GH);
 function block(x0,z0,x1,z1,pad=.22){for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const x=GX+(i+.5)*CS,z=GZ+(j+.5)*CS;if(x>x0-pad&&x<x1+pad&&z>z0-pad&&z<z1+pad)grid[j*GW+i]=1}}
 const cell=(x,z)=>[Math.max(0,Math.min(GW-1,Math.floor((x-GX)/CS))),Math.max(0,Math.min(GH-1,Math.floor((z-GZ)/CS)))];
 const free=(i,j)=>i>=0&&j>=0&&i<GW&&j<GH&&!grid[j*GW+i];
-function nearFree(i,j){for(let r=0;r<14;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)if(free(i+a,j+b))return[i+a,j+b];return[i,j]}
-function los(a,b){const d=Math.hypot(b.x-a.x,b.z-a.z),n=Math.ceil(d/.15);for(let k=1;k<n;k++){const [i,j]=cell(a.x+(b.x-a.x)*k/n,a.z+(b.z-a.z)*k/n);if(!free(i,j))return false}return true}
-function findPath(x0,z0,x1,z1){const s=nearFree(...cell(x0,z0)),g=nearFree(...cell(x1,z1)),id=(i,j)=>j*GW+i,start=id(...s),goal=id(...g);
+const WALLS=[];
+const crosses=(ax,az,bx,bz)=>WALLS.some(([x0,z0,x1,z1])=>{let t0=0,t1=1;for(const[p,d,lo,hi]of[[ax,bx-ax,x0,x1],[az,bz-az,z0,z1]]){if(Math.abs(d)<1e-9){if(p<lo||p>hi)return false}else{let a=(lo-p)/d,b=(hi-p)/d;if(a>b)[a,b]=[b,a];t0=Math.max(t0,a);t1=Math.min(t1,b);if(t0>t1)return false}}return true});
+/* closest free cell on the same side of every wall as the point itself */
+function nearFree(i,j,x,z){if(free(i,j))return[i,j];let best=null,bd=1e9;for(let a=-6;a<=6;a++)for(let b=-6;b<=6;b++){if(!free(i+a,j+b))continue;const cx=GX+(i+a+.5)*CS,cz=GZ+(j+b+.5)*CS,d=Math.hypot(cx-x,cz-z);if(d<bd&&!crosses(x,z,cx,cz)){bd=d;best=[i+a,j+b]}}return best||[i,j]}
+function los(a,b){const d=Math.hypot(b.x-a.x,b.z-a.z),n=Math.ceil(d/.05);for(let k=1;k<n;k++){const [i,j]=cell(a.x+(b.x-a.x)*k/n,a.z+(b.z-a.z)*k/n);if(!free(i,j))return false}return true}
+function findPath(x0,z0,x1,z1){const s=nearFree(...cell(x0,z0),x0,z0),g=nearFree(...cell(x1,z1),x1,z1),id=(i,j)=>j*GW+i,start=id(...s),goal=id(...g);
  const cost=new Float32Array(GW*GH).fill(1e9),from=new Int32Array(GW*GH).fill(-1),heap=[[0,start]];cost[start]=0;
  const push=v=>{heap.push(v);let i=heap.length-1;while(i){const p=(i-1)>>1;if(heap[p][0]<=v[0])break;heap[i]=heap[p];i=p}heap[i]=v};
  const pop=()=>{const top=heap[0],v=heap.pop();if(heap.length){let i=0;for(;;){let c=2*i+1;if(c>=heap.length)break;if(c+1<heap.length&&heap[c+1][0]<heap[c][0])c++;if(heap[c][0]>=v[0])break;heap[i]=heap[c];i=c}heap[i]=v}return top};
  while(heap.length){const cur=pop()[1];if(cur===goal)break;const ci=cur%GW,cj=(cur/GW)|0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){if(!a&&!b)continue;const i=ci+a,j=cj+b;if(!free(i,j)||(a&&b&&(!free(ci+a,cj)||!free(ci,cj+b))))continue;const n=id(i,j),c=cost[cur]+(a&&b?1.414:1);if(c<cost[n]){cost[n]=c;from[n]=cur;push([c+Math.hypot(i-g[0],j-g[1]),n])}}}
+ if(goal!==start&&from[goal]<0)return[];
  const raw=[];for(let c=goal;c>=0&&c!==start;c=from[c])raw.unshift({x:GX+(c%GW+.5)*CS,z:GZ+(((c/GW)|0)+.5)*CS});
  const out=[];let a={x:x0,z:z0},k=0;while(k<raw.length){let m=raw.length-1;while(m>k&&!los(a,raw[m]))m--;a=raw[m];out.push(a);k=m+1}
- out.push({x:x1,z:z1});return out}
+ const e=out.length?out[out.length-1]:a;if(!crosses(e.x,e.z,x1,z1))out.push({x:x1,z:z1});return out}
 /* ---------- labels ---------- */
 const LB=[];function label(txt,x,y,z,cls){const d=document.createElement("div");d.className="tag "+(cls||"zone");d.textContent=txt;document.body.appendChild(d);LB.push([d,x,y,z]);return d}
 function sign(txt,col,x,y,z,ry,w){const t=ctex(256,64,(c,W,H)=>{c.fillStyle="#0a0e1a";c.fillRect(0,0,W,H);c.strokeStyle=col;c.lineWidth=4;c.strokeRect(3,3,W-6,H-6);c.fillStyle=col;c.font="bold 28px sans-serif";c.textAlign="center";c.fillText(txt,W/2,42,240)});const m=new T.Mesh(new T.PlaneGeometry(w,w/4),new T.MeshBasicMaterial({map:t,side:2}));m.position.set(x,y,z);m.rotation.y=ry||0;S.add(m);return m}
@@ -140,25 +144,28 @@ function floor(w,d,x,z,mat,y=-.1){const m=new T.Mesh(new T.BoxGeometry(w,.2,d),m
 const woodT=ctex(512,512,(x,w)=>{for(let i=0;i<8;i++){x.fillStyle=`hsl(27,30%,${36+(i*37%9)}%)`;x.fillRect(0,i*64,w,62);x.fillStyle="rgba(0,0,0,.3)";x.fillRect(0,i*64+62,w,2);x.fillRect((i*197)%512,i*64,2,62)}},[8,5]);
 const marbleT=ctex(256,256,(x,w,h)=>{x.fillStyle="#d9dde6";x.fillRect(0,0,w,h);x.strokeStyle="#b9c0ce";x.lineWidth=2;x.strokeRect(0,0,w,h);for(let i=0;i<14;i++){x.beginPath();x.moveTo(Math.random()*w,0);x.bezierCurveTo(Math.random()*w,90,Math.random()*w,170,Math.random()*w,h);x.lineWidth=.7;x.stroke()}},[4,4]);
 const roadT=ctex(256,256,(x,w,h)=>{x.fillStyle="#30333b";x.fillRect(0,0,w,h);for(let i=0;i<900;i++){x.fillStyle="rgba(255,255,255,.05)";x.fillRect(Math.random()*w,Math.random()*h,2,2)}},[5,10]);
-floor(36,24,0,0,M(0xffffff,{map:woodT,roughness:.4}));
+floor(41,30,2.5,3,M(0xffffff,{map:woodT}));
 floor(16,32,-26,4,M(0xffffff,{map:roadT,roughness:.95}),-.12);
 const carpet=(w,d,x,z,c,y=.012)=>{const m=box(w,.012,d,c,x,y,z,null,{roughness:1});m.castShadow=false;return m};
 const marble=new T.Mesh(new T.PlaneGeometry(8,11),M(0xffffff,{map:marbleT}));marble.rotation.x=-Math.PI/2;marble.position.set(-14,.014,2.5);marble.receiveShadow=true;S.add(marble);
-floor(13.5,36,24.75,6,M(0xffffff,{map:woodT}),-.104);
 /* rugs: [width, depth, centre x, centre z, colour] */
-[[18.5,16,.5,-4,0x1b2a52],[7.8,8.8,-14,-7.5,0x3d2a55],[17.5,5.8,-.7,8,0x12334a],[22.6,12.4,1.5,17.4,0x4a3a26],
- [4.8,8.2,12.5,-7.7,0x173c46],[4.8,8.2,17.5,-7.7,0x1f4650],[4.8,8.2,22.5,-7.7,0x3b3050],[6.3,8.2,28.2,-7.7,0x3a2430],
- [9.8,8.6,15,4,0x1c2748],[6.8,8.6,23.5,4,0x24406b],[4.4,8.6,29.2,4,0x2b3040],
- [9.8,12.4,18,17.4,0x1f4a38],[8.2,12.4,27.2,17.4,0x2d3342],[7.8,5.2,-14,10.7,0x3b3420],[7.8,3.8,-14,15.5,0x2f4a3c],[7.8,6,-14,20.7,0x243b55]].forEach(r=>carpet(...r));
+[[18.6,16.4,0,-3.8,0x1b2a52],[7.8,7.8,-14,-8,0x3d2a55],[18,6,-.6,7.6,0x12334a],[13.6,6.2,3,14.75,0x4a3a26],[5.8,6.2,-7,14.75,0x26365c],
+ [6.2,5.8,13.25,-9,0x3b3050],[6.2,5.8,19.75,-9,0x3a2430],[6.2,5.3,13.25,-1.25,0x173c46],[6.2,5.3,19.75,-1.25,0x1f4650],
+ [6.8,5.8,13.5,6.5,0x1c2748],[5.8,5.8,20,6.5,0x24406b],[5.8,6.2,13,14.75,0x1f4a38],[3.8,6.2,18,14.75,0x2d3342],[2.8,6.2,21.5,14.75,0x2b3040],
+ [7.8,3.8,-14,9,0x3b3420],[7.8,2.3,-14,12.25,0x2f4a3c],[7.8,4.3,-14,15.75,0x243b55]].forEach(r=>carpet(...r));
 /* back wall with window strip */
-box(36,4.4,.3,0x2b3661,0,2.2,-12.15);box(13.5,4.4,.3,0x2b3661,24.75,2.2,-12.15);block(-18,-12.4,31.5,-12);
+box(41,4.4,.3,0x2b3661,2.5,2.2,-12.15);block(-18,-12.4,23,-12);
 const cityT=ctex(1024,192,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,"#16224d");g.addColorStop(1,"#6a4a7a");x.fillStyle=g;x.fillRect(0,0,w,h);for(let i=0;i<64;i++){const bh=40+Math.random()*120,bx=i*16;x.fillStyle="#0b0f24";x.fillRect(bx,h-bh,14+Math.random()*14,bh);for(let a=0;a<bh/10;a++)for(let b=0;b<2;b++)if(Math.random()>.5){x.fillStyle=Math.random()>.5?"#ffd978":"#8fd3ff";x.fillRect(bx+2+b*6,h-bh+4+a*10,3,4)}}});
-[-13,13,22.5].forEach(px=>{const w=new T.Mesh(new T.PlaneGeometry(px>20?5:9,2.2),new T.MeshBasicMaterial({map:cityT}));w.position.set(px,2.4,-11.98);S.add(w)});
-box(49.5,.08,.08,0x39d0ff,6.75,4.35,-11.98,null,{emissive:0x39d0ff,emissiveIntensity:1.5});
+[-13,13,19.75].forEach(px=>{const w=new T.Mesh(new T.PlaneGeometry(px>15?5:9,2.2),new T.MeshBasicMaterial({map:cityT}));w.position.set(px,2.4,-11.98);S.add(w)});
+box(41,.08,.08,0x39d0ff,2.5,4.35,-11.98,null,{emissive:0x39d0ff,emissiveIntensity:1.5});
 const glassM=new T.MeshLambertMaterial({color:0x9fd4ff,transparent:true,opacity:.15,depthWrite:false});
-function glass(x0,z0,x1,z1,h=2.6){const w=Math.max(.08,x1-x0),d=Math.max(.08,z1-z0),cx=(x0+x1)/2,cz=(z0+z1)/2;const m=new T.Mesh(new T.BoxGeometry(w,h,d),glassM);m.position.set(cx,h/2,cz);S.add(m);box(w+.02,.08,d+.02,0x10162c,cx,h,cz);box(w+.02,.1,d+.02,0x10162c,cx,.05,cz);block(x0,z0,x0+w,z0+d,.12)}
-/* outer walls (entrance gap z 3..5.4) */
-glass(-18,-12,-18,3,3);glass(-18,5.4,-18,23.8,2.4);glass(31.5,-12,31.5,23.8,2.2);
+function glass(x0,z0,x1,z1,h=2.6){const w=Math.max(.08,x1-x0),d=Math.max(.08,z1-z0),cx=(x0+x1)/2,cz=(z0+z1)/2;const m=new T.Mesh(new T.BoxGeometry(w,h,d),glassM);m.position.set(cx,h/2,cz);S.add(m);box(w+.02,.08,d+.02,0x10162c,cx,h,cz);box(w+.02,.1,d+.02,0x10162c,cx,.05,cz);WALLS.push([x0,z0,x0+w,z0+d]);block(x0,z0,x0+w,z0+d,.2)}
+/* outer walls (entrance gap z 3..5.4); nobody walks around outside the building */
+glass(-18,-12,-18,3,3);glass(-18,5.4,-18,18,2.4);glass(23,-12,23,18,2.2);glass(-18,18,23,18,.5);
+block(-18,18.2,35,30);block(23.2,-13,35,30);
+/* interior walls: every gap is a doorway with a sliding door */
+const DOORLIST=[];
+function wallRun(alongX,at,from,to,gaps,h){let p=from;gaps.concat([[to,to]]).forEach(([a,b])=>{if(a-p>.05)alongX?glass(p,at,a,at,h):glass(at,p,at,a,h);if(b>a)DOORLIST.push(alongX?[(a+b)/2,at,b-a,0]:[at,(a+b)/2,b-a,1]);p=b})}
 /* ---------- furniture ---------- */
 function plant(x,z){cyl(.3,.22,.45,0x6b4f3a,x,.22,z);for(let i=0;i<3;i++)ball3(.34,0x2fa86b,x+Math.sin(i*2)*.13,.7+i*.22,z+Math.cos(i*2)*.13);block(x-.2,z-.2,x+.2,z+.2)}
 function chair(x,z,face,cc){const c=new T.Group();c.position.set(x,0,z);c.rotation.y=face;S.add(c);box(.6,.1,.55,cc||0x22283f,0,.34,.3,c);box(.56,.65,.09,cc||0x22283f,0,.72,.02,c);box(.07,.24,.07,0x888fa8,0,.2,.3,c);box(.5,.05,.07,0x15171f,0,.07,.3,c);box(.07,.05,.5,0x15171f,0,.07,.3,c)}
@@ -179,71 +186,84 @@ ST.forEach((s,i)=>{s.w=i;s.scr=scrMat();desk(s.x,s.z,Math.PI,2.8,0x5a4636,s.scr.
  const h=mkHit(2.8,1.9,1.2,.95,{st:i});h.position.x=s.x;h.position.z=s.z;S.add(h);hits.push(h);
  s.tag=label(s.n,s.x,2.5,s.z,"desk");s.tag.onclick=()=>userVisit(i)});
 const DESKS=[-6,-2,2,6].map(x=>{desk(x,2.4,Math.PI,2,0x6b5a48);chair(x,3.6,Math.PI);return{x,z:3.6,face:Math.PI}});
-/* ----- executive row: Manager | COO | CFO | CEO (corner) ----- */
-const EXECX={mgr:12.5,coo:17.5,cfo:22.5,ceo:28.25};
+/* ----- executive cabins: two either side of a corridor ----- */
+const EXECX={mgr:13.25,coo:19.75,cfo:13.25,ceo:19.75};
 const sofa=(x,z,col,w=2.6,back=-1)=>{box(w,.45,.85,col,x,.23,z);box(w,.75,.25,col,x,.6,z+back*.42);block(x-w/2,z-.55,x+w/2,z+.55)};
 const cab=(x,z,w)=>{box(w,1.5,.55,0x8a93a8,x,.75,z);for(let i=0;i<3;i++)box(w-.1,.04,.57,0x30374a,x,.35+i*.45,z);block(x-w/2,z-.3,x+w/2,z+.3)};
-[10,15,20,25].forEach(x=>glass(x,-12,x,-3.5,2.4));
-[[10,12.5,15],[15,17.5,20],[20,22.5,25],[25,28.25,31.5]].forEach(([a,c,b])=>{glass(a,-3.5,c-1,-3.5,2.2);glass(c+1,-3.5,b,-3.5,2.2)});
-[[EXECX.mgr,2.6,0x5a4636,0x1f4e5f,"MANAGER","#39d0ff"],[EXECX.coo,2.6,0x3b2416,0x4a2c1a,"COO","#39d0ff"],[EXECX.cfo,2.6,0x3b2416,0x4a2c1a,"CFO","#2fe0a0"],[EXECX.ceo,3,0x3b2416,0x4a2c1a,"CEO","#f6c445"]].forEach(([x,w,top,seat,n,col])=>{
- desk(x,-8,0,w,top);chair(x,-9.3,0,seat);[-1,1].forEach(q=>chair(x+q,-6.4,Math.PI,0x3a2418));cab(x,-11.6,1.8);sign(n,col,x,2.95,-3.45,0,2.2);plant(x-1.9,-11)});
-const BOSS_SEAT={x:EXECX.ceo,z:-9.3,face:0},MGR_SEAT={x:EXECX.mgr,z:-9.3,face:0};
-box(.85,.45,2.6,0x4a2f2a,30.9,.23,-8);box(.25,.75,2.6,0x4a2f2a,31.3,.6,-8);block(30.4,-9.4,31.5,-6.6);
-[0,1,2].forEach(i=>cyl(.09,.05,.3,0xf6c445,27.9+i*.35,1.66,-11.6));
+wallRun(false,10,-12,-6,[],2.4);wallRun(false,10,-4,1.5,[],2.4);wallRun(false,16.5,-12,-6,[],2.4);wallRun(false,16.5,-4,1.5,[],2.4);
+wallRun(true,-6,10,23,[[14.5,16.2],[21,22.7]],2.2);wallRun(true,-4,10,23,[[14.5,16.2],[21,22.7]],2.2);wallRun(true,1.5,10,23,[],2.2);
+/* north pair: CFO and CEO (corner office) */
+[[EXECX.cfo,2.6,"CFO","#2fe0a0"],[EXECX.ceo,3,"CEO","#f6c445"]].forEach(([x,w,n,col])=>{desk(x,-9.4,0,w,0x3b2416);chair(x,-10.7,0,0x4a2c1a);[-1,1].forEach(q=>chair(x+q,-7.9,Math.PI,0x3a2418));cab(x-1.9,-11.6,1.6);plant(x-2.6,-6.8);sign(n,col,x-1.2,2.75,-5.95,0,1.8)});
+/* south pair: Manager and COO */
+[[EXECX.mgr,"MANAGER","#39d0ff"],[EXECX.coo,"COO","#39d0ff"]].forEach(([x,n,col])=>{desk(x,-1.2,0,2.6,0x5a4636);chair(x,-2.5,0,0x1f4e5f);[-1,1].forEach(q=>chair(x+q,.2,Math.PI,0x3a2418));cab(x-2.3,.9,1.2);plant(x-2.6,-3.2);sign(n,col,x-1.2,2.75,-3.95,0,1.8)});
+const BOSS_SEAT={x:EXECX.ceo,z:-10.7,face:0},MGR_SEAT={x:EXECX.mgr,z:-2.5,face:0};
+box(.75,.45,2.2,0x4a2f2a,22.3,.23,-9.6);box(.22,.75,2.2,0x4a2f2a,22.7,.6,-9.6);block(21.9,-10.7,23,-8.5);
+[0,1,2].forEach(i=>cyl(.09,.05,.3,0xf6c445,17.6+i*.35,1.66,-11.6));
 /* ----- board room ----- */
-glass(10,-.5,18,-.5,2.4);glass(10,-.5,10,6,2.4);glass(10,8,10,8.5,2.4);glass(10,8.5,20,8.5,2.4);glass(20,-.5,20,8.5,2.4);
-const tbl=box(5.6,.1,2.2,0x5a4030,15,.8,4,null,{roughness:.25});box(3.6,.74,.5,0x20263f,15,.37,4);block(12.2,2.9,17.8,5.1,.1);
-const SEATS=[];[12.8,13.9,15,16.1,17.2].forEach(x=>{SEATS.push({x,z:2.2,face:0},{x,z:5.8,face:Math.PI})});SEATS.push({x:11.4,z:4,face:Math.PI/2},{x:18.6,z:4,face:-Math.PI/2});SEATS.forEach(s=>chair(s.x,s.z,s.face,0x2a3a5a));
-box(.1,1.6,3,0x0a0e1a,19.85,1.8,4);{const m=new T.Mesh(new T.PlaneGeometry(2.8,1.45),wallS.m);m.rotation.y=-Math.PI/2;m.position.set(19.78,1.8,4);S.add(m)}
-sign("BOARD ROOM","#a78bfa",12.4,3,-.45,0,2.6);
+wallRun(true,3.5,10,17,[[15.3,16.9]],2.4);wallRun(true,9.5,10,17,[],2.4);wallRun(false,10,3.5,9.5,[],2.4);wallRun(false,17,3.5,9.5,[],2.4);
+const tbl=box(4.6,.1,1.7,0x5a4030,13.5,.8,6.5,null,{roughness:.25});box(3,.74,.4,0x20263f,13.5,.37,6.5);block(11.2,5.65,15.8,7.35,.1);
+const SEATS=[];[11.9,12.7,13.5,14.3,15.1].forEach(x=>{SEATS.push({x,z:5,face:0},{x,z:8,face:Math.PI})});SEATS.push({x:10.7,z:6.5,face:Math.PI/2},{x:16.3,z:6.5,face:-Math.PI/2});SEATS.forEach(s=>chair(s.x,s.z,s.face,0x2a3a5a));
+box(.08,1.2,2.2,0x0a0e1a,16.9,1.8,6.5);{const m=new T.Mesh(new T.PlaneGeometry(2,1.05),wallS.m);m.rotation.y=-Math.PI/2;m.position.set(16.84,1.8,6.5);S.add(m)}
+sign("BOARD ROOM","#a78bfa",12.2,2.8,3.55,0,2.2);
 /* ----- training room ----- */
-box(3.6,1.9,.12,0x0a0e1a,23.5,1.6,-.3);{const m=new T.Mesh(new T.PlaneGeometry(3.3,1.65),wallS.m);m.position.set(23.5,1.6,-.22);S.add(m)}
-glass(20,-.5,27,-.5,2.4);glass(27,-.5,27,8.5,2.2);glass(20,8.5,22.4,8.5,2.2);glass(24.6,8.5,27,8.5,2.2);
-const CLASS=[];[3.2,5.4].forEach(z=>[21.8,23.5,25.2].forEach(x=>{chair(x,z,Math.PI,0x2a3a5a);CLASS.push({x,z,face:Math.PI})}));
-sign("TRAINING ROOM","#2fe0a0",23.5,2.95,-.3,0,3);
-/* ----- server room ----- */
-glass(27,-.5,28,-.5,2.2);glass(29.8,-.5,31.5,-.5,2.2);glass(27,8.5,31.5,8.5,2.2);sign("SERVER","#39d0ff",30.6,2.9,-.45,0,1.6);
+wallRun(true,3.5,17,23,[],2.4);wallRun(true,9.5,17,23,[[17.4,19.1]],2.2);
+box(3,1.6,.1,0x0a0e1a,20,1.6,3.65);{const m=new T.Mesh(new T.PlaneGeometry(2.8,1.4),wallS.m);m.position.set(20,1.6,3.72);S.add(m)}
+const CLASS=[];[6.4,8].forEach(z=>[18.6,20,21.4].forEach(x=>{chair(x,z,Math.PI,0x2a3a5a);CLASS.push({x,z,face:Math.PI})}));
+sign("TRAINING","#2fe0a0",20,2.75,3.7,0,2);
+/* ----- south rooms: cafeteria, games, gym, server ----- */
+wallRun(true,11.5,-10,10,[[-7.8,-6.2],[-1.4,.2],[4.6,6.2]],2.2);wallRun(false,-4,11.5,18,[],2);wallRun(true,11.5,10,23,[[12.2,13.8],[17.2,18.8],[20.7,22.3]],2.2);
+wallRun(false,10,11.5,18,[],2);wallRun(false,16,11.5,18,[],2);wallRun(false,20,11.5,18,[],2);
 /* ----- reception ----- */
 box(.8,1.1,3,0x2a3150,-12.5,.55,.2);box(1,.08,3.2,0xd9dde6,-12.5,1.13,.2);block(-12.9,-1.3,-12.1,1.7);sign("SMART TRADE CAPITAL","#2fe0a0",-12.92,.65,.2,-Math.PI/2,2.7);
-/* ----- visitor lounge and library, next to reception ----- */
-glass(-10,-12,-10,-5,2.2);
+/* ----- visitor lounge and library, open to reception ----- */
+wallRun(false,-10,-12,-4,[[-7,-5.2]],2.2);
 sofa(-15.4,-10.4,0x394a7a);sofa(-12.4,-10.4,0x394a7a);sofa(-13.9,-5.4,0x7a4a6a,2.6,1);box(2,.35,.9,0x6b5440,-13.9,.18,-7.9);block(-15,-8.4,-12.8,-7.4);
 [-9.2,-6.8].forEach(z=>{box(.4,2.1,1.7,0x3b2f2a,-17.6,1.05,z);for(let i=0;i<30;i++)box(.3,.3,.1,[0xc0392b,0x2980b9,0x27ae60,0xf1c40f,0x8e44ad][i%5],-17.45,.4+(i%3)*.55,z-.7+((i/3)|0)*.15);block(-17.9,z-.85,-17.3,z+.85)});
 box(.7,1.3,.55,0x15171f,-17,.65,-11.4);ball3(.18,0x444a5c,-16.6,.85,-11.4);block(-17.4,-11.8,-16.5,-11);
-/* ----- HR (small), health room, washroom ----- */
-glass(-18,8,-10,8,2.2);glass(-18,13.5,-10,13.5,2.2);glass(-18,17.5,-10,17.5,2.2);
-glass(-10,8,-10,9.4,2.2);glass(-10,11.2,-10,14.4,2.2);glass(-10,16.2,-10,18,2.2);glass(-10,19.8,-10,23.8,2.2);
-desk(-14,10.6,Math.PI,2.4,0x5a4636);chair(-14,9.3,0,0x7a3550);chair(-14,12,Math.PI);cab(-17,12.8,1.4);plant(-17.2,8.7);
-box(2.2,.45,.9,0xe8ecf5,-16.2,.3,15.5);box(.5,.16,.7,0x6fc3ff,-16.9,.58,15.5);block(-17.4,15,-15,16);
-box(.9,1,.3,0xf4f6fb,-12,1.2,13.75);box(.5,.14,.04,0xd6303a,-12,1.2,13.93);box(.14,.5,.04,0xd6303a,-12,1.2,13.93);
-[19.2,20.9].forEach(z=>{box(.3,.75,.55,0xf4f6fb,-17.75,.75,z);box(.7,1.4,.06,0x5b6b85,-17.6,.9,z+.8)});block(-18,18.8,-17.5,21.3);
-[-15.4,-14,-12.6].forEach(x=>{box(.06,1.9,1.5,0x41506b,x+.68,.95,23);box(.5,.4,.6,0xf4f6fb,x,.25,23.35)});box(.06,1.9,1.5,0x41506b,-16.1,.95,23);block(-16.2,23,-11.8,23.8);
-[-16.2,-14,-12.6].forEach(x=>{box(.8,.15,.5,0xf4f6fb,x,.9,18);box(.15,.85,.15,0x888fa8,x,.43,18);box(.7,.8,.05,0xbfe6ff,x,1.7,17.65);block(x-.4,17.7,x+.4,18.3)});
-for(let i=0;i<4;i++)ball3(.07,0xfff2b0,-16.6+i*.27,2.2,17.65,null,{emissive:0xffd978});
-/* ----- cafeteria and dining hall (one room) ----- */
-box(10,1.1,.8,0x2b2f45,-1,.55,23);box(10.2,.08,1,0xd9dde6,-1,1.13,23);box(.7,.6,.45,0x15171f,-4.8,1.47,23);box(.06,.06,.06,0,-4.8,1.6,22.75,null,{color:0xff4d4d,emissive:0xff4d4d,emissiveIntensity:2});block(-6,22.6,4,23.5);
-const DINE=[];[14.6,19.2].forEach(z=>[-6,0,6].forEach(x=>{cyl(.65,.65,.07,0xe8e1d0,x,1,z);cyl(.07,.07,1,0x888fa8,x,.5,z);cyl(.35,.35,.05,0x888fa8,x,.03,z);[-.2,.2].forEach(o=>cyl(.07,.06,.14,0xffffff,x+o,1.1,z));block(x-.6,z-.6,x+.6,z+.6,.1);
- DINE.push({x:x-1.1,z,face:Math.PI/2},{x:x+1.1,z,face:-Math.PI/2})}));
-box(.9,2,.7,0xc0392b,-8.8,1,23);box(.65,1.1,.03,0x9fd4ff,-8.8,1.3,22.63);box(.9,1.8,.7,0xdfe3ea,-7.6,.9,23);block(-9.3,22.6,-7.1,23.4);
-sign("CAFETERIA · DINING","#f6c445",-1,2.7,23.7,0,4);
-/* ----- games zone, next to the gym ----- */
-glass(13,11,13,12,1.6);glass(13,15,13,23.8,1.6);glass(13,11,17,11,2.2);glass(19.4,11,26,11,2.2);glass(28.4,11,31.5,11,2.2);
-const tt=new T.Group();tt.position.set(16,0,15);S.add(tt);box(1.7,.07,3.1,0x1f7a4a,0,.78,0,tt);box(1.7,.01,.04,0xffffff,0,.82,0,tt);box(.04,.01,3.1,0xffffff,0,.82,0,tt);box(1.75,.16,.02,0xdddddd,0,.9,0,tt);[[-.7,-1.35],[.7,-1.35],[-.7,1.35],[.7,1.35]].forEach(a=>box(.08,.76,.08,0x222222,a[0],.38,a[1],tt));block(15.15,13.45,16.85,16.55);
-box(1.7,.14,.9,0x6b4a2a,20.5,.82,15);box(1.55,.02,.75,0x2b8a3e,20.5,.9,15);[-.5,-.17,.17,.5].forEach(o=>box(.04,.04,1.15,0xcccccc,20.5+o,1.01,15));[[-.75,-.35],[.75,-.35],[-.75,.35],[.75,.35]].forEach(a=>box(.08,.76,.08,0x222222,20.5+a[0],.38,15+a[1]));block(19.65,14.55,21.35,15.45);
-[19,20.4].forEach((x,i)=>{box(.8,1.9,.7,i?0x551f3f:0x2a1f55,x,.95,23.2);box(.6,.5,.02,0,x,1.4,22.83,null,{color:0x111122,emissive:i?0xff5aa0:0x7a5cff,emissiveIntensity:1});block(x-.4,22.8,x+.4,23.6)});
+/* ----- HR, first aid, washroom ----- */
+wallRun(true,7,-18,-10,[],2.2);wallRun(true,11,-18,-10,[],2.2);wallRun(true,13.5,-18,-10,[],2.2);
+wallRun(false,-10,7,11,[[8.1,9.9]],2.2);wallRun(false,-10,11,13.5,[[11.4,13.1]],2.2);wallRun(false,-10,13.5,18,[[14.8,16.6]],2.2);
+desk(-14,9,Math.PI,2.2,0x5a4636);chair(-14,7.8,0,0x7a3550);chair(-14,10.3,Math.PI);cab(-17,10.4,1.2);
+box(2.2,.45,.9,0xe8ecf5,-16.2,.3,12.4);box(.5,.16,.7,0x6fc3ff,-16.9,.58,12.4);block(-17.4,11.9,-15,12.9);
+box(.9,1,.3,0xf4f6fb,-12,1.2,11.25);box(.5,.14,.04,0xd6303a,-12,1.2,11.43);box(.14,.5,.04,0xd6303a,-12,1.2,11.43);
+[15.4,16.9].forEach(z=>{box(.3,.75,.55,0xf4f6fb,-17.75,.75,z);box(.7,1.4,.06,0x5b6b85,-17.6,.9,z+.7)});block(-18,15,-17.5,17.3);
+[-15.4,-14,-12.6].forEach(x=>{box(.06,1.9,1.75,0x41506b,x+.68,.95,17.08);block(x+.66,16.2,x+.7,18,.05);box(.5,.4,.45,0xf4f6fb,x,.25,17.6)});box(.06,1.9,1.75,0x41506b,-16.1,.95,17.08);block(-16.12,16.2,-16.08,18,.05);
+const WCD=[-15.4,-14,-12.6].map(x=>{const h=new T.Group();h.position.set(x-.66,0,16.22);S.add(h);box(1.3,1.7,.06,0x8fa3c0,.66,1.02,0,h);box(.1,.1,.12,0xf6c445,1.14,1,0,h);return{x,h}});block(-16.2,17.2,-11.8,18);
+[-16.2,-14,-12.6].forEach(x=>{box(.8,.15,.5,0xf4f6fb,x,.9,13.9);box(.15,.85,.15,0x888fa8,x,.43,13.9);box(.7,.8,.05,0xbfe6ff,x,1.7,13.62);block(x-.4,13.6,x+.4,14.15)});
+/* ----- cafeteria and dining ----- */
+box(6,1.1,.8,0x2b2f45,3,.55,17.3);box(6.2,.08,1,0xd9dde6,3,1.13,17.3);box(.7,.6,.45,0x15171f,1,1.47,17.3);box(.06,.06,.06,0,1,1.6,17.05,null,{color:0xff4d4d,emissive:0xff4d4d,emissiveIntensity:2});block(0,16.9,6,18);
+const DINE=[];[-1.8,1.4,4.6,7.8].forEach(x=>{const z=14.2;cyl(.65,.65,.07,0xe8e1d0,x,1,z);cyl(.07,.07,1,0x888fa8,x,.5,z);cyl(.35,.35,.05,0x888fa8,x,.03,z);[-.2,.2].forEach(o=>cyl(.07,.06,.14,0xffffff,x+o,1.1,z));block(x-.6,z-.6,x+.6,z+.6,.1);
+ DINE.push({x:x-1.1,z,face:Math.PI/2},{x:x+1.1,z,face:-Math.PI/2})});
+box(.9,2,.7,0xc0392b,9.3,1,17.4);box(.65,1.1,.03,0x9fd4ff,9.3,1.3,17.03);box(.9,1.8,.7,0xdfe3ea,-3.2,.9,17.4);block(-3.8,17,-2.7,18);block(8.8,17,9.9,18);
+const food=(x,y,z)=>{cyl(.19,.17,.03,0xffffff,x,y,z);ball3(.07,0xfff6d8,x-.05,y+.03,z);ball3(.055,0xe8862e,x+.07,y+.03,z+.03);cyl(.06,.06,.02,0x3f9d4a,x+.02,y+.03,z-.09);cyl(.05,.04,.13,0x8fd8ff,x+.27,y+.06,z)};
+const LUNCH=[];[-1.8,7.8].forEach(x=>{const z=16;box(1.8,.08,.9,0xb98a5a,x,.78,z);[-.75,.75].forEach(o=>box(.1,.74,.7,0x555b70,x+o,.37,z));block(x-.9,z-.45,x+.9,z+.45,.1);
+ [-.45,.45].forEach(o=>[-1,1].forEach(q=>{const s={x:x+o,z:z+q,face:q<0?0:Math.PI,sit:true};chair(s.x,s.z,s.face,0xc0563b);LUNCH.push(s);food(x+o,.84,z+q*.22)}))});
+[-1.8,1.4,4.6,7.8].forEach(x=>[-.32,.32].forEach(o=>food(x+o,1.05,14.2)));
+sign("CAFETERIA","#f6c445",3,2.4,17.9,0,3);
+/* ----- call room: small meetings and client calls ----- */
+box(2.4,.09,1.1,0x5a4030,-7,.82,15);box(.5,.78,.4,0x20263f,-7,.4,15);block(-8.2,14.45,-5.8,15.55,.1);
+[-7.6,-6.4].forEach(x=>{chair(x,13.8,0,0x2a3a5a);chair(x,16.2,Math.PI,0x2a3a5a)});box(.3,.06,.3,0x15171f,-7,.9,15);
+box(1.8,1,.08,0x0a0e1a,-7,1.7,17.9);sign("CALL ROOM","#39d0ff",-7,2.5,17.9,0,2);
+/* ----- smoking area (outdoors) ----- */
+carpet(4.6,4,-20.8,15.8,0x55585f);[[-23.1,13.8,-23.1,17.8],[-23.1,17.8,-18.5,17.8]].forEach(([a,b,c,d])=>{const w=Math.max(.08,c-a),l=Math.max(.08,d-b);box(w,.1,l,0xf6c445,(a+c)/2,.8,(b+d)/2);box(w,.7,l,0x39415c,(a+c)/2,.4,(b+d)/2);block(a,b,a+w,b+l,.1)});
+box(2.2,.12,.55,0x6b4a2a,-20.8,.45,17.2);[-.9,.9].forEach(o=>box(.1,.45,.5,0x222a44,-20.8+o,.22,17.2));block(-21.9,16.9,-19.7,17.5);
+cyl(.22,.18,.8,0x888fa8,-19.2,.4,15.4);cyl(.19,.19,.04,0xd9c79a,-19.2,.82,15.4);block(-19.45,15.15,-18.95,15.65,.1);
+sign("SMOKING AREA","#ff9f5a",-20.8,1.7,17.8,Math.PI,2.4);
+/* ----- games room ----- */
+const tt=new T.Group();tt.position.set(11.7,0,14.8);S.add(tt);box(1.5,.07,2.8,0x1f7a4a,0,.78,0,tt);box(1.5,.01,.04,0xffffff,0,.82,0,tt);box(.04,.01,2.8,0xffffff,0,.82,0,tt);box(1.55,.16,.02,0xdddddd,0,.9,0,tt);[[-.6,-1.2],[.6,-1.2],[-.6,1.2],[.6,1.2]].forEach(a=>box(.08,.76,.08,0x222222,a[0],.38,a[1],tt));block(10.95,13.4,12.45,16.2);
+box(1.5,.14,.8,0x6b4a2a,14.6,.82,14.8);box(1.35,.02,.65,0x2b8a3e,14.6,.9,14.8);[-.45,-.15,.15,.45].forEach(o=>box(.04,.04,1.05,0xcccccc,14.6+o,1.01,14.8));[[-.65,-.3],[.65,-.3],[-.65,.3],[.65,.3]].forEach(a=>box(.08,.76,.08,0x222222,14.6+a[0],.38,14.8+a[1]));block(13.85,14.4,15.35,15.2);
+box(.7,1.8,.6,0x2a1f55,15.4,.9,17.5);box(.5,.45,.02,0,15.4,1.35,17.19,null,{color:0x111122,emissive:0x7a5cff,emissiveIntensity:1});block(15,17.1,16,18);
 const pball=new T.Mesh(new T.SphereGeometry(.06,10,8),new T.MeshBasicMaterial({color:0xffffff}));pball.visible=false;S.add(pball);
-sign("GAMES","#a78bfa",16,2.7,23.7,0,2);
+sign("GAMES","#a78bfa",12.4,2.4,17.9,0,1.8);
 /* ----- gym ----- */
-glass(23,11,23,17,1.6);glass(23,20,23,23.8,1.6);
-[25.6,28.2].forEach(x=>{box(.9,.18,2,0x14171f,x,.12,21.4);box(.1,1.2,.1,0x888fa8,x-.4,.7,22.3);box(.1,1.2,.1,0x888fa8,x+.4,.7,22.3);box(.9,.35,.12,0x222a44,x,1.4,22.3);block(x-.55,20.3,x+.55,22.5)});
-[25.2,27,28.8].forEach((x,i)=>box(.9,.04,2,[0x12b886,0x2f6bff,0xf472b6][i],x,.05,14));
-box(.5,.7,2.4,0x555b70,30.9,.35,18);[-.8,0,.8].forEach(o=>{const d=cyl(.18,.18,.6,0x15171f,30.9,.85,18+o);d.rotation.z=Math.PI/2});block(30.6,16.7,31.3,19.3);
-sign("GYM","#2fe0a0",27,2.7,23.7,0,2);
+[17,19].forEach(x=>{box(.9,.18,1.8,0x14171f,x,.12,16.4);box(.1,1.2,.1,0x888fa8,x-.4,.7,17.2);box(.1,1.2,.1,0x888fa8,x+.4,.7,17.2);box(.9,.35,.12,0x222a44,x,1.4,17.2);block(x-.5,15.4,x+.5,17.4)});
+[17,19].forEach((x,i)=>box(.9,.04,1.7,[0x12b886,0xf472b6][i],x,.05,13.5));
+sign("GYM","#2fe0a0",18,2.4,17.9,0,1.6);sign("SERVER","#39d0ff",21.5,2.4,17.9,0,1.8);
 /* ----- analyst bay board ----- */
 box(.1,1.5,3,0xf4f6fb,6.6,1.7,8);[.3,-.2,.05,-.35].forEach((o,i)=>box(.02,.05,1.8-i*.3,[0x2f6bff,0x12b886,0xd6303a,0x15171f][i],6.53,1.7+o,8));box(.1,1,.1,0x888fa8,6.6,.5,6.7);box(.1,1,.1,0x888fa8,6.6,.5,9.3);block(6.45,6.5,6.75,9.5);
-[[-17.3,-3.6],[-10.6,6.8],[-8.5,-3.2],[8.5,-11],[-9.3,11.6],[8.6,11.6],[12,7.6],[30.6,9.7],[11,-2],[30.6,-2]].forEach(a=>plant(a[0],a[1]));
-[["🏓 Games zone",18,3,15.5],["🍽 Cafeteria & dining",0,3,17],["🛋 Visitor lounge & library",-13.8,2.8,-8],["🛎 Reception",-13.5,2.6,.5],["🅿 Cars",-29.5,3,0],["📚 Training",23.5,3.2,3],["🖥 Server room",29.2,3.4,4],
- ["🏋 Gym",27,3,17],["👥 HR",-14,2.8,10.5],["⛑ First aid",-14,2.6,15.5],["🚻 Washroom",-14,2.8,21]].forEach(a=>label(...a));
+[[-17.3,-3.2],[-17.3,6.3],[-8.5,-3.2],[8.5,-11],[9.3,10.6],[-9.3,10.6],[22.3,2.5],[22.3,10.5]].forEach(a=>plant(a[0],a[1]));
+[["🏓 Games",13,3,14.5],["🍽 Cafeteria",3,3,14],["📞 Call room",-7,2.8,14.5],["🛋 Lounge & library",-13.8,2.8,-8],["🛎 Reception",-13.5,2.6,.5],["🅿 Cars",-29.5,3,0],["📚 Training",20,3,6.5],["🖥 Server",21.5,3,14.5],
+ ["🏋 Gym",18,3,14.5],["👥 HR",-14,2.8,9],["⛑ First aid",-14,2.6,12.2],["🚻 Washroom",-14,2.8,15.8],["🚬 Smoking area",-20.8,2.2,15.8]].forEach(a=>label(...a));
 /* ---------- entrance: glass door, biometrics, guard booth ---------- */
 const doors=[-1,1].map(q=>{const m=new T.Mesh(new T.BoxGeometry(.09,2.6,1.18),new T.MeshLambertMaterial({color:0x8fd8ff,transparent:true,opacity:.38}));m.position.set(-18,1.3,4.2+q*.6);S.add(m);box(.12,.6,.05,0xe8ecf5,0,0,-q*.45,m);return m});
 box(.4,.3,2.8,0x10162c,-18,2.85,4.2);sign("ENTRANCE · ID REQUIRED","#2fe0a0",-18.25,3.35,4.2,-Math.PI/2,3.4);
@@ -309,7 +329,7 @@ function build(c){const g=c.g,d=today(),o=outfit(c,d);c.look=o;for(let i=g.child
  const sweat=ball3(.032,0x8fd8ff,.15,.2,.16,h,{color:0x8fd8ff,emissive:0x3a8fd0,emissiveIntensity:.7});sweat.scale.y=1.6;sweat.visible=false;
  const shades=new T.Group();h.add(shades);[-.078,.078].forEach(x=>box(.11,.065,.02,0x05060a,x,.132,.21,shades));box(.06,.012,.012,0xc9a64a,0,.15,.212,shades);shades.visible=false;
  const ar=[],el=[],lg=[],kn=[];
- [-1,1].forEach(q=>{const sg=new T.Group();sg.position.set(q*(tw/2+.09),1.33,0);b.add(sg);box(.14,.3,.14,o.top,0,-.15,0,sg);const eg=new T.Group();eg.position.y=-.3;sg.add(eg);box(.115,.28,.115,sleeve,0,-.14,0,eg);ball3(.065,skin,0,-.3,0,eg);if(boss&&q<0)box(.13,.05,.13,0xc9a64a,0,-.24,0,eg);ar.push(sg);el.push(eg);
+ [-1,1].forEach(q=>{const sg=new T.Group();sg.position.set(q*(tw/2+.09),1.33,0);b.add(sg);box(.14,.3,.14,o.top,0,-.15,0,sg);const eg=new T.Group();eg.position.y=-.3;sg.add(eg);box(.115,.28,.115,sleeve,0,-.14,0,eg);ball3(.065,skin,0,-.3,0,eg);if(boss&&q<0)box(.13,.05,.13,0xc9a64a,0,-.24,0,eg);ar.push(sg);el.push(eg);if(q>0){c.food=box(.09,.07,.09,0xe8a13a,0,-.36,.04,eg);c.food.visible=false}
   const hg=new T.Group();hg.position.set(q*.13,.74,0);b.add(hg);box(.18,.36,.18,o.pant,0,-.18,0,hg);const kg=new T.Group();kg.position.y=-.36;hg.add(kg);box(.155,.36,.155,o.pant,0,-.18,0,kg);box(.17,.08,.27,o.shoe,0,-.38,.05,kg);lg.push(hg);kn.push(kg)});
  g.scale.setScalar(boss?1.13:1);g.userData={lg,kn,ar,el,h,b,eyes,torso,brows,smile,frown,flat,sweat,shades}}
 const P=[];
@@ -421,7 +441,7 @@ function skipArrival(){arrivalId++;arriving=false;driving=null;gate=Promise.reso
  parkAll();STAFF.concat(ANL).forEach(c=>{cancel(c);c.g.visible=true;c.inside=true;c.mode="work";c.g.position.set(c.home.x,0,c.home.z);c.ty=c.face=c.home.face;c.g.rotation.y=c.ty;c.seated=true;c.sit=1;c.act="type"});cancel(DR);show(DR,-26.5,-7.6,Math.PI/2);setView("All")}
 /* ---------- groups: chat, meeting, games ---------- */
 const CHAT=[["Did you see the Bank Nifty move?","My stop-loss saved me yesterday.","Coffee first, charts later!"],["VIX is the thing to watch today.","I'm updating the journal tonight.","Who is up for table tennis?"],["Lunch at one?","Read the sector board before deciding.","Small size, clear plan."]];
-const CENTRES=[{x:-3,z:17},{x:3,z:17},{x:10,z:14.5}];
+const CENTRES=[{x:-2.4,z:12.7},{x:3,z:12.7},{x:8,z:12.7}];
 async function join(c,group,x,z,face,act,sit){const my=cancel(c);c.mode="break";c.group=group;c.speed=1.9;if(await go(c,x,z,face,sit)&&c.seq===my){c.act=act;return true}return false}
 const free4=()=>EMP.filter(c=>c.inside&&!c.gone&&c.mode==="work"&&c!==cur);
 const shuffle=a=>a.map(v=>[Math.random(),v]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
@@ -429,7 +449,7 @@ let groupNo=0;
 function chatGroup(n=3){const ms=shuffle(free4()).slice(0,n);if(ms.length<2)return;const ci=groupNo++%3,o=CENTRES[ci],g={kind:"chat",lines:CHAT[ci],ms,until:Date.now()+28000};
  ms.forEach((c,i)=>{const a=i/ms.length*6.283;join(c,g,o.x+Math.sin(a)*.85,o.z+Math.cos(a)*.85,a+Math.PI,"chat")});groups.push(g)}
 function gameGroup(){const ms=shuffle(free4()).slice(0,4);if(ms.length<2)return;const g={kind:"play",ms,until:Date.now()+30000};
- const sp=[[16,12.7,0,"play"],[16,17.3,Math.PI,"play"],[20.5,13.8,0,"foos"],[20.5,16.2,Math.PI,"foos"]];ms.forEach((c,i)=>join(c,g,...sp[i]));groups.push(g)}
+ const sp=[[11.7,12.7,0,"play"],[11.7,16.9,Math.PI,"play"],[14.6,13.7,0,"foos"],[14.6,15.9,Math.PI,"foos"]];ms.forEach((c,i)=>join(c,g,...sp[i]));groups.push(g)}
 let groups=[];
 function disband(g,msg){groups=groups.filter(x=>x!==g);const ms=g.ms.filter(c=>c.group===g);ms.forEach((c,i)=>{const my=cancel(c);c.mode="work";emote(c,"wave",.9);c.ty=Math.atan2(C.position.x-c.g.position.x,C.position.z-c.g.position.z);c.face=c.ty;setTimeout(()=>{if(c.seq===my)work(c)},800+i*450)});
  if(ms[0]&&msg)say(B2,ms[0],msg,2600)}
@@ -473,7 +493,7 @@ async function meeting(){if(arriving)skipArrival();running=false;setRun();const 
  for(const e of L){if(my!==tok||e[0].group!==g)break;await speak(e[0],e[1],my);g.ms.forEach(q=>{if(q!==e[0]&&Math.random()<.5)emote(q,"nod",1.2)});await sleep(700)}
  if(my===tok){B.style.opacity=0;if(groups.includes(g))disband(g);setView("All")}}
 /* ---------- camera ---------- */
-const VIEWS={All:[1,6,78],Floor:[0,-3,26],Entry:[-21,4,19],CEO:[28,-7,13],Meeting:[15,4,15],Games:[18,17,16],"Café":[0,17,20],Follow:[0,0,17],Parking:[-28,0,21],Reception:[-13,0,13],Lounge:[-14,-8,15],Washroom:[-14,20,13],HR:[-14,11,12],Analysts:[-1.5,8,17]};
+const VIEWS={All:[0,3,66],Floor:[0,-3,26],Entry:[-21,4,19],CEO:[19.75,-9,13],Meeting:[13.5,6.5,13],Games:[13,14.5,12],"Café":[3,14.5,14],Follow:[0,0,17],Parking:[-28,0,21],Reception:[-13,0,13],Lounge:[-14,-8,13],Washroom:[-14,15.8,11],HR:[-14,9,11],Smoking:[-20.8,15.8,11],Analysts:[-1.5,8,16]};
 const VW=()=>innerWidth-(innerWidth>700&&document.body.classList.contains("chat")&&!document.body.classList.contains("clean")?320:0);
 const portrait=()=>VW()<innerHeight;
 let az=.55,el=.72,dist=50,view="All",followTarget=null;const tg=new T.Vector3(-6,.8,0),goal={x:-6,z:0,d:0};
@@ -519,12 +539,14 @@ function upd(c,dt,t){const g=c.g,u=g.userData;if(!g.visible)return;let mv=false;
   else if(c.talk&&i===1){sx=-.9+Math.sin(c.t*2.4)*.35;ex=-.8+Math.sin(c.t*3.1)*.35}
   if(c.act==="meet"&&!c.talk){sx=-.7;ex=-.9}if(c.act==="guide"){sx=i?-.9+Math.sin(c.t*2)*.2:.15;ex=i?-.7:-.2}if(c.act==="scan"&&i===1){sx=-1.2;ex=-.3}
   if(c.act==="makeup"&&i===1){sx=-1.7;ex=-2.15+Math.sin(t*7)*.15}
+  if(c.act==="eat"){const u2=Math.max(0,Math.sin(c.t*.8));sx=i?-.7-u2*.7:-.6;ex=i?-1-u2*1.1:-.9}
   if(c.act==="mop"){sx=-.9+Math.sin(t*4+i)*.35;ex=-.6}
   if(c.act==="play"){sx=i?-1.1+Math.sin(c.t*3)*.6:-.4;ex=i?-.5:-.3}if(c.act==="foos"){sx=-1.1;ex=-.5+Math.sin(c.t*4+i*3)*.45}
   if(c.role==="guard"&&!mv&&!em){sx=.1;ex=0}
   if(em==="cheer"){sx=-2.7+Math.sin(c.t*5+i)*.25;ex=-.25}if(em==="wave"&&i===1){sx=-2.5;ex=-.5+Math.sin(c.t*6)*.5}if(em==="shake"){sx=-.55;ex=-1.7}if(em==="salute"&&i===1){sx=-1.7;ex=-2.3;sz=-.25}
   const s=Math.min(1,dt*12);u.ar[i].rotation.x+=(sx-u.ar[i].rotation.x)*s;u.el[i].rotation.x+=(ex-u.el[i].rotation.x)*s;u.ar[i].rotation.z+=(sz-u.ar[i].rotation.z)*s}
  const bounce=!mv&&lively&&(c.act==="chat"||c.act==="play")?Math.abs(Math.sin(c.t*1.3))*.05:0;
+ if(c.food)c.food.visible=c.act==="eat";
  u.b.position.set(0,-.4*k+(em==="cheer"?Math.abs(Math.sin(c.t*2.5))*.12:bounce),.3*k);u.torso.scale.y=1+Math.sin(c.t*(tense?2.4:.8))*(tense?.03:.012);
  u.b.rotation.x=(c.act==="play"||c.act==="foos")?.14:holdHead?.22:lean?-.2:typing&&lively?.07:0;
  g.position.y=mv?Math.abs(w)*(lively?.09:.05):0;
@@ -547,7 +569,7 @@ function step(dt,t){P.forEach(c=>{if(c.gone)c.g.visible=false;upd(c,dt,t)});life
  const nearBar=Math.abs(bossCar.position.z-11.5)<5&&bossCar.position.x>-25.5;arm.rotation.z+=((nearBar?1.45:0)-arm.rotation.z)*Math.min(1,dt*3);
  const op=Date.now()<doorOpen;doors.forEach((m,i)=>{const q=i?1:-1;m.position.z+=(4.2+q*(op?1.75:.6)-m.position.z)*Math.min(1,dt*5)});
  if(beam.visible)beam.position.set(-19,1.5+Math.sin(t*9)*.2,5.2);
- const playing=P.filter(c=>c.act==="play");pball.visible=playing.length>1;if(pball.visible){const u=(Math.sin(t*4.5)+1)/2;pball.position.set(16+Math.sin(t*2.1)*.4,.98+Math.sin(u*Math.PI)*.35,13.6+u*2.8)}}
+ const playing=P.filter(c=>c.act==="play");pball.visible=playing.length>1;if(pball.visible){const u=(Math.sin(t*4.5)+1)/2;pball.position.set(11.7+Math.sin(t*2.1)*.4,.98+Math.sin(u*Math.PI)*.35,13.5+u*2.6)}}
 const clk=new T.Clock();
 let lastF=0;
 function loop(now){requestAnimationFrame(loop);if(now-lastF<(lite?1000/30:1000/60)-3)return;lastF=now||0;const dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime;step(dt,t);
@@ -564,10 +586,10 @@ function loop(now){requestAnimationFrame(loop);if(now-lastF<(lite?1000/30:1000/6
 
 /* ---------- new wing: rest room, makeup room, HR, analyst bay ---------- */
 const DESKAT=(x,z)=>{desk(x,z,0,2,0x6b5a48);chair(x,z-1.3,0);return{x,z:z-1.3,face:0}};
-sign("MARKET ANALYSTS","#2fe0a0",-1.5,2.9,11.2,0,3.4);
+sign("MARKET ANALYSTS","#2fe0a0",-1.5,2.6,11.35,0,3);
 const ANL=[["Vikram","Intraday",0],["Tara","Intraday",1],["Nikhil","Swing",0],["Ananya","Swing",1],["Harish","Long-term",0],["Divya","Long-term",1]].map((a,i)=>{const c=person(a[0],a[1]+" analyst",14+i,a[2]?0xe5b08a:0xc08a64,0x1a120c,!!a[2],"emp",DESKAT([-6,-1.5,3][i/2|0],i%2?9.9:6.9));c.style=a[1];return c});
-const HR=person("Kavya","HR Manager",20,0xe0b08c,0x241710,true,"emp",{x:-14,z:12,face:Math.PI});
-const CD=person("Candidate","Applicant",21,0xc99470,0x15110e,false,"emp",{x:-14,z:9.3,face:0});CD.gone=true;
+const HR=person("Kavya","HR Manager",20,0xe0b08c,0x241710,true,"emp",{x:-14,z:10.3,face:Math.PI});
+const CD=person("Candidate","Applicant",21,0xc99470,0x15110e,false,"emp",{x:-14,z:7.8,face:0});CD.gone=true;
 ANL.concat(HR).forEach(c=>{c.inside=true;c.g.position.set(c.home.x,0,c.home.z);work(c)});
 /* ---------- calendar: interviews, notice period, resignations ---------- */
 const WEEK=40,QA=[["What is a stop-loss?","An exit order that caps the loss on a trade."],["What does India VIX show?","The volatility the market expects."],["Price is above VWAP. What does it suggest?","Buyers are stronger in this session."],["What is position sizing?","Deciding quantity from capital and risk per trade."],["Swing versus intraday?","Swing holds for days, intraday closes the same day."],["What is a P/E ratio?","Share price divided by earnings per share."]];
@@ -579,9 +601,9 @@ async function leave(c){const my=cancel(c);c.mode="leave";say(B2,c,"My last day.
 async function interview(){const slot=team().find(c=>c.gone);if(itv)return;itv=true;
  const nm=NEW[hireN%NEW.length];CD.n=nm[0];CD.fem=!!nm[1];build(CD);CD.gone=false;CD.g.visible=true;CD.g.position.set(-17,0,4.2);
  const my=cancel(CD),hs=HR.seq;CD.mode="itv";const ok=()=>CD.seq===my&&HR.seq===hs;
- if(await go(CD,-14,9.3,0,true)&&ok()){for(const q of pick([[0,1],[2,3],[4,5]]).map(i=>QA[i])){if(!ok())break;HR.talk=true;say(B2,HR,q[0],3500);await sleep(3800);HR.talk=false;if(!ok())break;CD.talk=true;say(B2,CD,q[1],3500);await sleep(3800);CD.talk=false}
+ if(await go(CD,-14,7.8,0,true)&&ok()){for(const q of pick([[0,1],[2,3],[4,5]]).map(i=>QA[i])){if(!ok())break;HR.talk=true;say(B2,HR,q[0],3500);await sleep(3800);HR.talk=false;if(!ok())break;CD.talk=true;say(B2,CD,q[1],3500);await sleep(3800);CD.talk=false}
   if(ok()){say(B2,HR,slot?"Selected. Welcome to the team! 🎉":"Good answers. No seat free, so you're on our waitlist.",3200);await sleep(3200);
-   if(slot&&ok()){hireN++;slot.n=CD.n;slot.fem=CD.fem;slot.r="New joinee";build(slot);slot.gone=false;slot.leaving=false;slot.inside=true;slot.g.visible=true;slot.g.position.set(-14,0,9.3);CD.gone=true;work(slot);calendar()}}}
+   if(slot&&ok()){hireN++;slot.n=CD.n;slot.fem=CD.fem;slot.r="New joinee";build(slot);slot.gone=false;slot.leaving=false;slot.inside=true;slot.g.visible=true;slot.g.position.set(-14,0,7.8);CD.gone=true;work(slot);calendar()}}}
  if(!CD.gone){await go(CD,-20,4.2,null);CD.gone=true}
  HR.talk=false;itv=false}
 function newWeek(){week++;calendar();team().forEach(c=>{if(c.notice&&!c.gone&&--c.notice===0){c.notice=0;c.leaving=true}});
@@ -589,13 +611,13 @@ function newWeek(){week++;calendar();team().forEach(c=>{if(c.notice&&!c.gone&&--
  else interview()}
 /* break-time life: notice-period slacking, makeup, friendly flirting */
 function scene(kind){const f=free4().filter(c=>!c.notice);
- if(kind){const g={kind:"makeup",ms:shuffle(f.filter(c=>c.fem)).slice(0,2),until:Date.now()+18000};g.ms.forEach((c,i)=>join(c,g,-16.2+i*1.3,18.9,Math.PI,"makeup"));if(g.ms.length)groups.push(g);return}
- const b=pick(f.filter(c=>!c.fem)),w=pick(f.filter(c=>c.fem));if(!b||!w)return;const g={kind:"flirt",ms:[b,w],until:Date.now()+17000};groups.push(g);join(w,g,10.4,17,-Math.PI/2,"chat");
- join(b,g,9,17,Math.PI/2,"chat").then(async ok=>{if(!ok)return;const yes=Math.random()<.6;say(B2,b,pick(["You look lovely today. Coffee after close? ☕","Your chart reading impressed me. Lunch together?"]),3200);await sleep(3600);if(w.group===g)say(B2,w,yes?"Sweet of you 😊 Sure, after market close.":"Thanks, but no. Let's keep it to work.",3200)})}
+ if(kind){const g={kind:"makeup",ms:shuffle(f.filter(c=>c.fem)).slice(0,2),until:Date.now()+18000};g.ms.forEach((c,i)=>join(c,g,-16.2+i*1.3,14.7,Math.PI,"makeup"));if(g.ms.length)groups.push(g);return}
+ const b=pick(f.filter(c=>!c.fem)),w=pick(f.filter(c=>c.fem));if(!b||!w)return;const g={kind:"flirt",ms:[b,w],until:Date.now()+17000};groups.push(g);join(w,g,8.9,16,-Math.PI/2,"chat");
+ join(b,g,5.9,15.7,Math.PI/2,"chat").then(async ok=>{if(!ok)return;const yes=Math.random()<.6;say(B2,b,pick(["You look lovely today. Coffee after close? ☕","Your chart reading impressed me. Lunch together?"]),3200);await sleep(3600);if(w.group===g)say(B2,w,yes?"Sweet of you 😊 Sure, after market close.":"Thanks, but no. Let's keep it to work.",3200)})}
 let sc=0;
 function office(dt){if(arriving)return;wt+=dt;if(wt>=WEEK){wt=0;newWeek()}
  funT-=dt;if(funT>0)return;funT=14;if(running)return;if(!strict())play();
- team().forEach(c=>{if(c.gone||c.mode!=="work")return;if(c.leaving){leave(c)}else if(c.notice){const p=pick([[20.5,13.8,0,"foos"],[16,17.3,Math.PI,"play"],[3,21,0,"chat"]]);join(c,null,...p).then(async ok=>{if(!ok)return;const n=c.seq;say(B2,c,"Notice period… work can wait 😴",2600);await sleep(11000);if(c.seq===n)work(c)})}})}
+ team().forEach(c=>{if(c.gone||c.mode!=="work")return;if(c.leaving){leave(c)}else if(c.notice){const p=pick([[14.6,13.7,0,"foos"],[11.7,16.9,Math.PI,"play"],[3.5,15.8,0,"chat"]]);join(c,null,...p).then(async ok=>{if(!ok)return;const n=c.seq;say(B2,c,"Notice period… work can wait 😴",2600);await sleep(11000);if(c.seq===n)work(c)})}})}
 calendar();
 /* ---------- tap to talk (game NPC) ---------- */
 let talking=null,talkSeq=0;
@@ -627,17 +649,18 @@ mb.onclick=()=>{if(tune){clearInterval(tune);tune=0;mb.textContent="🎵 Music";
  tune=setInterval(()=>{const o=au.createOscillator(),g=au.createGain(),t=au.currentTime;o.frequency.value=[262,330,392,440,392,330,294,349][ni++%8];g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+.9);o.connect(g);g.connect(au.destination);o.start(t);o.stop(t+1)},480)};
 /* visits: washroom, nap, reception greeting */
 let visitT=9,vn=0;
-async function toilet(c){const i=Math.random()*3|0,man=!c.fem&&Math.random()<.6;if(!await join(c,null,man?-17.1:-15.4+i*1.4,man?(i%2?20.9:19.2):22.4,man?-Math.PI/2:0,null))return;const n=c.seq;
- if(!man)c.g.visible=false;await sleep(6000);if(!c.gone)c.g.visible=true;if(c.seq!==n)return;if(await join(c,null,c.fem?-16.2:-12.6,18.9,Math.PI,c.fem?"makeup":null)){const m=c.seq;await sleep(6000);if(c.seq===m)work(c)}}
+async function toilet(c){const i=Math.random()*3|0,man=!c.fem&&Math.random()<.6;if(!await join(c,null,man?-17:-15.4+i*1.4,man?(i%2?16.9:15.4):16.7,man?-Math.PI/2:0,null))return;const n=c.seq;
+ if(!man)c.g.visible=false;await sleep(6000);if(!c.gone)c.g.visible=true;if(c.seq!==n)return;if(await join(c,null,c.fem?-16.2:-12.6,14.7,Math.PI,c.fem?"makeup":null)){const m=c.seq;await sleep(6000);if(c.seq===m)work(c)}}
 async function nap(c,i){if(!await join(c,null,i?-15.4:-12.4,-9.4,0,null,true))return;const n=c.seq;say(B2,c,"Short break with some music 🎧",2600);await sleep(12000);if(c.seq===n)work(c)}
 function visits(dt){if(arriving||running||strict())return;visitT-=dt;if(visitT>0)return;visitT=11;const c=pick(free4());vn++;
  if(vn%3===0&&talking!==RC){emote(RC,"wave",2);say(B2,RC,pick(["Good day! Welcome to Smart Trade Capital 😊","Your visitor is waiting at reception, sir.","HR room is straight ahead, please."]),3000)}else if(c)vn%2?toilet(c):nap(c,vn%4?0:1)}
 /* ---------- glass doors + CEO greeting ---------- */
-const DOORS=[[EXECX.mgr,-3.5,2],[EXECX.coo,-3.5,2],[EXECX.cfo,-3.5,2],[EXECX.ceo,-3.5,2],[10,7,2,1],[23.5,8.5,2.2],[28.9,-.5,1.8],[-10,10.3,1.8,1],[-10,15.3,1.8,1],[-10,18.9,1.8,1],[18.2,11,2.4],[27.2,11,2.4]].map(([x,z,w,side])=>{
+const DOORS=DOORLIST.map(([x,z,w,side])=>{
  const g=new T.Group();g.position.set(x,0,z);g.rotation.y=side?Math.PI/2:0;S.add(g);box(w+.1,.1,.14,0x10162c,0,2.25,0,g);
  const leaf=[-1,1].map(q=>{const m=new T.Mesh(new T.BoxGeometry(w/2,2.15,.06),glassM);m.position.set(q*w/4,1.1,0);g.add(m);box(.05,.5,.1,0xd9dde6,-q*(w/4-.1),0,0,m);return{m,q}});return{x,z,w,leaf}});
 let greeted=false;
-function doorsAndGreet(dt){DOORS.forEach(d=>{const open=P.some(c=>c.g.visible&&Math.hypot(c.g.position.x-d.x,c.g.position.z-d.z)<1.7);
+function doorsAndGreet(dt){WCD.forEach(d=>{const open=P.some(c=>c.g.visible&&c.path.length&&Math.abs(c.g.position.x-d.x)<.7&&Math.abs(c.g.position.z-16.2)<1);d.h.rotation.y+=((open?1.6:0)-d.h.rotation.y)*Math.min(1,dt*7)});
+DOORS.forEach(d=>{const open=P.some(c=>c.g.visible&&Math.hypot(c.g.position.x-d.x,c.g.position.z-d.z)<1.7);
   d.leaf.forEach(l=>{l.m.position.x+=(l.q*d.w*(open?.72:.25)-l.m.position.x)*Math.min(1,dt*6)})});
  const b=BS.g.position,at=BS.g.visible&&b.x>-18.5&&b.x<-12&&b.z>1.5&&b.z<7;
  if(b.x<-21)greeted=false;
@@ -677,12 +700,15 @@ sign("NO MOBILES · CALLS RECORDED","#f0525a",-8.6,1.75,1.6,0,2.6);
 sign("EXIT ➜","#2fe0a0",-17.8,3,4.2,Math.PI/2,1.6);
 /* schedule (IST): [start, end, message, speaker, places] */
 const cafe=DINE;
-const DAY=[[525,550,"Morning huddle: global cues, GIFT Nifty, levels and risk limits.",MG,SEATS],[660,675,"Tea break, team. ☕",RC,cafe],[780,810,"Lunch time. Keep one eye on open positions. 🍱",MG,cafe],[945,975,"Post-market review: positions, mistakes, tomorrow's watchlist.",MG,SEATS],[1080,1095,"Day done. Update your journals before leaving.",MG,null]];
+const DAY=[[525,550,"Morning huddle: global cues, GIFT Nifty, levels and risk limits.",MG,SEATS],[660,675,"Tea break, team. ☕",RC,cafe],[780,810,"Lunch time. Keep one eye on open positions. 🍱",MG,LUNCH.concat(DINE)],[945,975,"Post-market review: positions, mistakes, tomorrow's watchlist.",MG,SEATS],[1080,1095,"Day done. Update your journals before leaving.",MG,null]];
 let did="";
 function schedule(){const m=nowMin(),i=DAY.findIndex(e=>m>=e[0]&&m<e[1]);if(sim==null&&/Weekend|holiday/.test(session()[0]))return;if(i<0){did="";return}if(did===i||arriving||running)return;did=i;
  const [,end,msg,who,spots]=DAY[i];say(B2,who,msg,4500);if(!spots)return;
  const g={kind:"sched",ms:shuffle(free4().filter(c=>!c.notice)).slice(0,spots.length),until:Date.now()+(sim!=null?(end-m)*400:(end-m)*60000)};
- g.ms.forEach((c,j)=>join(c,g,spots[j].x,spots[j].z,spots[j].face,spots===SEATS?"meet":"chat",spots===SEATS));if(g.ms.length)groups.push(g)}
+ g.ms.forEach((c,j)=>join(c,g,spots[j].x,spots[j].z,spots[j].face,spots===SEATS?"meet":i===2?"eat":"chat",spots===SEATS||!!spots[j].sit));if(g.ms.length)groups.push(g)}
+function lunch(){if(arriving)skipArrival();const spots=LUNCH.concat(DINE),g={kind:"sched",ms:shuffle(free4()).slice(0,spots.length),until:Date.now()+45000};
+ g.ms.forEach((c,j)=>join(c,g,spots[j].x,spots[j].z,spots[j].face,"eat",!!spots[j].sit));if(g.ms.length){groups.push(g);say(B2,g.ms[0],"Lunch time! 🍱",3000)}setView("Café")}
+{const b=document.createElement("button");b.textContent="🍱 Lunch";b.onclick=lunch;$("acts").appendChild(b)}
 const db=document.createElement("button");db.textContent="🕘 Play a day";$("acts").appendChild(db);
 function endDay(){sim=null;did="";db.textContent="🕘 Play a day";groups.filter(g=>g.kind==="sched").forEach(g=>disband(g));tickSession()}
 db.onclick=()=>{if(sim!=null){endDay();return}if(arriving)skipArrival();sim=515;did="";db.textContent="⏹ Stop day";setView("All")};
@@ -762,16 +788,16 @@ const SCENES=[
  [["Arjun","Zoya"],[[0,"Coffee after close? No pressure."],[1,"Since you asked nicely, yes. You pay."]]],
  [["Neha","Tara"],[[0,"My stock fell 1%. My life is OVER! 🎭"],[1,"It's already back up, drama queen."]]],
  [["Zoya","Nikhil"],[[0,"Less charm, more work, Nikhil. 🔥"],[1,"Yes ma'am. Right away."]]]];
-const SPOTS=[[8.8,19.6],[10.2,19.6],[9.5,20.9]];let sn=0;
+const SPOTS=[[5,12.4],[6.4,12.4],[5.7,13]];let sn=0;
 const ready=c=>c&&c.inside&&!c.gone&&!c.notice&&c.mode==="work"&&c!==cur;
 function play(){if(arriving||running||groups.some(g=>g.kind==="story"))return;sn++;
- if(sn%4===0){const q=EMP.find(c=>c.n==="Isha");if(ready(q)){const g={kind:"makeup",ms:[q],until:Date.now()+15000};groups.push(g);join(q,g,-16.2,18.9,Math.PI,"makeup").then(ok=>{if(ok)say(B2,q,"Lipstick check. The market can wait. 💄",3000)})}return}
+ if(sn%4===0){const q=EMP.find(c=>c.n==="Isha");if(ready(q)){const g={kind:"makeup",ms:[q],until:Date.now()+15000};groups.push(g);join(q,g,-16.2,14.7,Math.PI,"makeup").then(ok=>{if(ok)say(B2,q,"Lipstick check. The market can wait. 💄",3000)})}return}
  for(let t=0;t<SCENES.length;t++){const [names,lines]=SCENES[(sn+t)%SCENES.length],ms=names.map(n=>EMP.concat(ANL).find(c=>c.n===n));
   if(!ms.every(ready))continue;const g={kind:"story",ms:[...ms],until:Date.now()+26000};groups.push(g);
-  Promise.all(ms.map((c,i)=>join(c,g,SPOTS[i][0],SPOTS[i][1],Math.atan2(9.5-SPOTS[i][0],20-SPOTS[i][1]),"chat"))).then(async ok=>{if(!ok.every(Boolean))return;for(const [w,txt] of lines){if(ms[w].group!==g)return;ms[w].talk=true;say(B2,ms[w],txt,3200);await sleep(3400);ms[w].talk=false}});return}}
+  Promise.all(ms.map((c,i)=>join(c,g,SPOTS[i][0],SPOTS[i][1],Math.atan2(5.7-SPOTS[i][0],12.6-SPOTS[i][1]),"chat"))).then(async ok=>{if(!ok.every(Boolean))return;for(const [w,txt] of lines){if(ms[w].group!==g)return;ms[w].talk=true;say(B2,ms[w],txt,3200);await sleep(3400);ms[w].talk=false}});return}}
 const pb=document.createElement("button");pb.textContent="💞 Office stories";$("acts").prepend(pb);
 pb.onclick=()=>{if(arriving)skipArrival();groups.filter(g=>g.kind==="story").forEach(g=>disband(g));setView("Stories");setTimeout(play,100)};
-VIEWS.Stories=[9.5,20,13];
+VIEWS.Stories=[5.7,12.7,11];
 /* ---------- lived-in details, pantry, tea service, clean view ---------- */
 EMP.concat(ANL).forEach((c,i)=>{const d=c.home,z=d.z+(d.face?-1.2:1.3),m=[0xef4444,0x2f6bff,0xfacc15,0x12b886][i%4];
  cyl(.07,.06,.14,m,d.x-.75,.94,z);box(.32,.03,.42,0xf8fafc,d.x-.42,.88,z);box(.5,.03,.17,0x222838,d.x,.88,z+(d.face?.28:-.28));
@@ -779,7 +805,7 @@ EMP.concat(ANL).forEach((c,i)=>{const d=c.home,z=d.z+(d.face?-1.2:1.3),m=[0xef44
 const poster=(t,col,x)=>sign(t,col,x,3.1,-11.95,0,2.8);poster("PROTECT CAPITAL","#2fe0a0",-6);poster("PLAN THE TRADE","#39d0ff",1);poster("NO REVENGE TRADING","#f6c445",8);
 /* office assistant serving chai */
 const build1=build;build=function(c){build1(c);if(c.role==="helper"){const b=c.g.userData.b;box(.55,.04,.32,0xb8bec9,0,.98,.42,b);[-.16,0,.16].forEach(x=>cyl(.05,.04,.1,0xf6c445,x,1.05,.42,b))}};
-const TB=person("Gopal","Office assistant",23,0xb57c55,0x14100d,false,"helper",{x:6,z:22.4,face:Math.PI});TB.inside=true;TB.g.position.set(6,0,22.4);TB.face=TB.ty=Math.PI;
+const TB=person("Gopal","Office assistant",23,0xb57c55,0x14100d,false,"helper",{x:4.6,z:16.6,face:Math.PI});TB.inside=true;TB.g.position.set(4.6,0,16.6);TB.face=TB.ty=Math.PI;
 let teaT=8;
 async function serve(){const t=pick(EMP.concat(ANL).filter(c=>c.act==="type"&&!c.gone));if(!t)return;const n=cancel(TB);TB.mode="serve";TB.speed=2.2;
  if(!await go(TB,t.home.x+1.2,t.home.z,null,false)||TB.seq!==n)return;TB.face=TB.ty=-Math.PI/2;say(B2,TB,"Chai for you, "+t.n+" ☕",2600);await sleep(2800);
@@ -789,13 +815,13 @@ const eye=document.createElement("button");eye.className="fab";eye.id="eye";eye.
 /* ---------- surroundings: lawn, compound, trees, server room, daylight ---------- */
 const deco=(m)=>{m.castShadow=false;return m};
 const trees=new T.Group();S.add(trees);
-{const at=[];for(let x=-34;x<=31;x+=5.2)at.push([x,-16.5,1+(x&1)*.15]);for(let z=-9;z<=24;z+=5.5)at.push([35,z,1.1],[-37.5,z,1]);for(let x=-30;x<=20;x+=6)at.push([x,28.5,.95]);
+{const at=[];for(let x=-34;x<=31;x+=5.2)at.push([x,-16.5,1+(x&1)*.15]);for(let z=-9;z<=24;z+=5.5)at.push([27,z,1.1],[-37.5,z,1]);for(let x=-30;x<=20;x+=6)at.push([x,23,.95]);
  const trunk=new T.InstancedMesh(new T.CylinderGeometry(.18,.25,1.4,8),M(0x6b4a2a),at.length),leaf=new T.InstancedMesh(new T.SphereGeometry(1,8,6),M(0x2f7d46),at.length*3),o=new T.Object3D();
  at.forEach(([x,z,k],i)=>{o.position.set(x,.5,z);o.scale.setScalar(1);o.updateMatrix();trunk.setMatrixAt(i,o.matrix);[[0,1.9,.9],[.4,1.6,.6],[-.4,1.65,.65]].forEach((p,j)=>{o.position.set(x+p[0],p[1],z);o.scale.setScalar(p[2]*k);o.updateMatrix();leaf.setMatrixAt(i*3+j,o.matrix)})});
  trunk.frustumCulled=leaf.frustumCulled=false;trees.add(trunk,leaf)}
 /* IT server room */
 const leds=[];
-[2,4.4,6.8].forEach(z=>{box(1,2.2,1.4,0x14171f,30.4,1.1,z);for(let i=0;i<8;i++){const l=box(.04,.06,.9,0,29.88,.35+i*.23,z,null,{color:0x103020,emissive:i%2?0x2fe0a0:0x2fe0a1});l.castShadow=false;if(!leds.includes(l.material))leds.push(l.material)}block(29.9,z-.7,30.9,z+.7)});
+[13.2,15,16.8].forEach(z=>{box(.8,2.2,1.3,0x14171f,22.4,1.1,z);for(let i=0;i<8;i++){const l=box(.04,.06,.9,0,21.98,.35+i*.23,z,null,{color:0x103020,emissive:i%2?0x2fe0a0:0x2fe0a1});l.castShadow=false;if(!leds.includes(l.material))leds.push(l.material)}block(22,z-.65,22.8,z+.65)});
 setInterval(()=>leds.forEach(l=>l.emissiveIntensity=Math.random()<.3?.15:1.2),700);
 
 /* ---------- support staff + ordered morning arrival ---------- */
@@ -805,7 +831,7 @@ const build2=build;build=function(c){build2(c);const b=c.g.userData.b;if(c.role=
  if(c.role==="clerk")box(.34,.26,.1,0xf59f00,0,1.02,.3,b);if(c.role==="tech")box(.3,.2,.04,0x111522,0,1.05,.3,b)};
 const support=(n,r,i,fem,role,x,z,face)=>{const c=person(n,r,i,0xb57c55,0x14100d,fem,role,{x,z,face});c.stand=true;c.inside=true;c.g.position.set(x,0,z);return c};
 const CL1=support("Lakshmi","Cleaning staff",24,true,"cleaner",-9.5,3,0),CL2=support("Raju","Cleaning staff",25,false,"cleaner",7.5,3,0);
-const CK=support("Mohan","Office clerk",26,false,"clerk",-8.6,-10.4,0),SV=support("Imran","Server technician",27,false,"tech",28.6,4.4,Math.PI/2);
+const CK=support("Mohan","Office clerk",26,false,"clerk",-8.6,-10.4,0),SV=support("Imran","Server technician",27,false,"tech",21,15,Math.PI/2);
 const cones=[-7.5,-4.5,-1.5,1.5,4.5].map(z=>{const m=cyl(.03,.18,.45,0xf97316,-26.9,.28,z);m.visible=false;return m});
 const EARLY=[HR,RC,TB,CL1,CL2,CK,SV];
 const banner=document.createElement("div");banner.style.cssText="position:absolute;left:50%;transform:translateX(-50%);bottom:110px;z-index:4;background:#0b1020ee;color:#fff;padding:8px 14px;border-radius:12px;font-size:.8rem;white-space:nowrap;display:none;pointer-events:none";document.body.appendChild(banner);
@@ -820,11 +846,11 @@ function bring(c,aid,after){const n=c.seq,v=veh[c.n],ok=()=>c.seq===n&&aid===arr
 const home=async c=>{const n=c.seq;if(await go(c,c.home.x,c.home.z,c.home.face,c===RC||c===HR)&&c.seq===n)c.mode="work"};
 /* cleaning round: sweep each spot, then go back */
 async function clean(c,spots,n){for(const [x,z] of spots){if(!await walkTo(c,x,z,0,n))return;c.act="mop";await sleep(2500);if(c.seq!==n)return;c.act=null}home(c)}
-const ROUND=[[[-9.5,3],[-4,0],[0,4.6],[3,17],[-14,4]],[[8.6,1],[4,-3],[11,9.8],[24,9.8],[21,-2]]];
+const ROUND=[[[-9.5,3],[-4,0],[0,4.6],[3,13],[-14,4]],[[8.6,1],[4,-3],[11,2.5],[16,10.5],[18,-5]]];
 async function clerkJob(c,aid){const n=c.seq;show(c,-21,9,Math.PI);
  for(const [i,z] of [-4.5,1.5].entries()){if(!await walkTo(c,-26.5,z,-Math.PI/2,n))return;say(B2,c,i?"Parking bays ready for the cars. 🚗":"Arranging the car parking first.",2600);cones.slice(i*2,i*2+3).forEach(m=>m.visible=true);await sleep(1500);if(c.seq!==n)return}
  await verify(c,n,aid);if(c.seq!==n||!await walkTo(c,-16.5,4.2,Math.PI/2,n))return;c.inside=true;
- for(const [x,z] of [[19,-2],[-16,12.8]]){if(!await walkTo(c,x,z,x<5?0:Math.PI,n))return;c.act="scan";say(B2,c,"Sorting the files. 🗂",2200);await sleep(2500);if(c.seq!==n)return;c.act=null}home(c)}
+ for(const [x,z] of [[18,2.5],[-16,10.4]]){if(!await walkTo(c,x,z,x<5?0:Math.PI,n))return;c.act="scan";say(B2,c,"Sorting the files. 🗂",2200);await sleep(2500);if(c.seq!==n)return;c.act=null}home(c)}
 arrival=async function(){const aid=++arrivalId,live=()=>aid===arrivalId,wait=async s=>{await sleep(s*1000);return live()};
  closeTalk(false);arriving=true;running=false;setRun();tok++;B.style.opacity=B2.style.opacity=0;cur=null;gate=Promise.resolve();groups=[];driving=null;rides.length=0;
  Object.values(veh).forEach(v=>v.m.visible=false);cones.forEach(m=>m.visible=false);
@@ -861,10 +887,10 @@ const LESSONS=["Risk first: decide the stop before the entry.","Position size co
 async function training(){if(arriving)skipArrival();if(groups.some(g=>g.kind==="class"))return;running=false;setRun();const my=++tok;B.style.opacity=B2.style.opacity=0;cur=null;closeTalk(false);
  groups.filter(g=>g.ms.includes(MG)).forEach(g=>disband(g));
  const ms=shuffle(free4().filter(c=>!c.notice)).slice(0,6),g={kind:"class",ms:[MG,...ms],until:Date.now()+90000};groups.push(g);setView("Training");
- const ok=await Promise.all(g.ms.map((c,i)=>i?join(c,g,CLASS[i-1].x,CLASS[i-1].z,CLASS[i-1].face,"meet",true):join(c,g,26.2,1,-.8,"guide")));
+ const ok=await Promise.all(g.ms.map((c,i)=>i?join(c,g,CLASS[i-1].x,CLASS[i-1].z,CLASS[i-1].face,"meet",true):join(c,g,22,4.8,-.8,"guide")));
  if(ok.every(Boolean))for(const t of LESSONS){if(my!==tok||MG.group!==g)break;await speak(MG,t,my);await sleep(1400)}
  if(my===tok)B.style.opacity=0;if(groups.includes(g))disband(g,"Good session. Back to the desks.")}
-VIEWS.Training=[23.5,3,15];
+VIEWS.Training=[20,6.5,13];
 {const b=document.createElement("button");b.textContent="Training";b.onclick=()=>setView("Training");$("views").appendChild(b)}
 {const b=document.createElement("button");b.textContent="📚 Class";b.onclick=training;$("acts").appendChild(b)}
 /* ---------- executive wing and the reporting chain ---------- */
@@ -874,8 +900,8 @@ const exec=(n,r,i,skin,hair,fem,top,home)=>{const c=person(n,r,i,skin,hair,fem,"
  if(arriving){c.g.visible=false;c.inside=false}else{c.inside=true;work(c)}return c};
 const outfit3=outfit;outfit=function(c,d){return c.exec?{top:c.exec,inner:0xf4f6fb,tie:c.fem?null:0x8b1e2d,pant:0x1c2333,shoe:0x0c0c0c,style:"blazer",name:"Business formal"}:outfit3(c,d)};
 const MNG=exec("Rajesh","Manager",28,0xc99470,0x2a2a30,false,0x2b2d33,MGR_SEAT);
-const CFO=exec("Sunita","CFO",29,0xe0b08c,0x1c1210,true,0x14532d,{x:EXECX.cfo,z:-9.3,face:0});
-const COO=exec("Anil","COO",30,0xb87a56,0x15110e,false,0x1e3a8a,{x:EXECX.coo,z:-9.3,face:0});
+const CFO=exec("Sunita","CFO",29,0xe0b08c,0x1c1210,true,0x14532d,{x:EXECX.cfo,z:-10.7,face:0});
+const COO=exec("Anil","COO",30,0xb87a56,0x15110e,false,0x1e3a8a,{x:EXECX.coo,z:-2.5,face:0});
 const EXEC=[MNG,CFO,COO];EARLY.push(...EXEC);
 const boss_=c=>c===BS?null:c===MG?MNG:EXEC.includes(c)?BS:c===HR||c===RC||c===GD||c===DR||["cleaner","clerk","tech","helper"].includes(c.role)?COO:c===CD?HR:MG;
 let reporting=false,repN=0,repT=200;
@@ -892,16 +918,16 @@ async function reports(show){if(reporting||arriving||running||groups.some(g=>g.k
   if(my===tok)B.style.opacity=0;groups=groups.filter(k=>k!==g);if(from.group===g)work(from)};
  try{const team=EMP.concat(ANL).filter(c=>!c.gone&&c.inside&&!c.notice);
   for(let i=0;i<2;i++){const c=team[repN++%team.length];await visit(c,MG,-8.7,-7,0,update(c),"Noted, "+c.n+". I'll add it to the team report.")}
-  await visit(MG,MNG,12.5,-5.2,Math.PI,"team report: "+team.length+" people in; "+update({n:"Sana"}),"Good. I'll take it to the CEO.");
-  await visit(CFO,BS,27.2,-5.2,Math.PI,"finance: capital ₹"+f(+$("cCap").value,0)+", risk limit "+f(+$("cRisk").value)+"% per trade, paper trades only.","Fine. Capital protection comes first.");
-  await visit(COO,BS,29.3,-5.2,Math.PI,"operations: "+P.filter(c=>c.inside&&!c.gone).length+" people in the office today.","Thank you. Keep it running smoothly.");
-  await visit(MNG,BS,28.25,-4.8,Math.PI,"manager's summary: "+update({n:"Meera"}),"Noted. Good discipline, everyone.")}
+  await visit(MG,MNG,13.25,.9,Math.PI,"team report: "+team.length+" people in; "+update({n:"Sana"}),"Good. I'll take it to the CEO.");
+  await visit(CFO,BS,18.7,-7,Math.PI,"finance: capital ₹"+f(+$("cCap").value,0)+", risk limit "+f(+$("cRisk").value)+"% per trade, paper trades only.","Fine. Capital protection comes first.");
+  await visit(COO,BS,20.8,-7,Math.PI,"operations: "+P.filter(c=>c.inside&&!c.gone).length+" people in the office today.","Thank you. Keep it running smoothly.");
+  await visit(MNG,BS,19.75,-6.8,Math.PI,"manager's summary: "+update({n:"Meera"}),"Noted. Good discipline, everyone.")}
  finally{reporting=false;if(show&&my===tok)setView("All")}}
 setInterval(()=>{if(!document.hidden&&--repT<=0){repT=240;reports(false)}},1000);
 {const b=document.createElement("button");b.textContent="📋 Reports";b.onclick=()=>{if(arriving)skipArrival();running=false;setRun();reports(true)};$("acts").appendChild(b)}
 sb.onclick=()=>{staffList();$("npc").children[1].textContent="Staff → Priya (Team Manager) → Rajesh (Manager) → Mr. Mehta (CEO)\nCFO and COO → CEO · HR and support staff → COO"};
 
-VIEWS.Executive=[21,-7,24];VIEWS.Gym=[27,17,15];
+VIEWS.Executive=[16.5,-5,22];VIEWS.Gym=[18,15,11];
 ["Executive","Gym"].forEach(n=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>setView(n);$("views").appendChild(b)});
 /* ---------- toggles: trees, performance ---------- */
 const treeB=document.createElement("button"),liteB=document.createElement("button");$("acts").prepend(treeB,liteB);
@@ -962,13 +988,13 @@ addEventListener("keydown",e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;i
 new MutationObserver(()=>document.body.classList.toggle("talking",$("npc").style.display==="block")).observe($("npc"),{attributes:true,attributeFilter:["style"]});
 /* ---------- position-based talk box ---------- */
 const RL={gap:"Gap up / down",basis:"Spot vs future",fiidii:"FII / DII",ban:"Ban & MWPL",events:"Events today",preopen:"Pre-open F&O",breadth:"Market stats",active:"Most active",extremes:"52W & block deals",
- indexfut:"Nifty futures",chain:"Option chain",vix:"India VIX",sectors:"Best / worst sector",stock:"Stock F&O",vwap:"Near VWAP",smc:"VWAP · profile · SMC",opportunities:"Find trades",closing:"Closing advice",cas:"CAS",plan:"Next day plan"};
-const SYMKIND=["stock","chain","smc"];
+ indexfut:"Nifty futures",chain:"Option chain",vix:"India VIX",sectors:"Best / worst sector",stock:"Stock F&O",vwap:"Near VWAP",smc:"VWAP · profile · SMC",opportunities:"Find trades",closing:"Closing advice",cas:"CAS",plan:"Next day plan",underlying:"Active underlyings",contracts:"Active contracts",partvol:"Participant volume",mwpl:"MWPL file"};
+const SYMKIND=["stock","chain","smc","contracts"];
 const ROLE={Aarav:["gap","basis","breadth","vix"],Rohan:["sectors","breadth","stock"],Sana:["opportunities","preopen","active","vwap","stock"],Meera:["ban","vix","events"],
  Kabir:["opportunities","smc","chain","closing"],Isha:["closing","plan","fiidii"],Dev:["indexfut","chain","basis","extremes"],Neha:["fiidii","events","extremes"],Arjun:["smc","chain","vwap","stock"],Zoya:["ban","events","cas"],
  Priya:["opportunities","gap","sectors","closing"],Rajesh:["plan","closing","breadth"],Sunita:["fiidii","basis","vix"],"Mr. Mehta":["gap","fiidii","sectors","plan"],Riya:["events"]};
 const BYSTYLE={Intraday:["preopen","vwap","smc","active"],Swing:["sectors","stock","extremes","plan"],"Long-term":["extremes","events","fiidii","sectors"]};
-const PHASES=[["Pre-open 9:00-9:15",["gap","basis","preopen","fiidii","ban","events"]],["Market hours",["breadth","active","indexfut","chain","vix","sectors","stock","vwap","smc","extremes","opportunities"]],["Closing 3:00-3:30",["closing","cas"]],["After market",["plan","fiidii","ban","events"]]];
+const PHASES=[["Pre-open 9:00-9:15",["gap","basis","preopen","fiidii","ban","events"]],["Market hours",["breadth","active","indexfut","chain","vix","sectors","stock","vwap","smc","extremes","opportunities","underlying","contracts"]],["Closing 3:00-3:30",["closing","cas"]],["After market",["plan","fiidii","partvol","mwpl","ban","events"]]];
 let talkSym="";
 const kinds=c=>c.style?BYSTYLE[c.style]:ROLE[c.n]||(c.role==="emp"&&c!==CD&&c!==HR?["gap","sectors","breadth"]:[]);
 const who=c=>c.role==="boss"?"Sir here. What do you need to know?":c.role==="mgr"?"Yes, what do you want to review?":c.role==="helper"?"Yes, what can I get you?":c.role==="cleaner"?"Yes? I handle housekeeping.":c.role==="clerk"?"Yes? Files and paperwork are with me.":c.role==="tech"?"Server room and systems are mine.":c.role==="guard"?"Gate duty. Yes, sir?":c.role==="driver"?"Car is my job, sir.":c.role==="reception"?"Reception. How can I help?":c===HR?"HR here. What do you need?":c===CD?"I'm here for the interview.":c.notice?"I'm on notice, but go on.":"Yes? Ask me about my desk.";
@@ -980,7 +1006,7 @@ function duties(c,o,show){const back=()=>show();const tell=t=>dialog(c,t,[["← 
  if(c.role==="tech")o.push(["Check the data server",async()=>{try{const r=await api("/api/status");tell("Server is up. NSE library: "+(r.nse?"loaded":"missing")+". Charts library: "+(r.yf?"loaded":"missing")+".")}catch(e){tell("Server is not answering. Start it with: python server.py")}}]);
  if(c.role==="guard")o.push(["Gate report",()=>tell("Entry is by fingerprint and face ID. "+P.filter(q=>q.inside&&!q.gone).length+" people are inside.")]);
  if(c.role==="driver")o.push(["Car status",()=>tell("Sir's car is in bay 2, ready whenever needed.")]);
- if(c.role==="reception")o.push(["Who sits where?",()=>tell("North: trading floor, then Manager, COO, CFO and CEO cabins.\nMiddle: analysts, board room, training, server room.\nSouth: cafeteria, games and gym.\nWest: lounge, reception, HR, first aid, washroom.")]);
+ if(c.role==="reception")o.push(["Who sits where?",()=>tell("Centre: trading floor and analysts.\nEast: CFO and CEO cabins, then Manager and COO, then board and training rooms.\nSouth: call room, cafeteria, games, gym, server room.\nWest: lounge, reception, HR, first aid, washroom.")]);
  if(c===HR)o.push(["Headcount",()=>tell(P.filter(q=>!q.gone&&q!==CD).length+" people on the rolls today. "+EMP.filter(q=>q.notice).length+" serving notice.")],["Ask me an interview question",()=>{const q=pick(QA);dialog(c,q[0],[["Show answer",()=>dialog(c,q[0]+"\n"+q[1],[["← Back",back]])],["← Back",back]])}]);
  if(c===CD)o.push(["Tell me about yourself",()=>tell("I'm applying for a desk here. I know stop-losses and position sizing.")]);
  if(c.n==="Sunita")o.push(["Capital and risk",()=>{const cap=+$("cCap").value||0,r=+$("cRisk").value||0;tell("Capital ₹"+f(cap,0)+". Risk per trade "+f(r)+"% = ₹"+f(cap*r/100,0)+". Suggested daily loss stop: 3 trades = ₹"+f(3*cap*r/100,0)+". Paper trading only.")}]);

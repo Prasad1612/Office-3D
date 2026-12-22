@@ -498,6 +498,8 @@ def rp_stock(sym):
     try:
         cl, t = chain_data(sym); lines += cl; tables.append(t)
     except NoData as e: lines.append(str(e))
+    try: tables.append(any_table(sym + " equity info", nget(300, "cm_live_equity_info", sym)))
+    except NoData as e: lines.append(str(e))
     if not tables: raise NoData(f"no F&O data for {sym} - check the symbol")
     return sym + " futures and options", lines, tables
 
@@ -610,7 +612,29 @@ def rp_plan(sym):
     if not tables: raise NoData("no data for a plan")
     return "Next day plan", lines, tables
 
-REPORTS = {"gap": rp_gap, "basis": rp_basis, "fiidii": rp_fiidii, "ban": rp_ban, "events": rp_events, "preopen": rp_preopen,
+def any_table(title, data, n=12, width=7):
+    if isinstance(data, dict):
+        rows = [[k, v] for k, v in data.items() if not isinstance(v, (dict, list))]
+        return table(title, ["Item", "Value"], rows)
+    df = data.iloc[:n, :width]
+    return table(title, list(df.columns), df.values.tolist())
+
+def rp_underlying(sym):
+    return "Most active underlyings", [], [any_table("By F&O activity", nget(45, "fno_live_most_active_underlying"))]
+
+def rp_contracts(sym):
+    sym = sym or "NIFTY"
+    return sym + " active contracts", [], [any_table(sym + " options", nget(45, "fno_live_active_contracts", sym))]
+
+def rp_partvol(sym):
+    d, df = latest_eod("fno_eod_participant_wise_vol")
+    return "Participant-wise volume", [f"File date {d}."], [any_table("Contracts traded", df)]
+
+def rp_mwpl(sym):
+    d, df = latest_eod("fno_eod_mwpl_3")
+    return "MWPL", [f"File date {d}. First 20 rows."], [any_table("Market wide position limit", df, 20)]
+
+REPORTS = {"underlying": rp_underlying, "contracts": rp_contracts, "partvol": rp_partvol, "mwpl": rp_mwpl, "gap": rp_gap, "basis": rp_basis, "fiidii": rp_fiidii, "ban": rp_ban, "events": rp_events, "preopen": rp_preopen,
            "breadth": rp_breadth, "active": rp_active, "extremes": rp_extremes, "indexfut": rp_indexfut, "chain": rp_chain,
            "vix": rp_vix, "sectors": rp_sectors, "stock": rp_stock, "vwap": rp_vwap, "smc": rp_smc,
            "opportunities": rp_opportunities, "closing": rp_closing, "cas": rp_cas, "plan": rp_plan}

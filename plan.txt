@@ -63,9 +63,21 @@ market analysis walk move do something add..
 
 
 
+i hate this office structure room sizing..
+all office area better size real office like better set..(why game, gym, dining huge room )
+
+all character correct that room door use exit enter not cross glass walking avoid
+
+
+Bathroom door  add.. & what is call room..?? Cafeteria 2 lunch table  add & chacters  have food add.. Smoking area add.. Then 
 
 
 server.py
+
+
+from NseKit import NseKit
+get  = NseKit.Nse()
+
 
 pre-open time
 
@@ -221,6 +233,7 @@ CAS analysis
 
 then after market hours next day plan, stock pick  do analysis..
 
+all  NseKit function better use
 
 
 
