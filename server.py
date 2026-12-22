@@ -4,7 +4,7 @@ NSE live data via NseKit, charts via yfinance. If a source fails, the API return
 clearly flagged DEMO data so the office still runs (UI shows LIVE / DEMO)."""
 import os, re, time, math, random, datetime as dt, functools
 import pandas as pd
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, jsonify, request, send_from_directory, has_request_context
 
 try:
     from NseKit import NseKit
@@ -48,7 +48,11 @@ YF = {"NIFTY 50": "^NSEI", "NIFTY BANK": "^NSEBANK", "NIFTY IT": "^CNXIT", "NIFT
       "NIFTY FIN SERVICE": "NIFTY_FIN_SERVICE.NS", "INDIA VIX": "^INDIAVIX"}
 SECTORS = [k for k in YF if k not in ("NIFTY 50", "INDIA VIX")]
 
+ALIAS = {"NIFTY": "NIFTY 50", "BANKNIFTY": "NIFTY BANK", "FINNIFTY": "NIFTY FIN SERVICE", "VIX": "INDIA VIX"}
+FNO_INDEX = {"NIFTY 50": "NIFTY", "NIFTY BANK": "BANKNIFTY", "NIFTY FIN SERVICE": "FINNIFTY"}
+
 def ysym(s):
+    s = ALIAS.get(s, s)
     s = YF.get(s, s)
     return s if s.startswith("^") or s.endswith(".NS") else s + ".NS"
 
@@ -215,9 +219,11 @@ IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 
 def now_ist(): return dt.datetime.now(IST)
 
+HOLIDAYS = {"2026-12-25"}  # add the NSE holiday list for each year here
+
 def phase():
     n = now_ist(); m = n.hour * 60 + n.minute
-    if n.weekday() > 4: return "after"
+    if n.weekday() > 4 or n.date().isoformat() in HOLIDAYS: return "after"
     return ("before" if m < 540 else "preopen" if m < 555 else "market" if m < 900
             else "close" if m < 930 else "cas" if m < 945 else "after")
 
@@ -275,6 +281,7 @@ def index_row(name):
     return m.iloc[0]
 
 def futures(sym):
+    sym = FNO_INDEX.get(sym, sym)
     df = nget(30, "fno_live_futures_data", sym).copy()
     ce = pickcol(df, "expiryDate")
     df["_x"] = pd.to_datetime(df[ce], format="mixed", dayfirst=True, errors="coerce")
@@ -439,6 +446,7 @@ def rp_indexfut(sym):
     return "Nifty futures", lines, [t]
 
 def chain_data(sym):
+    sym = FNO_INDEX.get(sym, sym)
     df = nget(45, "fno_live_option_chain", sym)
     exp = pd.to_datetime(df["Expiry_Date"], format="mixed", dayfirst=True, errors="coerce")
     today = pd.Timestamp(now_ist().date())
@@ -603,6 +611,222 @@ def rp_cas(sym):
     row = lambda r: [r["symbol"], fm(r["refrencePrice"]), fm(r["finalPrice"] or r["IEP"]), sg(r["_p"]) + "%", fm(r["finalValue"], 0)]
     return "Closing auction (CAS)", [f"{len(f)} symbols reporting."], [table("CAS gainers", cols, [row(r) for _, r in f.head(8).iterrows()]), table("CAS losers", cols, [row(r) for _, r in f.tail(8).iloc[::-1].iterrows()])]
 
+# ---------- sentiment, trade plan, counter trade (live data only) ----------
+def sentiment():
+    """Weighted vote of live factors. A factor with no live data is left out, never guessed."""
+    votes, missing, ph = [], [], phase()
+
+    def vote(name, weight, fn):
+        try:
+            value, v = fn()
+            votes.append((name, value, v, weight))
+        except Exception as e:
+            print("sentiment", name, "->", e); missing.append(name)
+
+    side = lambda x, up, down: 1 if x >= up else -1 if x <= down else 0
+
+    def need(x):
+        if x is None or x != x: raise NoData("missing value")
+        return x
+
+    def gap():
+        price = need(num(g(nget(20, "cm_live_gifty_nifty").iloc[0], "lastprice")))
+        prev = need(num(g(futures("NIFTY").iloc[0], "prevClose")))
+        p = (price - prev) / prev * 100
+        return f"{p:+.2f}%", side(p, .25, -.25)
+
+    def day():
+        p = need(num(g(index_row("NIFTY 50"), "percentChange")))
+        return f"{p:+.2f}%", side(p, .25, -.25)
+
+    def breadth():
+        r = index_row("NIFTY 50"); a, d = need(num(g(r, "advances"))), need(num(g(r, "declines")))
+        share = a / (a + d) * 100
+        return f"{a:.0f} up / {d:.0f} down", side(share, 60, 40)
+
+    def sector():
+        s = sectors()
+        if not s["live"]: raise NoData("no live sectors")
+        up = sum((x["chg"] or 0) > 0 for x in s["sectors"]); n = len(s["sectors"])
+        return f"{up} of {n} up", side(up / n, .65, .35)
+
+    def trend():
+        c = live_candles("NIFTY 50", "1d")[-1]
+        v = 1 if c["c"] > c["ema20"] > c["ema50"] else -1 if c["c"] < c["ema20"] < c["ema50"] else 0
+        return {1: "above EMA 20 and 50", -1: "below EMA 20 and 50", 0: "mixed"}[v], v
+
+    def vix():
+        r = index_row("INDIA VIX"); p = need(num(g(r, "percentChange")))
+        return f"{fm(g(r, 'last'))} ({p:+.1f}%)", 1 if p <= -3 else -1 if p >= 3 else 0
+
+    def pcr():
+        df = nget(45, "fno_live_option_chain", "NIFTY")
+        exp = pd.to_datetime(df["Expiry_Date"], format="mixed", dayfirst=True, errors="coerce")
+        today = pd.Timestamp(now_ist().date())
+        df = df[exp == (exp[exp >= today].min() if (exp >= today).any() else exp.min())]
+        ce, pe = df["CALLS_OI"].sum(), df["PUTS_OI"].sum()
+        if not ce: raise NoData("no call OI")
+        return f"{pe / ce:.2f}", side(pe / ce, 1.2, .8)
+
+    def fii_fut():
+        d, df = latest_eod("fno_eod_participant_wise_oi")
+        for _, r in df.iterrows():
+            if str(g(r, "Client Type")).strip().upper() == "FII":
+                lo, sh = need(num(g(r, "Future Index Long"))), need(num(g(r, "Future Index Short")))
+                share = lo / (lo + sh) * 100
+                return f"{share:.0f}% long ({d})", side(share, 55, 35)
+        raise NoData("no FII row")
+
+    def fii_cash():
+        for _, r in nget(900, "cm_eod_fii_dii_activity").iterrows():
+            if "FII" in str(g(r, "Category")).upper():
+                net = need(num(g(r, "Net Value (₹ Cr)")))
+                return f"{net:+,.0f} Cr", side(net, 500, -500)
+        raise NoData("no FII row")
+
+    if ph in ("before", "preopen"): vote("GIFT gap", 2, gap)
+    last = " (last session)" if ph == "before" else ""
+    vote("Nifty change" + last, 2, day)
+    vote("Nifty 50 breadth" + last, 2, breadth)
+    vote("Sectors" + last, 1, sector)
+    vote("Daily trend", 2, trend)
+    vote("India VIX" + last, 1, vix)
+    vote("Option PCR", 1, pcr)
+    vote("FII index futures", 1, fii_fut)
+    vote("FII cash", 1, fii_cash)
+    live = len(votes) >= 4
+    score = round(100 * sum(v * w for _, _, v, w in votes) / sum(w for *_, w in votes)) if live else 0
+    label = ("Bullish" if score >= 40 else "Mild bullish" if score >= 15 else "Bearish" if score <= -40
+             else "Mild bearish" if score <= -15 else "Neutral") if live else "Unknown"
+    bias = "long" if score >= 15 else "short" if score <= -15 else "auto"
+    rows = [[n, val, {1: "Bullish", -1: "Bearish", 0: "Neutral"}[v], w] for n, val, v, w in votes]
+    return {"live": live, "score": score, "label": label, "bias": bias, "rows": rows, "missing": missing}
+
+def need_sentiment():
+    s = sentiment()
+    if not s["live"]: raise NoData(f"only {len(s['rows'])} live sentiment factors answered (4 needed)")
+    return s
+
+def rp_sentiment(sym):
+    s = need_sentiment()
+    call = {"long": "Prefer longs on pullbacks or breakouts.", "short": "Prefer shorts on bounces or breakdowns.",
+            "auto": "No clear side: trade only range edges at half size, or stay out."}[s["bias"]]
+    lines = [f"Sentiment: {s['label']} (score {s['score']:+d} on -100 to +100).", call]
+    if s["missing"]: lines.append("Not counted (no data): " + ", ".join(s["missing"]) + ".")
+    return "Market sentiment", lines, [table("Factors", ["Factor", "Reading", "Vote", "Weight"], s["rows"])]
+
+def money():
+    cap, risk = None, None
+    if has_request_context():
+        cap, risk = num(request.args.get("cap")), num(request.args.get("risk"))
+    cap = cap if cap and 0 < cap < 1e12 else 500000
+    risk = risk if risk and 0 < risk <= 5 else .5
+    return cap, risk
+
+def setup_rows(sym):
+    """15m candles, completed bars only during the session, with ATR."""
+    rows = live_candles(sym)
+    if phase() in ("market", "close"):
+        if rows[-1]["t"][:10] != now_ist().date().isoformat(): raise NoData(sym + ": no candle for today yet (chart is stale)")
+        start = dt.datetime.fromisoformat(rows[-1]["t"])
+        if start.tzinfo is None: start = start.replace(tzinfo=IST)
+        if now_ist() < start + dt.timedelta(minutes=15): rows = rows[:-1]
+    if len(rows) < 20: raise NoData(sym + ": not enough candles")
+    atr = sum(x["h"] - x["l"] for x in rows[-14:]) / 14
+    return rows, atr
+
+def is_index(sym): return ALIAS.get(sym, sym) in YF
+
+def rp_tradeplan(sym):
+    s = need_sentiment(); cap, risk = money(); ph = phase()
+    head = [f"Sentiment: {s['label']} ({s['score']:+d}).",
+            {"before": "Before pre-open: levels come from the last session. Reconfirm after 9:30.",
+             "preopen": "Pre-open: do not enter. Wait for the first 15-minute candle.",
+             "market": "Live session: enter only if the trigger price trades.",
+             "close": "Closing half hour: manage open trades, no fresh intraday entry.",
+             "cas": "Closing auction: these levels are for the next session.",
+             "after": "Market closed: these levels are for the next session."}[ph]]
+    if sym: names = [sym]
+    elif s["bias"] == "auto": names = ["NIFTY 50"]
+    else:
+        sc = scan("SECURITIES IN F&O", s["bias"]); b = ban()
+        if not sc["live"]: raise NoData("F&O scan not available from NSE")
+        if not b["live"]: raise NoData("ban list not available, so no stock ideas are given")
+        want = "Long buildup" if s["bias"] == "long" else "Short buildup"
+        names = [p["symbol"] for p in sc["picks"] if p["signal"] == want and p["symbol"] not in b["symbols"]]
+        if not names: return "Trade plan", head + [f"No F&O stock shows {want.lower()} right now. No trade."], []
+    sides = ["long", "short"] if s["bias"] == "auto" else [s["bias"]]
+    if s["bias"] == "auto": head.append("Neutral day: both breakout sides listed at half size. Take only the one that triggers.")
+    part = .5 if s["bias"] == "auto" or s["label"].startswith("Mild") else 1
+    out, used, banned = [], 0, ban()
+    for name in names:
+        if used == (1 if sym else 3): break
+        if not is_index(name):
+            if banned["live"] and name in banned["symbols"]:
+                head.append(name + " is in F&O ban: no fresh F&O position."); continue
+            if not banned["live"]: head.append("Ban list not available: check " + name + " on NSE before trading.")
+        try: rows, atr = setup_rows(name)
+        except NoData as e: head.append(str(e)); continue
+        used += 1
+        for side in sides:
+            k = 1 if side == "long" else -1
+            entry = rows[-1]["h"] if k == 1 else rows[-1]["l"]
+            dist = max(atr * 1.2, entry * .004)
+            qty = "points only" if is_index(name) else str(min(math.floor(cap * risk * part / 100 / dist), math.floor(cap / entry)))
+            out.append([name, side.upper(), ("above " if k == 1 else "below ") + fm(entry), fm(entry - k * dist), fm(entry + k * dist), fm(entry + 2 * k * dist), qty])
+    if not out: return "Trade plan", head + ["No usable setup. No trade."], []
+    head += [f"Risk per trade {risk * part:.2f}% of ₹{cap:,.0f} = ₹{cap * risk * part / 100:,.0f}.",
+             "Book half at T1 and move the stop to entry. Chart data may be delayed: check your terminal. Study plan, not advice."]
+    return "Trade plan", head, [table("Plan", ["Symbol", "Side", "Trigger", "Stop", "T1", "T2", "Qty"], out)]
+
+def rsi(closes, n=14):
+    d = pd.Series(closes).diff().dropna()
+    up = d.clip(lower=0).ewm(alpha=1 / n, adjust=False).mean().iloc[-1]
+    down = (-d.clip(upper=0)).ewm(alpha=1 / n, adjust=False).mean().iloc[-1]
+    return 100 if not down else 100 - 100 / (1 + up / down)
+
+def rp_counter(sym):
+    """Mean-reversion trade against the current stretch. Needs stretch AND a reversal candle."""
+    sym = sym or "NIFTY 50"; rows, atr = setup_rows(sym); cap, risk = money(); ph = phase()
+    if not atr: raise NoData(sym + ": price is not moving")
+    last, prev = rows[-1], rows[-2]
+    mean = last.get("vwap") or last["ema20"]; mname = "VWAP" if last.get("vwap") else "EMA 20"
+    k = -1 if last["c"] > mean else 1          # -1 = short a rally, +1 = buy a fall
+    side = "SHORT" if k < 0 else "LONG"
+    r = rsi([x["c"] for x in rows]); stretch = (last["c"] - mean) / atr
+    _, vah, val, _ = volume_profile(rows)
+    checks = [("Stretched from " + mname, f"{stretch:+.1f} ATR", abs(stretch) >= 1.5),
+              ("RSI 14 extreme", f"{r:.0f}", r >= 70 if k < 0 else r <= 30),
+              ("At value area edge", fm(vah if k < 0 else val), last["c"] >= vah if k < 0 else last["c"] <= val)]
+    turned = last["c"] < prev["l"] if k < 0 else last["c"] > prev["h"]
+    checks.append(("Reversal candle close", "yes" if turned else "not yet", turned))
+    stretched = sum(c[2] for c in checks[:3]) >= 2
+    entry = last["c"] if turned else (last["l"] if k < 0 else last["h"])
+    extreme = max(x["h"] for x in rows[-5:]) if k < 0 else min(x["l"] for x in rows[-5:])
+    stop = extreme - k * .1 * atr
+    dist = abs(entry - stop); reward = (mean - entry) * k
+    rr = reward / dist if dist else 0
+    if not stretched: state = "NO SETUP: price is not stretched enough. Do not take a counter trade."
+    elif rr < 1: state = f"SKIP: reward to {mname} is only {max(rr, 0):.1f} times the risk."
+    elif not turned: state = f"WAIT: enter {side} only if price trades {'below' if k < 0 else 'above'} {fm(entry)}."
+    else: state = f"TRIGGERED: {side} reversal candle is in."
+    if ph != "market": state += " (Not a live entry window: treat as study.)"
+    lines = [f"{sym} counter trade ({side}, against the current move).", state]
+    s = sentiment()
+    if s["live"] and s["bias"] != "auto":
+        with_it = s["bias"] == side.lower()
+        lines.append(f"Sentiment is {s['label']}: this trade goes {'with' if with_it else 'AGAINST'} it.")
+    half = cap * risk / 2 / 100
+    qty = "points only" if is_index(sym) or not dist else str(min(math.floor(half / dist), math.floor(cap / entry)))
+    if not is_index(sym):
+        b = ban()
+        if b["live"] and sym in b["symbols"]: lines.append(sym + " is in F&O ban: no fresh F&O position.")
+    lines.append(f"Counter trades are higher risk: half size (₹{half:,.0f}), no averaging, exit at the stop. Study only, not advice.")
+    tables = [table("Checklist", ["Check", "Reading", "OK"], [[a, b, "Yes" if c else "No"] for a, b, c in checks])]
+    if stretched and rr >= 1:
+        tables.append(table("Levels", ["Side", "Entry", "Stop", "Target (" + mname + ")", "R:R", "Qty"], [[side, fm(entry), fm(stop), fm(mean), f"{rr:.1f}", qty]]))
+    return "Counter trade", lines, tables
+
 def rp_plan(sym):
     lines, tables = [], []
     try:
@@ -618,6 +842,15 @@ def rp_plan(sym):
         tables.append(table("Stock watchlist (OI)", ["Symbol", "Signal", "Price", "OI"], [[p["symbol"], p["signal"], sg(p["pchg"]) + "%", sg(p["oichg"]) + "%"] for p in s["picks"]]))
         lines.append("Watchlist: " + ", ".join(p["symbol"] for p in s["picks"][:5]) + ".")
     else: lines.append("F&O scan not available.")
+    s = sentiment()
+    if s["live"]: lines.insert(0, f"Sentiment now: {s['label']} ({s['score']:+d}).")
+    if phase() in ("preopen", "market", "close"): lines.insert(0, "Today's candle is still forming: re-run after 4:00 PM for final levels.")
+    if tables and tables[0]["title"].startswith("Nifty levels"):
+        r2, r1, pv, s1, s2 = tables[0]["rows"][0]
+        tables.insert(1, table("Tomorrow: if / then", ["If Nifty", "Then", "Target", "Wrong if back"], [
+            ["Holds above " + r1, "Longs only", r2, "below " + pv],
+            ["Stays " + s1 + " to " + r1, "Range: small size or wait", pv, "outside range"],
+            ["Holds below " + s1, "Shorts only", s2, "above " + pv]]))
     b = ban()
     if b["live"]: lines.append("Avoid (ban): " + (", ".join(b["symbols"]) or "none") + ".")
     if not tables: raise NoData("no data for a plan")
@@ -652,6 +885,7 @@ def rp_mwpl(sym):
 REPORTS = {"underlying": rp_underlying, "contracts": rp_contracts, "partvol": rp_partvol, "mwpl": rp_mwpl, "gap": rp_gap, "basis": rp_basis, "fiidii": rp_fiidii, "ban": rp_ban, "events": rp_events, "preopen": rp_preopen,
            "breadth": rp_breadth, "active": rp_active, "extremes": rp_extremes, "indexfut": rp_indexfut, "chain": rp_chain,
            "vix": rp_vix, "sectors": rp_sectors, "stock": rp_stock, "vwap": rp_vwap, "smc": rp_smc,
+           "sentiment": rp_sentiment, "tradeplan": rp_tradeplan, "counter": rp_counter,
            "opportunities": rp_opportunities, "closing": rp_closing, "cas": rp_cas, "plan": rp_plan}
 
 def report(kind, sym):
@@ -664,6 +898,9 @@ def report(kind, sym):
         print("report", kind, "failed:", repr(e))
         title, lines, tables, ok = kind, [f"Could not build this report ({type(e).__name__}). See the server window."], [], False
     return {"ok": ok, "kind": kind, "title": title, "lines": lines, "tables": tables, "phase": phase(), "asof": now_ist().strftime("%d-%b %H:%M IST")}
+
+@app.route("/api/sentiment")
+def r_sentiment(): return jsonify(sentiment())
 
 @app.route("/api/report")
 def r_report():

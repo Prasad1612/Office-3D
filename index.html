@@ -73,7 +73,7 @@ body.clean{--cw:0px}body.clean #log{display:none}
 #npc{max-height:62vh;max-width:760px;background:#0e1528f7;color:#eaf0ff;--tx:#eaf0ff}body.talking #hud,body.talking #gate{display:none}
 #npc .tw{overflow-x:auto;margin:8px 0}#npc table{border-collapse:collapse;width:100%;font-size:.74rem;white-space:nowrap}#npc caption{text-align:left;font-weight:700;color:#7fb0ff;padding:2px 0}
 #npc th,#npc td{padding:3px 8px;border-bottom:1px solid #26345c;text-align:right}#npc th{color:#8fa3cc;font-weight:600}#npc th:first-child,#npc td:first-child{text-align:left}
-#npc input{width:170px;margin-right:4px;text-transform:uppercase}#npc .grp{display:block;margin-top:8px;font-size:.66rem;font-weight:700;color:#8fa3cc;letter-spacing:.06em}
+#npc input.askq{width:min(260px,62%);text-transform:none}#npc input{width:170px;margin-right:4px;text-transform:uppercase}#npc .grp{display:block;margin-top:8px;font-size:.66rem;font-weight:700;color:#8fa3cc;letter-spacing:.06em}
 .zoom{position:absolute;right:calc(12px + var(--cw));bottom:120px;z-index:6;display:grid;gap:6px}.zoom button{width:40px;height:40px;border-radius:12px;border:1px solid #3a4a7a;background:#101830ee;color:#eaf0ff;font-size:1.25rem}
 body.clean .zoom{display:none}@media (pointer:coarse){.zoom{display:none}}
 .ttl{display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;column-gap:8px}.ttl small{grid-column:1/-1}.ttl #live{justify-self:start;line-height:1.2;white-space:nowrap;text-shadow:none}
@@ -430,25 +430,26 @@ const sideOf=p=>/Long buildup|Short covering/.test(p.signal)?"long":"short";
 /* station handlers: each returns {say, rows, chips, sym, note, err} */
 const H=[
 async()=>{const m=await api("/api/market");setLive("nse",m.live);const g=m.gift||{},n=m.nifty||{},v=m.vix||{},t=m.trend;
- ctx.bias=t.state==="bullish"&&g.chg>=0?"long":t.state==="bearish"&&g.chg<=0?"short":"auto";wallSym="NIFTY 50";scrSym[0]="NIFTY 50";getChart("INDIA VIX","15m").catch(()=>0);
- return{say:`Gift Nifty ${pct(g.chg)}, VIX ${f(v.price)} (${pct(v.chg)}). Nifty is ${t.state} against its 20 and 50 EMA, so my bias is ${effBias()==="auto"?"neutral — be selective":effBias().toUpperCase()}.`,
- rows:[["Gift Nifty",f(g.price,0)+" "+pct(g.chg),g.chg>=0?"good":"bad"],["Nifty 50",f(n.price,0)+" "+pct(n.chg),n.chg>=0?"good":"bad"],["India VIX",f(v.price)+" "+pct(v.chg),v.chg<=0?"good":"warn"],["Trend",t.state,t.state==="bullish"?"good":t.state==="bearish"?"bad":"warn"],["EMA 20 / 50",f(t.ema20,0)+" / "+f(t.ema50,0)],["Bias",effBias()]],sym:"NIFTY 50",note:`Market is ${t.state}, bias ${effBias()}.`,tk:`NIFTY ${f(n.price,0)} ${pct(n.chg)}   •   GIFT ${f(g.price,0)} ${pct(g.chg)}   •   VIX ${f(v.price)} ${pct(v.chg)}   •   TREND ${t.state.toUpperCase()}`}},
+ let s={live:false};try{s=await api("/api/sentiment")}catch(e){}
+ ctx.sent=s;ctx.bias=s.live?s.bias:"auto";wallSym="NIFTY 50";scrSym[0]="NIFTY 50";getChart("INDIA VIX","15m").catch(()=>0);
+ return{say:`${s.live?`Sentiment is ${s.label} (${s.score>0?"+":""}${s.score}). `:"Live sentiment is not available. "}Gift Nifty ${pct(g.chg)}, VIX ${f(v.price)} (${pct(v.chg)}). Nifty is ${t.state} against its 20 and 50 EMA, so my bias is ${effBias()==="auto"?"neutral — be selective":effBias().toUpperCase()}.`,
+ rows:[["Gift Nifty",f(g.price,0)+" "+pct(g.chg),g.chg>=0?"good":"bad"],["Nifty 50",f(n.price,0)+" "+pct(n.chg),n.chg>=0?"good":"bad"],["India VIX",f(v.price)+" "+pct(v.chg),v.chg<=0?"good":"warn"],["Trend",t.state,t.state==="bullish"?"good":t.state==="bearish"?"bad":"warn"],["EMA 20 / 50",f(t.ema20,0)+" / "+f(t.ema50,0)],["Sentiment",s.live?s.label+" "+s.score:"no live data",s.score>=15?"good":s.score<=-15?"bad":"warn"],["Bias",effBias()]],sym:"NIFTY 50",note:`Sentiment ${s.live?s.label:"unknown"}, bias ${effBias()}.`,tk:`NIFTY ${f(n.price,0)} ${pct(n.chg)}   •   GIFT ${f(g.price,0)} ${pct(g.chg)}   •   VIX ${f(v.price)} ${pct(v.chg)}   •   TREND ${t.state.toUpperCase()}`}},
 async()=>{const s=await api("/api/sectors");setLive("nse",s.live);const l=s.sectors,sel=$("cIdx").value;
  const best=effBias()==="short"?l[l.length-1]:l[0];ctx.index=sel==="auto"?best.index:sel;scrSym[1]=null;
  return{say:`${ctx.index.replace("NIFTY ","")} is the ${effBias()==="short"?"weakest":"strongest"} sector at ${pct(l.find(x=>x.index===ctx.index)?.chg)}. I'll hunt only inside it — tap another sector to override.`,
  rows:l.slice(0,6).map(x=>[x.index.replace("NIFTY ",""),pct(x.chg)+(x.breadth!=null?" · "+x.breadth+"% adv":""),x.chg>=0?"good":"bad"]),
  chips:l.map(x=>({t:x.index.replace("NIFTY ","")+" "+pct(x.chg),c:x.chg>=0?"g":"r",fn:()=>{$("cIdx").value=x.index;ctx.index=x.index;userVisit(2)}})),sym:ctx.index,note:`Sector in focus: ${ctx.index.replace("NIFTY ","")}.`}},
-async()=>{const s=await api(`/api/scan?index=${encodeURIComponent(ctx.index)}&bias=${effBias()}`);setLive("nse",s.live);ctx.picks=s.picks;ctx.pick=s.picks[0]||null;const p=ctx.pick;
+async()=>{const s=await api(`/api/scan?index=${encodeURIComponent(ctx.index)}&bias=${effBias()}`);setLive("nse",s.live);ctx.scanLive=s.live;ctx.picks=s.picks;ctx.pick=s.picks[0]||null;const p=ctx.pick;
  if(!p)return{say:"No F&O stock matched in this index right now.",rows:[["Result","none","warn"]],err:1};scrSym[2]=p.symbol;
  return{say:`${p.symbol}: price ${pct(p.pchg)}, OI ${pct(p.oichg)} → ${p.signal}. ${s.picks.length} F&O candidates ranked — tap a chip to choose another.`,
  rows:[["Top pick",p.symbol,"good"],["LTP",f(p.ltp)],["Price chg",pct(p.pchg),p.pchg>=0?"good":"bad"],["OI chg",pct(p.oichg)],["Signal",p.signal],["Volume rank",p.volrank!=null?p.volrank+"/100":"–"]],
  chips:s.picks.map(x=>({t:x.symbol+" "+pct(x.pchg),c:sideOf(x)==="long"?"g":"r",fn:()=>{ctx.pick=x;scrSym[2]=x.symbol;userVisit(3)}})),sym:p.symbol,note:`${p.symbol} shows ${p.signal.toLowerCase()}.`}},
 async()=>{const p=ctx.pick;if(!p)return{say:"I have nothing to check yet — send Sana to scan F&O stocks first.",rows:[["Pick","none","warn"]],err:1};
  const [d,bn]=await Promise.all([getChart(p.symbol,"15m"),api("/api/ban")]);setLive("nse",bn.live&&true);const c=d.candles,last=c[c.length-1],atr=c.slice(-14).reduce((a,k)=>a+k.h-k.l,0)/14,side=sideOf(p),
- dist=Math.max(atr*1.2,last.c*.004),entry=last.c,sl=side==="long"?entry-dist:entry+dist,tg=side==="long"?entry+2*dist:entry-2*dist,cap=+$("cCap").value||500000,rp=+$("cRisk").value||.5,amt=cap*rp/100,qty=Math.floor(amt/dist);
- const banned=bn.symbols.includes(p.symbol),checks=[[!banned,"Not in F&O ban list"],[effBias()==="auto"||effBias()===side,"Aligned with bias"],[qty>=1,"Quantity ≥ 1 at this risk"],[true,"Reward : Risk = 1 : 2"]],ok=checks.every(x=>x[0]);
+ dist=Math.max(atr*1.2,last.c*.004),entry=last.c,sl=side==="long"?entry-dist:entry+dist,tg=side==="long"?entry+2*dist:entry-2*dist,cap=+$("cCap").value||500000,rp=+$("cRisk").value||.5,soft=!ctx.sent||!ctx.sent.live||ctx.sent.bias==="auto"||/^Mild/.test(ctx.sent.label),part=soft?.5:1,amt=cap*rp/100*part,qty=Math.floor(amt/dist);
+ const banned=bn.symbols.includes(p.symbol),checks=[[d.live&&ctx.scanLive,"Live NSE and price data"],[bn.live&&!banned,"Ban list checked, not banned"],[effBias()==="auto"||effBias()===side,"Aligned with bias"],[qty>=1,"Quantity ≥ 1 at this risk"],[true,"Reward : Risk = 1 : 2"]],ok=checks.every(x=>x[0]);
  ctx.risk={ok,side,qty,entry,sl,tg,amt,sym:p.symbol};ctx.levels=[{v:entry,c:"#cfe0ff",t:"Entry"},{v:sl,c:"#ff6b6b",t:"SL"},{v:tg,c:"#2fe0a0",t:"Target"}];
- return{say:ok?`Approved ✅ ${side.toUpperCase()} ${p.symbol}: risk ₹${f(amt,0)} (${rp}%), stop ${f(sl)}, target ${f(tg)}, quantity ${qty}.`:`Rejected ❌ ${checks.filter(x=>!x[0]).map(x=>x[1]).join(", ")}. I won't allow this trade.`,
+ return{say:ok?`Approved ✅ ${side.toUpperCase()} ${p.symbol}: risk ₹${f(amt,0)} (${rp*part}%), stop ${f(sl)}, target ${f(tg)}, quantity ${qty}.`:`Rejected ❌ ${checks.filter(x=>!x[0]).map(x=>x[1]).join(", ")}. I won't allow this trade.`,
  rows:[["Side",side.toUpperCase(),side==="long"?"good":"bad"],["Entry",f(entry)],["Stop-loss",f(sl),"bad"],["Target (1:2)",f(tg),"good"],["Quantity",qty],["Risk ₹",f(amt,0)]].concat(checks.map(x=>[x[1],x[0]?"✓":"✗",x[0]?"good":"bad"])),sym:p.symbol,note:ok?`Risk approved, qty ${qty}.`:"Risk rejected the trade.",err:!ok}},
 async()=>{const r=ctx.risk;if(!r||!r.ok)return{say:"Nothing is approved by Risk, so I'm not placing anything.",rows:[["Order","none","warn"]],err:1};
  const d=await getChart(r.sym,"15m"),vw=d.candles[d.candles.length-1].vwap,m=(()=>{const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date());return +p[0].value*60+ +p[2].value})();
@@ -523,7 +524,7 @@ function everyoneWork(){running=false;setRun();tok++;B.style.opacity=B2.style.op
 let autoMood="calm",moodSrc="",mood="calm";
 function setMood(){const v=$("cMood").value;mood=v!=="auto"?v:autoMood;const el=$("mood");el.textContent=(mood==="bull"?"😎 Bullish · team energised":mood==="bear"?"😰 Bearish · team tense, boss calm":"🙂 Sideways · team focused")+(v!=="auto"?" (preview)":moodSrc);el.className="pill "+mood;
  hemi.color.set(mood==="bull"?0xc8ffe0:mood==="bear"?0xffc4c4:0xb7c9ff)}
-async function pollMood(){try{const m=await api("/api/market"),ch=m.nifty&&m.nifty.chg,st=m.trend&&m.trend.state;autoMood=ch>=.25?"bull":ch<=-.25?"bear":st==="bullish"&&ch>0?"bull":st==="bearish"&&ch<0?"bear":"calm";moodSrc=m.live?"":" (demo data)"}catch(e){moodSrc=" (no data)"}setMood()}
+async function pollMood(){try{const m=await api("/api/market"),ch=m.nifty&&m.nifty.chg,st=m.trend&&m.trend.state;autoMood=ch>=.25?"bull":ch<=-.25?"bear":st==="bullish"&&ch>0?"bull":st==="bearish"&&ch<0?"bear":"calm";moodSrc=m.live?"":" (demo data)";const s=await api("/api/sentiment");if(s.live){autoMood=s.score>=15?"bull":s.score<=-15?"bear":"calm";moodSrc=""}}catch(e){moodSrc=" (no data)"}setMood()}
 const THINK={bull:["Momentum looks good 💪","Green everywhere!","Trail that stop, stay sharp.","Great setup on the board."],bear:["Oh no, it's falling… 😟","Did my stop-loss trigger?","Too much red today…","Should I hedge? I'm nervous."],calm:["Waiting for a clean setup.","Checking the levels.","Range-bound so far."]};
 const GUIDE={bull:["Good energy. Book discipline, not excitement.","Nice work. Don't increase size just because it's green.","Trail your stops and stick to the plan."],bear:["Relax. Your stop-loss is there for exactly this.","Breathe. No revenge trades. We protect capital first.","It's one day. Follow the process, I'm with you.","Cut the size, stay calm. Cash is also a position."],calm:["No setup, no trade. Patience pays.","Keep the journal up to date."]};
 const pick=a=>a[Math.random()*a.length|0];
@@ -553,7 +554,7 @@ async function meeting(){if(arriving)skipArrival();running=false;setRun();const 
  const g={kind:"meet",ms:STAFF.slice(),until:Date.now()+90000};groups=[g];$("ht").textContent="🤝 Team meeting";
  const r=await Promise.all(STAFF.map((c,i)=>{const s=c===BS?SEATS[11]:c===MG?SEATS[10]:SEATS[i];return sleep(i*180).then(()=>join(c,g,s.x,s.z,s.face,"meet",true))}));
  if(my!==tok||!r.every(Boolean))return;const rk=ctx.risk;
- const L=[[MG,`Quick review. Index ${ctx.index}, pick ${ctx.pick?ctx.pick.symbol:"none"}, risk ${rk?(rk.ok?"approved":"rejected"):"not run yet"}.`],[BS,mood==="bear"?"Stay calm, everyone. Protect capital first. We never chase a loss.":mood==="bull"?"Good market. Enjoy it, but size stays the same.":"Sideways day. Wait for your level."],[P[3],rk&&!rk.ok?"A risk rule failed, so I rejected it.":"Risk limits are in place."],[P[4],"Paper orders only, stops placed with entries."],[BS,"Good. Keep the discipline, team."]];
+ const L=[[MG,`Quick review. Sentiment ${ctx.sent&&ctx.sent.live?ctx.sent.label:"not available"}. Index ${ctx.index}, pick ${ctx.pick?ctx.pick.symbol:"none"}, risk ${rk?(rk.ok?"approved":"rejected"):"not run yet"}.`],[BS,mood==="bear"?"Stay calm, everyone. Protect capital first. We never chase a loss.":mood==="bull"?"Good market. Enjoy it, but size stays the same.":"Sideways day. Wait for your level."],[P[3],rk&&!rk.ok?"A risk rule failed, so I rejected it.":"Risk limits are in place."],[P[4],"Paper orders only, stops placed with entries."],[BS,"Good. Keep the discipline, team."]];
  for(const e of L){if(my!==tok||e[0].group!==g)break;await speak(e[0],e[1],my);g.ms.forEach(q=>{if(q!==e[0]&&Math.random()<.5)emote(q,"nod",1.2)});await sleep(700)}
  if(my===tok){B.style.opacity=0;if(groups.includes(g))disband(g);setView("All")}}
 /* ---------- camera ---------- */
@@ -1078,14 +1079,14 @@ LOG.forEach(row);count();setChat(pref("to_chatopen")?pref("to_chatopen")==="1":i
 addEventListener("keydown",e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==="+"||e.key==="="){goal.d=0;dist=Math.max(7,dist*.85)}if(e.key==="-"){goal.d=0;dist=Math.min(95,dist*1.18)}});
 new MutationObserver(()=>document.body.classList.toggle("talking",$("npc").style.display==="block")).observe($("npc"),{attributes:true,attributeFilter:["style"]});
 /* ---------- position-based talk box ---------- */
-const RL={gap:"Gap up / down",basis:"Spot vs future",fiidii:"FII / DII",ban:"Ban & MWPL",events:"Events today",preopen:"Pre-open F&O",breadth:"Market stats",active:"Most active",extremes:"52W & block deals",
+const RL={sentiment:"Market sentiment",tradeplan:"Trade plan",counter:"Counter trade",gap:"Gap up / down",basis:"Spot vs future",fiidii:"FII / DII",ban:"Ban & MWPL",events:"Events today",preopen:"Pre-open F&O",breadth:"Market stats",active:"Most active",extremes:"52W & block deals",
  indexfut:"Nifty futures",chain:"Option chain",vix:"India VIX",sectors:"Best / worst sector",stock:"Stock F&O",vwap:"Near VWAP",smc:"VWAP · profile · SMC",opportunities:"Find trades",closing:"Closing advice",cas:"CAS",plan:"Next day plan",underlying:"Active underlyings",contracts:"Active contracts",partvol:"Participant volume",mwpl:"MWPL file"};
-const SYMKIND=["stock","chain","smc","contracts"];
+const SYMKIND=["tradeplan","counter","stock","chain","smc","contracts"];
 const ROLE={Aarav:["gap","basis","breadth","vix"],Rohan:["sectors","breadth","stock"],Sana:["opportunities","preopen","active","vwap","stock"],Meera:["ban","vix","events"],
  Kabir:["opportunities","smc","chain","closing"],Isha:["closing","plan","fiidii"],Dev:["indexfut","chain","basis","extremes"],Neha:["fiidii","events","extremes"],Arjun:["smc","chain","vwap","stock"],Zoya:["ban","events","cas"],
  Priya:["opportunities","gap","sectors","closing"],Rajesh:["plan","closing","breadth"],Sunita:["fiidii","basis","vix"],"Mr. Mehta":["gap","fiidii","sectors","plan"],Riya:["events"]};
 const BYSTYLE={Intraday:["preopen","vwap","smc","active"],Swing:["sectors","stock","extremes","plan"],"Long-term":["extremes","events","fiidii","sectors"]};
-const PHASES=[["Pre-open 9:00-9:15",["gap","basis","preopen","fiidii","ban","events"]],["Market hours",["breadth","active","indexfut","chain","vix","sectors","stock","vwap","smc","extremes","opportunities","underlying","contracts"]],["Closing 3:00-3:30",["closing","cas"]],["After market",["plan","fiidii","partvol","mwpl","ban","events"]]];
+const PHASES=[["Any time",["sentiment","tradeplan","counter","plan"]],["Pre-open 9:00-9:15",["gap","basis","preopen","fiidii","ban","events"]],["Market hours",["breadth","active","indexfut","chain","vix","sectors","stock","vwap","smc","extremes","opportunities","underlying","contracts"]],["Closing 3:00-3:30",["closing","cas"]],["After market",["plan","fiidii","partvol","mwpl","ban","events"]]];
 let talkSym="";
 const kinds=c=>c.style?BYSTYLE[c.style]:ROLE[c.n]||(c.role==="emp"&&c!==CD&&c!==HR?["gap","sectors","breadth"]:[]);
 const who=c=>c.role==="boss"?"Sir here. What do you need to know?":c.role==="mgr"?"Yes, what do you want to review?":c.role==="helper"?"Yes, what can I get you?":c.role==="cleaner"?"Yes? I handle housekeeping.":c.role==="clerk"?"Yes? Files and paperwork are with me.":c.role==="tech"?"Server room and systems are mine.":c.role==="guard"?"Gate duty. Yes, sir?":c.role==="driver"?"Car is my job, sir.":c.role==="reception"?"Reception. How can I help?":c===HR?"HR here. What do you need?":c===CD?"I'm here for the interview.":c.notice?"I'm on notice, but go on.":"Yes? Ask me about my desk.";
@@ -1102,15 +1103,29 @@ function duties(c,o,show){const back=()=>show();const tell=t=>dialog(c,t,[["← 
  if(c===CD)o.push(["Tell me about yourself",()=>tell("I'm applying for a desk here. I know stop-losses and position sizing.")]);
  if(c.n==="Sunita")o.push(["Capital and risk",()=>{const cap=+$("cCap").value||0,r=+$("cRisk").value||0;tell("Capital ₹"+f(cap,0)+". Risk per trade "+f(r)+"% = ₹"+f(cap*r/100,0)+". Suggested daily loss stop: 3 trades = ₹"+f(3*cap*r/100,0)+". Paper trading only.")}]);
  if(c.role==="mgr"&&c.n!=="Sunita")o.push(["Office status",()=>tell(P.filter(q=>q.inside&&!q.gone&&q.role!=="visitor").length+" people in. "+EMP.filter(q=>q.act==="type").length+" working at desks, "+groups.reduce((n,g)=>n+g.ms.length,0)+" away in groups.")])}
-function talkPanel(c,text,o,sym){dialog(c,text,o);const d=$("npc");if(!sym)return;const i=document.createElement("input");i.placeholder="Symbol e.g. RELIANCE";i.value=talkSym;i.setAttribute("aria-label","Stock or index symbol");i.oninput=()=>talkSym=i.value.trim().toUpperCase();d.insertBefore(i,d.children[2]||null)}
+/* typed requests: "counter trade reliance", "pre market", "cas", "tomorrow plan" */
+const ASK=[[/counter|contra|reverse|fade|opposite/,"counter"],[/sentiment|mood/,"sentiment"],[/tomorrow|tmrw|next ?day/,"plan"],[/trade ?plan|setup|entry|\bplan\b/,"tradeplan"],
+ [/pre[ -]?(open|market)/,"preopen"],[/\bgap\b|gift/,"gap"],[/\bcas\b|auction/,"cas"],[/clos(e|ing)/,"closing"],[/option|chain|\bpcr\b/,"chain"],[/\bfii\b|\bdii\b/,"fiidii"],
+ [/\bban\b|mwpl/,"ban"],[/\bvix\b/,"vix"],[/sector/,"sectors"],[/breadth|advance|decline/,"breadth"],[/active|spurt|volume(?! profile)/,"active"],[/52|block/,"extremes"],
+ [/volume profile|\bsmc\b|profile/,"smc"],[/vwap/,"vwap"],[/event|result/,"events"],[/future/,"indexfut"],[/basis|premium/,"basis"],[/opportunit|find trade|stock pick|which stock/,"opportunities"],
+ [/market|\bnow\b|\blive\b/,"now"],[/analysis|report|stock/,"stock"]];
+const SKIP=new Set("A AN AND ANY ASK AT BE CAN DO FOR FROM GIVE GET HOW I IN IS IT ME MY OF ON OR PLEASE PLS SHOW SEND TELL THE THIS TO US WE WHAT WHICH WHEN YOU YOUR TODAY TODAYS TIME NOW LIVE MARKET HOURS HOUR PRE OPEN POST TRADE TRADES PLAN SETUP ENTRY EXIT COUNTER CONTRA REVERSE FADE OPPOSITE SENTIMENT MOOD TOMORROW TMRW NEXT DAY GAP UP DOWN GIFT CAS CLOSING CLOSE AUCTION OPTION OPTIONS CHAIN PCR FII DII BAN MWPL VIX INDIA SECTOR SECTORS BREADTH ADVANCE DECLINE ACTIVE VOLUME SPURT SPURTS WEEK HIGH LOW BLOCK DEAL DEALS PROFILE SMC VWAP EVENT EVENTS RESULT RESULTS FUTURE FUTURES BASIS PREMIUM FIND PICK PICKS OPPORTUNITY OPPORTUNITIES ANALYSIS ANALYSE ANALYZE REPORT STOCK STOCKS WITH ABOUT NEED WANT CHECK VIEW LEVEL LEVELS SHOULD BUY SELL SHORT LONG".split(" "));
+function parseAsk(q){const low=q.toLowerCase().replace(/bank ?nifty/g,"banknifty").replace(/nifty ?50/g,"nifty");const hit=ASK.find(([re])=>re.test(low));
+ const sym=(low.toUpperCase().match(/[A-Z][A-Z0-9&\-]+/g)||[]).find(w=>!SKIP.has(w))||"";let kind=hit?hit[1]:sym?"stock":"";
+ if(kind==="now")kind={before:"gap",preopen:"preopen",market:"sentiment",close:"closing",cas:"cas",after:"plan"}[phaseNow()];return{kind,sym}}
+function runAsk(c,q){const{kind,sym}=parseAsk(q),back=()=>menu(c);if(!kind)return dialog(c,"Try: sentiment, trade plan, counter trade reliance, pre market, market now, cas, tomorrow plan, option chain banknifty.",[["← Back",back]]);
+ talkSym=sym;ask(c,kind,back)}
+function talkPanel(c,text,o,sym){dialog(c,text,o);const d=$("npc");if(c!==CD){const w=document.createElement("div"),q=document.createElement("input"),b=document.createElement("button");
+  w.className="grp";q.className="askq";q.placeholder="Ask: counter trade SBIN, CAS…";q.setAttribute("aria-label","Ask for a report");b.textContent="Ask";b.onclick=()=>{if(q.value.trim())runAsk(c,q.value)};q.onkeydown=e=>{if(e.key==="Enter")b.onclick()};w.append(q,b);d.insertBefore(w,d.children[2]||null)}
+ if(!sym)return;const i=document.createElement("input");i.placeholder="Symbol e.g. RELIANCE";i.value=talkSym;i.setAttribute("aria-label","Stock or index symbol");i.oninput=()=>talkSym=i.value.trim().toUpperCase();d.insertBefore(i,d.children[2]||null)}
 async function ask(c,kind,back){const n=talkSeq,nav=[["← Back",back],["↻ Refresh",()=>ask(c,kind,back)]];
  talkPanel(c,RL[kind]+": checking live NSE data…",nav,SYMKIND.includes(kind));let r;
- try{r=await api("/api/report?kind="+kind+"&symbol="+encodeURIComponent(talkSym))}catch(e){r={title:RL[kind],lines:[/HTTP 404/.test(e.message)?"Your server.py is the old one. Replace it with the new server.py and restart it.":"I can't reach the data server. Run  python server.py  and open http://localhost:5000"],tables:[]}}
+ try{r=await api("/api/report?kind="+kind+"&symbol="+encodeURIComponent(talkSym)+"&cap="+encodeURIComponent($("cCap").value)+"&risk="+encodeURIComponent($("cRisk").value))}catch(e){r={title:RL[kind],lines:[/HTTP 404/.test(e.message)?"Your server.py is the old one. Replace it with the new server.py and restart it.":"I can't reach the data server. Run  python server.py  and open http://localhost:5000"],tables:[]}}
  if(talking!==c||talkSeq!==n)return;
  talkPanel(c,r.title+(r.asof?" · "+r.asof:"")+"\n"+r.lines.join("\n"),nav,SYMKIND.includes(kind));const d=$("npc");
  r.tables.forEach(t=>{if(!t.rows.length)return;const w=document.createElement("div"),tb=document.createElement("table"),cp=document.createElement("caption");w.className="tw";cp.textContent=t.title;tb.appendChild(cp);
-  [t.cols,...t.rows].forEach((row,ri)=>{const tr=tb.insertRow();row.forEach(v=>{const cell=document.createElement(ri?"td":"th");cell.textContent=v;tr.appendChild(cell)})});w.appendChild(tb);d.insertBefore(w,d.querySelector("button"));tb.querySelectorAll("td").forEach(x=>{const v=x.textContent;if(/^\+[\d.]|^(Long buildup|Short covering|Premium)$/.test(v))x.className="up";else if(/^-[\d.]|^(Short buildup|Long unwinding|Discount)$/.test(v))x.className="dn"})});
- viz(kind,r,d);const bar=mkEl("div","bar");d.querySelectorAll(":scope>button").forEach(b=>bar.appendChild(b));d.appendChild(bar);d.scrollTop=0}
+  [t.cols,...t.rows].forEach((row,ri)=>{const tr=tb.insertRow();row.forEach(v=>{const cell=document.createElement(ri?"td":"th");cell.textContent=v;tr.appendChild(cell)})});w.appendChild(tb);d.insertBefore(w,d.querySelector(":scope>button"));tb.querySelectorAll("td").forEach(x=>{const v=x.textContent;if(/^\+[\d.]|^(Long buildup|Short covering|Premium|Bullish|LONG)$/.test(v))x.className="up";else if(/^-[\d.]|^(Short buildup|Long unwinding|Discount|Bearish|SHORT)$/.test(v))x.className="dn"})});
+ say(B2,c,r.title+": "+(r.lines[0]||"ready."),5000);emote(c,r.ok===false?"shake":"nod",2);viz(kind,r,d);const bar=mkEl("div","bar");d.querySelectorAll(":scope>button").forEach(b=>bar.appendChild(b));d.appendChild(bar);d.scrollTop=0}
 /* quick visuals drawn from the report's own lines and tables */
 const mkEl=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const nv=v=>parseFloat(String(v).replace(/[,%]/g,""));
@@ -1131,15 +1146,17 @@ function viz(kind,r,d){const box=mkEl("div","viz"),text=r.lines.join(" ");
   else if(col("CE OI")>=0){head("Open interest by strike: call (left) and put (right)");const max=Math.max(...t.rows.map(a=>Math.max(nv(a[0])||0,nv(a[8])||0)))||1;
    t.rows.forEach(a=>{const w=box.appendChild(mkEl("div","oi")),side=(v,c)=>{const tr=mkEl("div","tr "+c),i=tr.appendChild(mkEl("i",c==="l"?"dn":"up"));i.style.width=(nv(v)||0)/max*100+"%";tr.title=v;return tr};w.append(side(a[0],"l"),mkEl("span","",a[4]),side(a[8],"r"))})}
   else{const k=t.cols.findIndex(c=>/^(chg|chg %|gap|distance|points|net ₹ cr|oi \/ mwpl)$/i.test(c));if(k>=0&&charts++<3)bars(t.title+" · "+t.cols[k],t.rows.slice(0,8).map(a=>[a[0],nv(a[k]),a[k]]))}});
- if(box.childNodes.length)d.insertBefore(box,d.querySelector(".tw")||d.querySelector("button"))}
+ if(box.childNodes.length)d.insertBefore(box,d.querySelector(".tw")||d.querySelector(":scope>button"))}
 function menu(c,all){const show=()=>menu(c,all),o=[];
- if(all){talkPanel(c,"Market desk. Pick a report for the session you are in.",[],true);const d=$("npc"),last=d.querySelector("button");d.className="desk";
+ if(all){talkPanel(c,"Market desk. Pick a report for the session you are in.",[],true);const d=$("npc"),last=d.querySelector(":scope>button");d.className="desk";
   PHASES.forEach(([t,ks])=>{const h=document.createElement("span");h.className="grp";h.textContent=t.toUpperCase();d.insertBefore(h,last);ks.forEach(k=>{const b=document.createElement("button");b.textContent=RL[k];b.onclick=()=>ask(c,k,show);d.insertBefore(b,last)})});return}
- kinds(c).forEach(k=>o.push([RL[k],()=>ask(c,k,show)]));
+ if(c!==CD){["sentiment","tradeplan","counter","plan"].forEach(k=>o.push([k==="plan"?"Tomorrow plan":RL[k],()=>ask(c,k,show)]));
+  o.push(["Report for right now",()=>ask(c,PHASEKIND[phaseNow()],show)],["All reports",()=>menu(c,true)])}
+ kinds(c).filter(k=>k!=="plan").forEach(k=>o.push([RL[k],()=>ask(c,k,show)]));
  if(c.style)o.push(["My "+c.style.toLowerCase()+" view",()=>answer(c,[["← Back",show]],c.style)]);
  duties(c,o,show);const me=PERSONA[c.n];if(me)o.push(["About you",()=>dialog(c,me.i+" "+me.t+"\n"+me.b,[["← Back",show]])]);
  if(c!==CD)o.push(["Go where I tap",()=>{selA=c;closeTalk(false);say(B2,c,"Sure. Tap the floor.",2500)}]);
- talkPanel(c,who(c),o,kinds(c).some(k=>SYMKIND.includes(k)))}
+ talkPanel(c,who(c),o,c!==CD)}
 talk=function(c,all){if(talking&&talking!==c)closeTalk();if(c.gone)return;if(talking!==c){talkSeq=cancel(c);talking=c;c.mode="talk";c.seated=false;c.ty=c.face=Math.atan2(C.position.x-c.g.position.x,C.position.z-c.g.position.z);emote(c,"wave",1);$("bub2").style.opacity=0}menu(c,all)};
 {const b=document.createElement("button");b.textContent="📊 Market desk";b.onclick=()=>{if(arriving)skipArrival();const c=P.find(q=>q.n==="Aarav"&&!q.gone)||MG;talk(c,true)};$("acts").prepend(b)}
 /* ---------- session announcements and analysts on the move ---------- */
