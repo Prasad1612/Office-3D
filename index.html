@@ -41,6 +41,7 @@ select,input{font:inherit;padding:7px;border-radius:8px;border:1px solid rgba(12
 #gate{position:absolute;left:50%;top:calc(160px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:4;background:#05080fee;color:#fff;border:2px solid;border-radius:12px;padding:7px 14px;font-size:.78rem;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none}
 .tag.zone{font-size:.6rem}.min #body{display:block}.min #body>:not(.row){display:none}.ctl{max-height:65vh;overflow:auto}
 #npc{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto;padding:12px;z-index:9;max-height:38vh;overflow:auto;border:2px solid var(--acc);display:none}#npc p{margin:6px 0;white-space:pre-line}#npc button{margin:3px 4px 0 0;padding:7px 11px;border-radius:9px;border:1px solid var(--acc);background:transparent;color:var(--tx);font:inherit;font-size:.78rem}#week{align-self:flex-start;margin:0;font-size:.7rem}
+body.clean .ttl,body.clean .top,body.clean #hud{display:none}#eye{top:calc(58px + env(safe-area-inset-top,0px))}.ctl{top:calc(108px + env(safe-area-inset-top,0px))}
 </style></head><body>
 <div class="ttl">🏢 Trading Office <span id="live" class="pill">connecting</span><small>Tap a person to talk · tap a desk for a task · 2 fingers to zoom and move</small></div>
 <div class="top"><span id="mood" class="pill calm">🙂</span><span id="week" class="pill"></span><span id="sess" class="pill" style="align-self:flex-start;font-size:.7rem;margin:0"></span><div id="views"></div><div id="acts"><button id="aArr">🚘 CEO arrival</button><button id="aSkip">⏭ Skip</button><button id="aBrk">💬 Break time</button><button id="aWork">💼 Back to work</button></div></div>
@@ -460,7 +461,7 @@ function upd(c,dt,t){const g=c.g,u=g.userData;if(!g.visible)return;let mv=false;
 function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();if(ctx.sym)showChart(ctx.sym,ctx.levels)}
 function scrn(x,y,z){V.set(x,y,z).project(C);return[(V.x*.5+.5)*innerWidth,(-V.y*.5+.5)*innerHeight,V.z<1&&Math.abs(V.x)<1.1&&Math.abs(V.y)<1.1]}
 function place(d,p){d.style.display=p[2]?"block":"none";d.style.left=p[0]+"px";d.style.top=p[1]+"px"}
-function step(dt,t){P.forEach(c=>{if(c.gone)c.g.visible=false;upd(c,dt,t)});life(dt);office(dt);visits(dt);ride(dt);doorsAndGreet(dt);
+function step(dt,t){P.forEach(c=>{if(c.gone)c.g.visible=false;upd(c,dt,t)});life(dt);office(dt);visits(dt);tea(dt);ride(dt);doorsAndGreet(dt);
  if(driving){const D=driving;D.d=Math.min(D.tot,D.d+D.v*dt);let r=D.d,i=0;while(i<D.lens.length-1&&r>D.lens[i]){r-=D.lens[i];i++}const a=D.pts[i],b=D.pts[i+1],k=D.lens[i]?r/D.lens[i]:1;bossCar.position.set(a[0]+(b[0]-a[0])*k,0,a[1]+(b[1]-a[1])*k);
   const want=Math.atan2(b[0]-a[0],b[1]-a[1]);bossCar.rotation.y+=(((want-bossCar.rotation.y+Math.PI*3)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI)*Math.min(1,dt*6);bossCar.userData.wheels.forEach(w=>w.rotation.x+=dt*D.v/.38);if(D.d>=D.tot){driving=null;D.res()}}
  const nearBar=Math.abs(bossCar.position.z-11.5)<5&&bossCar.position.x>-25.5;arm.rotation.z+=((nearBar?1.45:0)-arm.rotation.z)*Math.min(1,dt*3);
@@ -523,7 +524,7 @@ calendar();
 /* ---------- tap to talk (game NPC) ---------- */
 let talking=null,talkSeq=0;
 function closeTalk(back=true){const c=talking;talking=null;$("npc").style.display="none";if(!c)return;c.talk=false;if(!back||c.seq!==talkSeq)return;
- if(c===GD||c===DR||c===RC){c.mode="idle";go(c,c.home.x,c.home.z,c.home.face,c===RC)}else if(c===CD){go(c,-20,4.2,null).then(()=>c.gone=true)}else work(c)}
+ if(c===GD||c===DR||c===RC||c.role==="helper"){c.mode="idle";go(c,c.home.x,c.home.z,c.home.face,c===RC)}else if(c===CD){go(c,-20,4.2,null).then(()=>c.gone=true)}else work(c)}
 function dialog(c,text,opts){const d=$("npc");d.style.display="block";d.innerHTML="<b></b><p></p>";d.firstChild.textContent=c.n+" · "+c.r;d.children[1].textContent=text;
  opts.concat([["Back to work",()=>closeTalk()]]).forEach(o=>{const b=document.createElement("button");b.textContent=o[0];b.onclick=o[1];d.appendChild(b)})}
 async function answer(c,opts,style){const n=talkSeq;dialog(c,"Checking the chart…",opts);let t;
@@ -718,6 +719,24 @@ function play(){if(arriving||running||groups.some(g=>g.kind==="story"))return;sn
 const pb=document.createElement("button");pb.textContent="💞 Office stories";$("acts").prepend(pb);
 pb.onclick=()=>{if(arriving)skipArrival();groups.filter(g=>g.kind==="story").forEach(g=>disband(g));setView("Stories");setTimeout(play,100)};
 VIEWS.Stories=[-7,8,13];
+/* ---------- lived-in details, pantry, tea service, clean view ---------- */
+EMP.concat(ANL).forEach((c,i)=>{const d=c.home,z=d.z+(d.face?-1.2:1.3),m=[0xef4444,0x2f6bff,0xfacc15,0x12b886][i%4];
+ cyl(.07,.06,.14,m,d.x-.75,.94,z);box(.32,.03,.42,0xf8fafc,d.x-.42,.88,z);box(.5,.03,.17,0x222838,d.x,.88,z+(d.face?.28:-.28));
+ if(i%3===0){cyl(.09,.07,.13,0x8a5a3a,d.x+.45,.93,z);ball3(.11,0x2fa86b,d.x+.45,1.08,z)}});
+const poster=(t,col,x)=>sign(t,col,x,3.1,-11.95,0,2.8);poster("PROTECT CAPITAL","#2fe0a0",-6);poster("PLAN THE TRADE","#39d0ff",1);poster("NO REVENGE TRADING","#f6c445",8);
+/* pantry: vending machine and fridge */
+box(.9,2,.7,0xc0392b,.1,1,11.5);box(.65,1.1,.03,0x9fd4ff,.1,1.3,11.13);for(let i=0;i<9;i++)box(.13,.22,.02,[0xfacc15,0x22c55e,0xf472b6][i%3],-.1+(i%3)*.2,1+(i/3|0)*.33,11.1);
+box(.9,1.8,.7,0xdfe3ea,1.3,.9,11.5);box(.04,.6,.04,0x555b70,1,1.2,11.13);block(-.4,11.1,1.8,11.9);
+[[-8.8,3],[9,1.8],[-1,-11.4],[3.5,-11.4],[17.2,11],[-17.3,-4]].forEach(a=>plant(...a));
+/* office assistant serving chai */
+const build1=build;build=function(c){build1(c);if(c.role==="helper"){const b=c.g.userData.b;box(.55,.04,.32,0xb8bec9,0,.98,.42,b);[-.16,0,.16].forEach(x=>cyl(.05,.04,.1,0xf6c445,x,1.05,.42,b))}};
+const TB=person("Gopal","Office assistant",23,0xb57c55,0x14100d,false,"helper",{x:-2.6,z:10.4,face:Math.PI});TB.inside=true;TB.g.position.set(-2.6,0,10.4);TB.face=TB.ty=Math.PI;
+let teaT=8;
+async function serve(){const t=pick(EMP.concat(ANL).filter(c=>c.act==="type"&&!c.gone));if(!t)return;const n=cancel(TB);TB.mode="serve";TB.speed=2.2;
+ if(!await go(TB,t.home.x+1.2,t.home.z,null,false)||TB.seq!==n)return;TB.face=TB.ty=-Math.PI/2;say(B2,TB,"Chai for you, "+t.n+" ☕",2600);await sleep(2800);
+ if(TB.seq===n)go(TB,TB.home.x,TB.home.z,TB.home.face)}
+function tea(dt){if(arriving||running||talking===TB)return;teaT-=dt;if(teaT<=0){teaT=24;serve()}}
+const eye=document.createElement("button");eye.className="fab";eye.id="eye";eye.textContent="👁";eye.setAttribute("aria-label","Hide or show menus");eye.onclick=()=>document.body.classList.toggle("clean");document.body.appendChild(eye);
 $("run").onclick=runFlow;$("mt").onclick=()=>meeting();$("stop").onclick=()=>{running=false;tok++;setRun();B.style.opacity=B2.style.opacity=0;P.forEach(c=>c.talk=false)};
 $("aArr").onclick=()=>arrival();$("aSkip").onclick=skipArrival;$("aBrk").onclick=breakTime;$("aWork").onclick=everyoneWork;
 $("cMood").onchange=()=>{setMood();EMP.forEach(c=>c.calm=0);guideT=3;thinkT=1};$("cDay").onchange=()=>{day=today();P.forEach(build)};
