@@ -292,7 +292,7 @@ const WCD=[-15.4,-14,-12.6].map(x=>{const h=new T.Group();h.position.set(x-.66,0
 box(6,1.1,.8,0x2b2f45,3,.55,17.3);box(6.2,.08,1,0xd9dde6,3,1.13,17.3);box(.7,.6,.45,0x15171f,1,1.47,17.3);box(.06,.06,.06,0,1,1.6,17.05,null,{color:0xff4d4d,emissive:0xff4d4d,emissiveIntensity:2});block(0,16.9,6,18);
 const DINE=[];[1.4,4.6].forEach(x=>{const z=14.6;cyl(.65,.65,.07,0xe8e1d0,x,1,z);cyl(.07,.07,1,0x888fa8,x,.5,z);cyl(.35,.35,.05,0x888fa8,x,.03,z);[-.2,.2].forEach(o=>cyl(.07,.06,.14,0xffffff,x+o,1.1,z));block(x-.6,z-.6,x+.6,z+.6,.1);
  DINE.push({x:x-1.1,z,face:Math.PI/2},{x:x+1.1,z,face:-Math.PI/2})});
-box(.9,2,.7,0xc0392b,9.3,1,17.4);box(.65,1.1,.03,0x9fd4ff,9.3,1.3,17.03);box(.9,1.8,.7,0xdfe3ea,-3.2,.9,17.4);block(-3.8,17,-2.7,18);block(8.8,17,9.9,18);
+box(.9,1.8,.7,0xdfe3ea,-3.2,.9,17.4);block(-3.8,17,-2.7,18);block(8.8,17,9.9,18);
 const food=(x,y,z)=>{cyl(.19,.17,.03,0xffffff,x,y,z);ball3(.07,0xfff6d8,x-.05,y+.03,z);ball3(.055,0xe8862e,x+.07,y+.03,z+.03);cyl(.06,.06,.02,0x3f9d4a,x+.02,y+.03,z-.09);cyl(.05,.04,.13,0x8fd8ff,x+.27,y+.06,z)};
 const LUNCH=[];[-1.8,7.8].forEach(x=>{const z=14.6;box(1.8,.08,.9,0xb98a5a,x,.78,z);[-.75,.75].forEach(o=>box(.1,.74,.7,0x555b70,x+o,.37,z));block(x-.9,z-.45,x+.9,z+.45,.1);
  [-.45,.45].forEach(o=>[-1,1].forEach(q=>{const s={x:x+o,z:z+q,face:q<0?0:Math.PI,sit:true};chair(s.x,s.z,s.face,0xc0563b);LUNCH.push(s);food(x+o,.84,z+q*.22)}))});
@@ -1370,20 +1370,25 @@ $("run").onclick=startFlow;pickFlow("auto",false);setInterval(runLabel,30000);
 const idle=()=>!arriving&&!running&&!groups.some(g=>g.kind==="meet")&&sim==null;
 const at=async(c,x,z,n,face=0)=>await go(c,x,z,face)&&c.seq===n;
 /* gym (max 4), one first-aid bed with one helper, call room */
-[17,19].forEach(x=>{box(.7,.45,.5,0x2a3a5a,x,.25,13.5)});
-const slot=[null,null,null,null],SL=[[17,16.4,"run",15],[19,16.4,"run",15],[17,13.5,"sit",12.6],[19,13.5,"sit",12.6]];
+const slot=[null,null,null,null],SL=[[17,16.4,"run",15],[19,16.4,"run",15],[17,13.5,"jump",12.6],[19,13.5,"yoga",12.6]];
 const busy=c=>c&&c.use===c.seq,hold=c=>{c.use=c.seq};
 function pose(c,type,x,z,ry,bx,bz){c.pose={type,x,z,ry,bx,bz,seq:c.seq}}
 const upd0=upd;upd=function(c,dt,t){const u=c.g.userData,p=c.pose;upd0(c,dt,t);
  if(c===BS)bossCar.visible=BS.g.visible||BS.inside||!!driving||Math.hypot(bossCar.position.x+21.3,bossCar.position.z-3.6)<.3;
  if(!p)return;const g=c.g;
- if(p.seq!==c.seq){g.rotation.order="XYZ";g.rotation.x=0;g.position.y=0;if(Math.hypot(g.position.x-p.x,g.position.z-p.z)<.1)g.position.set(p.bx,0,p.bz);c.pose=null;return}
+ if(p.seq!==c.seq){g.rotation.order="XYZ";g.rotation.x=0;g.position.y=0;u.lg.forEach(q=>q.rotation.z=0);if(Math.hypot(g.position.x-p.x,g.position.z-p.z)<.1)g.position.set(p.bx,0,p.bz);c.pose=null;return}
  g.rotation.order="YXZ";g.position.x=p.x;g.position.z=p.z;g.rotation.y=p.ry;
- if(p.type==="lie"){g.rotation.x=-Math.PI/2;g.position.y=.65}
+ const arm=(i,x,z=0,e=0)=>{u.ar[i].rotation.x=x;u.ar[i].rotation.z=z;u.el[i].rotation.x=e},legs=(a,b)=>[0,1].forEach(i=>{u.lg[i].rotation.x=a;u.kn[i].rotation.x=b});
+ if(p.type==="jump"){const s=Math.abs(Math.sin(t*6));g.position.y=s*.4;[0,1].forEach(i=>{arm(i,0,(i?1:-1)*s*2.8);u.lg[i].rotation.z=(i?1:-1)*s*.35})}
+ else if(p.type==="yoga"){g.position.y=0;[0,1].forEach(i=>arm(i,-3+Math.sin(t)*.15,0,0));u.lg[1].rotation.x=-.9;u.kn[1].rotation.x=2}
+ else if(p.type==="fix"){const low=Math.sin(t*.8)>0;g.position.y=low?-.45:0;legs(low?-1.5:0,low?1.5:0);arm(1,-1.3+Math.sin(t*10)*.25,0,-.4);arm(0,-.9,0,-.5)}
+ else if(p.type==="drink"){g.position.y=0;arm(1,-1.1,0,-1.5+Math.sin(t*3)*.3)}
+ else if(p.type==="party"){g.position.y=Math.abs(Math.sin(t*7))*.6;g.rotation.y=t*7;[0,1].forEach(i=>arm(i,-2.8,(i?1:-1)*.5))}
+ else if(p.type==="lie"){g.rotation.x=-Math.PI/2;g.position.y=.65}
  else if(p.type==="run"){g.position.y=.2+Math.abs(Math.sin(t*9))*.06;[0,1].forEach(i=>{const s=Math.sin(t*9+i*Math.PI);u.lg[i].rotation.x=s*.8;u.kn[i].rotation.x=Math.max(0,-s)*1.3})}};
 async function gym(c){const i=slot.findIndex(q=>!busy(q));if(i<0||busy(c))return;const[x,z,type,bz]=SL[i],n=cancel(c);slot[i]=c;hold(c);c.mode="break";
- if(!await at(c,x,bz,n))return;if(type==="run")pose(c,"run",x,z,0,x,bz);else if(!(await go(c,x,z,Math.PI,true)&&c.seq===n))return;
- talk([[c,type==="run"?"Twenty minutes on the treadmill. 🏃":"Sitting out a round to catch my breath."]]);await sleep(14000);if(c.seq===n)work(c)}
+ if(!await at(c,x,bz,n))return;if(type==="run")pose(c,"run",x,z,0,x,bz);else pose(c,type,x,z,Math.PI,x,bz);
+ talk([[c,type==="run"?"Twenty minutes on the treadmill. 🏃":type==="jump"?"Jumping jacks on the mat! 🤸":"Yoga time. Breathe in, breathe out. 🧘"]]);await sleep(14000);if(c.seq===n)work(c)}
 let patient=null;
 async function aid(c,h){if(busy(patient)||busy(c)||busy(h))return;const n=cancel(c),m=cancel(h);patient=c;hold(c);hold(h);c.mode=h.mode="break";
  const [a,b]=await Promise.all([at(c,-15,13.2,n),at(h,-16,11.4,m)]);if(a&&b){pose(c,"lie",-15.3,12.4,Math.PI/2,-15,13.2);await talk([[h,"Lie down for a bit. Where does it hurt?"],[c,"Just a headache. Skipped breakfast."],[h,"Have some water and rest. I will tell your lead."],[c,"Thanks, that helps."]])}
@@ -1391,6 +1396,31 @@ async function aid(c,h){if(busy(patient)||busy(c)||busy(h))return;const n=cancel
 async function call(c){const n=cancel(c);c.mode="break";if(!await at(c,-7.6,13.8,n))return;await talk([[c,pick(["Good afternoon sir, sharing today's summary now.","Yes ma'am, the statement will reach you by evening.","No guarantees on returns sir, only our process."])]]);await sleep(3000);if(c.seq===n)work(c)}
 let turn=0;
 function activity(){const l=shuffle(P.filter(c=>free(c)&&!busy(c)&&(c.role==="emp"||c.role==="mgr")));if(l.length<2)return;const k=turn++%5;k===3?aid(l[0],l[1]):k===4?call(l[0]):gym(l[0])}
+/* see-through fridge, dustbin, tea and coffee maker */
+const mesh=(geo,color,x,y,z,parent=S,op=1)=>{const m=new T.Mesh(geo,new T.MeshLambertMaterial({color,transparent:op<1,opacity:op,depthWrite:op===1}));m.position.set(x,y,z);parent.add(m);return m},B3=(a,b,c)=>new T.BoxGeometry(a,b,c),CY=(r,h)=>new T.CylinderGeometry(r,r*.85,h,12);
+mesh(B3(.9,2,.7),0x9fd4ff,9.3,1,17.4,S,.3);[.45,1,1.55].forEach(y=>{mesh(B3(.85,.03,.65),0xdfe3ea,9.3,y,17.4);[-.28,0,.28].forEach((o,i)=>mesh(CY(.08,.3),[0xef4444,0x22c55e,0xf59e0b][i],9.3+o,y+.17,17.35))});
+const door=new T.Group();door.position.set(8.85,0,17.03);S.add(door);mesh(B3(.9,2,.04),0xbfe6ff,.45,1,0,door,.35);mesh(B3(.05,.6,.08),0x555f75,.8,1.1,-.05,door);
+mesh(CY(.28,.6),0x2f855a,7.8,.3,17.3);
+mesh(B3(.55,.7,.45),0x3b3f4c,4.5,1.52,17.35);mesh(B3(.4,.08,.03),0x39ff9a,4.5,1.75,17.11);mesh(CY(.07,.14),0xffffff,4.5,1.24,17.05);sign("TEA · COFFEE","#f6c445",4.5,2.3,17.9,0,1.8);
+let inUse=false;
+async function drink(hot){const c=shuffle(P.filter(q=>free(q)&&!busy(q)&&(q.role==="emp"||q.role==="mgr")))[0];if(!c||inUse)return;inUse=true;const n=cancel(c),ok=()=>c.seq===n,x=hot?4.5:9.3;let cup;hold(c);c.mode="break";setView("Café");
+ try{if(!await at(c,x,16.4,n))return;
+ if(hot){talk([[c,pick(["One strong coffee, please, machine. ☕","Ginger tea break. ☕"])]]);await sleep(2500)}else{door.rotation.y=1.7;talk([[c,"Something cold from the fridge. 🥤"]]);await sleep(2000);door.rotation.y=0}
+ if(!ok())return;cup=mesh(CY(.08,hot?.16:.3),hot?0xffffff:0xef4444,.25,1.15,.4,c.g);pose(c,"drink",c.g.position.x,c.g.position.z,0,x,16.4);await sleep(5000);if(!ok())return;c.pose=null;
+ if(!await at(c,7.8,16.4,n))return;talk([[c,"Into the dustbin. 🗑"]]);S.attach(cup);const a=cup.position.clone();for(let i=1;i<=12;i++){const k=i/12;cup.position.set(a.x+(7.8-a.x)*k,a.y+(.4-a.y)*k+Math.sin(k*3.14)*.8,a.z+(17.3-a.z)*k);await sleep(40)}}
+ finally{door.rotation.y=0;if(cup)cup.parent.remove(cup);if(ok())work(c);inUse=false}}
+setInterval(()=>idle()&&drink(Math.random()<.5),45000);
+/* Imran: tool box, spanner, repair, celebration */
+const kit=new T.Group();kit.position.set(20.6,0,14.3);kit.visible=false;S.add(kit);mesh(B3(.6,.28,.32),0xd62828,0,.15,0,kit);mesh(B3(.3,.05,.05),0x222222,0,.36,0,kit);[-.15,.1].forEach(o=>mesh(B3(.06,.04,.4),0xc0c6d0,o,.31,0,kit));
+async function party(c,n){const fx=new T.Group();S.add(fx);for(let i=0;i<24;i++)mesh(new T.SphereGeometry(.07,6,6),[0xffd166,0x39ff9a,0x39d0ff,0xf472b6][i%4],0,0,0,fx);
+ pose(c,"party",c.g.position.x,c.g.position.z,0,21,15);talk([[c,"YES! Server is live! 🚀✨"]]);const g=c.g.position;
+ for(let f=0;f<100&&c.seq===n;f++){fx.children.forEach((s,i)=>{const a=i/24*6.28+f*.15,r=.6+(f+i*4)%30/30;s.position.set(g.x+Math.cos(a)*r,.3+(f*3+i*7)%40/15,g.z+Math.sin(a)*r)});await sleep(40)}S.remove(fx);c.pose=null}
+let down=false;
+async function serverDown(){if(down||SV.gone||!SV.inside||arriving)return;down=true;const n=cancel(SV);SV.mode="fix";let spanner;
+ try{if(!await at(SV,21,15,n,Math.PI/2))return;kit.visible=true;spanner=mesh(B3(.07,.07,.45),0xc0c6d0,.3,1.05,.55,SV.g);mesh(B3(.2,.07,.1),0xc0c6d0,0,0,.25,spanner);pose(SV,"fix",21,15,Math.PI/2,21,15);
+ talk([[SV,"Server not connecting! 😰 Opening the tool box…"]]);await sleep(9000);if(SV.seq!==n)return;const up=await api("/api/status").then(()=>true,()=>false);SV.g.remove(spanner);SV.pose=null;SV.g.position.y=0;
+ if(up)await party(SV,n);else{talk([[SV,"Still down. I will keep trying. 😓"]]);emote(SV,"shake",2);await sleep(2500)}}
+ finally{if(spanner)SV.g.remove(spanner);kit.visible=false;if(SV.seq===n)home(SV);down=false}}
 /* conversations: each one is used once before any repeats */
 const deck=list=>{let d=[];return()=>{if(!d.length)d=shuffle(list);return d.pop()}};
 async function talk(lines){for(const [c,t] of lines){const n=c.seq;say(B2,c,t,3000);await sleep(3200);if(c.seq!==n)return}}
@@ -1417,12 +1447,6 @@ async function absent(full){const l=EMP.filter(free);if(l.length<3)return;const 
  say(B,c,full?"I am on leave. My work is handed over.":"Permission for one hour, please.",3000);say(B2,h,"No problem, I will cover "+c.n+"'s work.",3000);c.mode="leave";c.gone=true;
  if(await at(c,-16.5,4.2,n)&&await at(c,-20,8,n)){c.g.visible=false;c.inside=false}
  await sleep(full?90000:30000);c.gone=false;if(aid!==arrivalId||c.seq!==n)return;c.g.visible=true;c.inside=true;work(c)}
-/* server down: Imran repairs */
-let down=false;
-async function serverDown(){if(down||SV.gone||!SV.inside||arriving)return;down=true;const n=cancel(SV);SV.mode="fix";
- if(await at(SV,21,15,n,Math.PI/2)){say(B2,SV,"Server not connecting! 😰 Checking cables…",3500);for(let i=0;i<5&&SV.seq===n;i++){emote(SV,i<3?"shake":"nod",1.8);SV.act=i<3?null:"scan";await sleep(2000)}
- if(SV.seq===n){const up=await api("/api/status").then(()=>true,()=>false);say(B2,SV,up?"Server repaired. ✅":"Still down. I will keep trying. 😓",3500);SV.act=null;home(SV)}}
- down=false}
 setInterval(()=>api("/api/status").catch(serverDown),20000);
 /* office closing */
 const NG=person("Velu","Night security",40,0x9a6440,0x0f0c0a,false,"guard",{x:-19.6,z:1.9,face:-Math.PI/2});NG.g.visible=false;
@@ -1446,7 +1470,7 @@ const panel=document.createElement("div");panel.style.cssText="position:fixed;in
 panel.innerHTML="<button>Close</button>"+ST2.map(s=>"<h3>"+s[0]+"</h3><p>"+s[1]+"</p>").join("");document.body.appendChild(panel);panel.firstChild.onclick=()=>panel.style.display="none";
 /* buttons and timers */
 const bar=$("aArr").parentNode;
-[["🏋 Activity",activity],["🚘 CEO trip",ceoTrip],["🕐 Permission",()=>absent(false)],["🌴 Leave",()=>absent(true)],["🖥 Server issue",serverDown],["🌙 Close office",closeOffice],["📖 Long stories",()=>panel.style.display="block"]].forEach(([t,f])=>{const b=bar.appendChild(document.createElement("button"));b.className=$("aArr").className;b.type="button";b.textContent=t;b.onclick=f});
+[["🏋 Activity",activity],["🚘 CEO trip",ceoTrip],["🕐 Permission",()=>absent(false)],["🌴 Leave",()=>absent(true)],["🖥 Server issue",serverDown],["🌙 Close office",closeOffice],["🥤 Cool drink",()=>drink(false)],["☕ Tea / coffee",()=>drink(true)],["📖 Long stories",()=>panel.style.display="block"]].forEach(([t,f])=>{const b=bar.appendChild(document.createElement("button"));b.className=$("aArr").className;b.type="button";b.textContent=t;b.onclick=f});
 /* story characters act out their stories */
 const PLAY=[
 [["Vikram","Tara"],[[0,"Staying late for swing charts again, Tara.","nod"],[1,"Then whose heart is on your phone?","shake"],[0,"It is not what you think…","shake"],[1,"A stop-loss exists for this. Goodbye.","wave"]]],
@@ -1466,7 +1490,7 @@ setInterval(()=>{if(idle()&&!playing)play(nextStory++%3)},110000);
 const order=(id,groups)=>{const el=$(id),all=[...el.querySelectorAll("button")],used=new Set;
  groups.forEach((g,gi)=>{let first=true;g.forEach(k=>{const b=all.find(x=>!used.has(x)&&x.textContent.toLowerCase().includes(k.toLowerCase()));if(!b)return;used.add(b);if(first&&gi)b.style.marginLeft="18px";first=false;b.parentNode.appendChild(b)})})};
 setTimeout(()=>{order("views",[["All","Floor","Follow"],["Parking","Entry","Reception","Lounge"],["CEO","Executive","Meeting","Training","Analysts"],["HR","Washroom","Café","Games","Gym","Smoking"]]);
-order("acts",[["arrival","Skip"," day","Back to work","Close office"],["Market desk","Reports","Class"],["Lunch","Break time","Activity","Permission","Leave","CEO trip"],["Staff","Office stories","Long stories","Server issue"],["Music","trees","Lite"]])},0);
+order("acts",[["arrival","Skip"," day","Back to work","Close office"],["Market desk","Reports","Class"],["Lunch","Break time","Activity","Cool drink","coffee","Permission","Leave","CEO trip"],["Staff","Office stories","Long stories","Server issue"],["Music","trees","Lite"]])},0);
 setInterval(()=>idle()&&activity(),12000);setInterval(()=>idle()&&ceoTrip(),150000);setInterval(()=>idle()&&absent(Math.random()<.3),80000)}
 </script>
 </body></html>
