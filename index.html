@@ -164,7 +164,7 @@ box(4.5,1.1,.8,0x2b2f45,-3.5,.55,11.4);box(4.7,.08,1,0xd9dde6,-3.5,1.13,11.4);bo
 [[0,8.6],[4,9.6]].forEach(a=>{cyl(.6,.6,.07,0xe8e1d0,a[0],1,a[1]);cyl(.07,.07,1,0x888fa8,a[0],.5,a[1]);cyl(.35,.35,.05,0x888fa8,a[0],.03,a[1]);[-.2,.2].forEach(o=>cyl(.07,.06,.14,0xffffff,a[0]+o,1.1,a[1]));block(a[0]-.6,a[1]-.6,a[0]+.6,a[1]+.6,.1)});
 [[-15,11.3],[-11,11.3]].forEach(a=>{box(2.6,.45,.9,0x394a7a,a[0],.23,a[1]);box(2.6,.7,.28,0x394a7a,a[0],.6,a[1]+.45);block(a[0]-1.3,10.85,a[0]+1.3,12)});box(1.4,.35,.8,0x6b5440,-13,.18,9.6);block(-13.7,9.2,-12.3,10);
 [7.6,9.6].forEach(z=>{box(.4,2.1,1.7,0x3b2f2a,-17.6,1.05,z);for(let i=0;i<30;i++)box(.3,.3,.1,[0xc0392b,0x2980b9,0x27ae60,0xf1c40f,0x8e44ad][i%5],-17.45,.4+(i%3)*.55,z-.7+((i/3)|0)*.15);block(-17.9,z-.85,-17.3,z+.85)});
-label("🏓 Games zone",-13,3,-8);label("☕ Cafeteria",0,3,11);label("🛋 Lounge & library",-13,2.6,10.5);label("🛎 Reception",-13.5,2.6,.5);label("🅿 Parking",-40,3,0);
+label("🏓 Games zone",-13,3,-8);label("☕ Cafeteria",0,3,11);label("🛋 Lounge & library",-13,2.6,10.5);label("🛎 Reception",-13.5,2.6,.5);label("🅿 Parking",-28,3,0);
 /* ---------- entrance: glass door, biometrics, guard booth ---------- */
 const doors=[-1,1].map(q=>{const m=new T.Mesh(new T.BoxGeometry(.09,2.6,1.18),new T.MeshStandardMaterial({color:0x8fd8ff,transparent:true,opacity:.38,metalness:.5,roughness:.05}));m.position.set(-18,1.3,4.2+q*.6);S.add(m);box(.12,.6,.05,0xe8ecf5,0,0,-q*.45,m);return m});
 box(.4,.3,2.8,0x10162c,-18,2.85,4.2);sign("ENTRANCE · ID REQUIRED","#2fe0a0",-18.25,3.35,4.2,-Math.PI/2,3.4);
@@ -181,8 +181,8 @@ function makeCar(col,lux){const g=new T.Group(),o={roughness:.22,metalness:.65};
  g.userData.wheels=[[-.95,1.35],[.95,1.35],[-.95,-1.35],[.95,-1.35]].map(a=>{const w=new T.Group();w.position.set(a[0],.38,a[1]);g.add(w);const t=cyl(.38,.38,.3,0x0c0d12,0,0,0,w);t.rotation.z=Math.PI/2;const h=cyl(.19,.19,.32,0xc9ced8,0,0,0,w,{metalness:.9,roughness:.2,color:0xc9ced8});h.rotation.z=Math.PI/2;box(.34,.07,.3,0x555b70,0,0,0,w);return w});
  [-.6,.6].forEach(x=>{box(.42,.14,.05,0,x,.72,2.11,g,{color:0xfff7d0,emissive:0xfff2b0,emissiveIntensity:1.4});box(.42,.12,.05,0,x,.74,-2.11,g,{color:0xff3040,emissive:0xff2030,emissiveIntensity:1})});
  if(lux){box(.6,.14,.04,0xc9ced8,0,.72,2.13,g);box(1.93,.04,3.9,0xc9a64a,0,.66,0,g)}S.add(g);return g}
-const PC=[];[[-42.5,-9,0x8a1f2d],[-42.5,-3,0xdfe3ea],[-42.5,0,0x1f4e9a],[-42.5,3,0x6b7280],[-42.5,6,0x2f7a55],[-42.5,9,0xdfe3ea]].forEach(a=>{const c=makeCar(a[2]);PC.push(c);c.rotation.y=Math.PI/2;c.position.set(a[0],0,a[1]);block(a[0]-2.1,a[1]-.95,a[0]+2.1,a[1]+.95)});
-const bossCar=makeCar(0x0b0c10,true);bossCar.position.set(-42.5,0,-6);
+const PC=[];[[-29.4,-9,0x8a1f2d],[-29.4,-3,0xdfe3ea],[-29.4,0,0x1f4e9a],[-29.4,3,0x6b7280],[-29.4,6,0x2f7a55],[-29.4,9,0xdfe3ea]].forEach(a=>{const c=makeCar(a[2]);PC.push(c);c.rotation.y=Math.PI/2;c.position.set(a[0],0,a[1]);block(a[0]-2.1,a[1]-.95,a[0]+2.1,a[1]+.95)});
+const bossCar=makeCar(0x0b0c10,true);bossCar.position.set(-29.4,0,-6);
 const lbl=ST.map(s=>s.tag);
 /* LED ticker under the big screen */
 const tkK=document.createElement("canvas");tkK.width=1024;tkK.height=40;const tkT=new T.CanvasTexture(tkK);tkT.encoding=T.sRGBEncoding;
@@ -242,7 +242,7 @@ const seat=i=>({x:ST[i].sx,z:ST[i].sz,face:ST[i].face});
 [["Aarav","Market Analyst",0xe0b08c,0x1a1a22,0],["Rohan","Sector Analyst",0xd29b72,0x241710,0],["Sana","Scanner Analyst",0xc68a62,0x2a1810,1],["Meera","Risk Manager",0xe8b995,0x3a2414,1],["Kabir","Trader",0xb87a56,0x15110e,0],["Isha","Journal Lead",0xe5b08a,0x120d0b,1]].forEach((a,i)=>person(a[0],a[1],i,a[2],a[3],!!a[4],"emp",seat(i)));
 [["Dev","Dealer",0xc99470,0x1a120c,0],["Neha","Research",0xeabf9a,0x4a2a16,1],["Arjun","Quant",0xab7048,0x0f0c0a,0],["Zoya","Compliance",0xd9a07e,0x1c1210,1]].forEach((a,i)=>person(a[0],a[1],i+6,a[2],a[3],!!a[4],"emp",DESKS[i]));
 const MG=person("Priya","Team Manager",10,0xd9a07e,0x120d0b,true,"mgr",MGR_SEAT),BS=person("Mr. Mehta","Boss · CEO",11,0xdeb08d,0x34353d,false,"boss",BOSS_SEAT);
-const GD=person("Ramu","Watchman",12,0xa86f48,0x14100d,false,"guard",{x:-19.6,z:1.9,face:-Math.PI/2}),DR=person("Suresh","Chauffeur",13,0xb57c55,0x14100d,false,"driver",{x:-39.6,z:-7.6,face:0});
+const GD=person("Ramu","Watchman",12,0xa86f48,0x14100d,false,"guard",{x:-19.6,z:1.9,face:-Math.PI/2}),DR=person("Suresh","Chauffeur",13,0xb57c55,0x14100d,false,"driver",{x:-29,z:-6,face:0});
 const STAFF=P.slice(0,12),EMP=P.slice(0,10);
 GD.g.position.set(-19.6,0,1.9);GD.ty=GD.face=-Math.PI/2;GD.inside=true;
 /* ---------- charts ---------- */
@@ -336,11 +336,11 @@ async function arrival(){const aid=++arrivalId;arriving=true;running=false;setRu
  show(DR,-23,3.2,Math.PI/2);DR.mode="open";await go(DR,-19.9,2.9,Math.PI);if(aid!==arrivalId)return;
  show(BS,-20,4.2,Math.PI/2);followTarget=BS.g;BS.speed=2;emote(GD,"salute",2.5);say(B,BS,greetQuote(),3500);await sleep(1400);if(aid!==arrivalId)return;
  enter(BS,BS.seq,aid);
- go(DR,-23,3.2,Math.PI).then(async ok=>{if(!ok||aid!==arrivalId)return;DR.g.visible=false;await drive([[-21.3,3.6],[-21.3,-2],[-23.5,-6],[-42.5,-6]],4);if(aid===arrivalId){bossCar.rotation.y=Math.PI/2*-1;show(DR,-39.6,-7.6,Math.PI/2);DR.mode="idle"}});
+ go(DR,-23,3.2,Math.PI).then(async ok=>{if(!ok||aid!==arrivalId)return;DR.g.visible=false;await drive([[-21.3,3.6],[-21.3,-2],[-23.5,-6],[-29.4,-6]],4);if(aid===arrivalId){bossCar.rotation.y=Math.PI/2*-1;show(DR,-26.5,-7.6,Math.PI/2);DR.mode="idle"}});
  commute(aid);
  await sleep(9000);if(aid===arrivalId){arriving=false;if(followTarget===BS.g){setView("All")}}}
-function skipArrival(){arrivalId++;arriving=false;driving=null;gate=Promise.resolve();bioScreen("ID CHECK","");beam.visible=false;bossCar.position.set(-42.5,0,-6);bossCar.rotation.y=-Math.PI/2;
- parkAll();STAFF.concat(ANL).forEach(c=>{cancel(c);c.g.visible=true;c.inside=true;c.mode="work";c.g.position.set(c.home.x,0,c.home.z);c.ty=c.face=c.home.face;c.g.rotation.y=c.ty;c.seated=true;c.sit=1;c.act="type"});cancel(DR);show(DR,-39.6,-7.6,Math.PI/2);setView("All")}
+function skipArrival(){arrivalId++;arriving=false;driving=null;gate=Promise.resolve();bioScreen("ID CHECK","");beam.visible=false;bossCar.position.set(-29.4,0,-6);bossCar.rotation.y=-Math.PI/2;
+ parkAll();STAFF.concat(ANL).forEach(c=>{cancel(c);c.g.visible=true;c.inside=true;c.mode="work";c.g.position.set(c.home.x,0,c.home.z);c.ty=c.face=c.home.face;c.g.rotation.y=c.ty;c.seated=true;c.sit=1;c.act="type"});cancel(DR);show(DR,-26.5,-7.6,Math.PI/2);setView("All")}
 /* ---------- groups: chat, meeting, games ---------- */
 const CHAT=[["Did you see the Bank Nifty move?","My stop-loss saved me yesterday.","Coffee first, charts later!"],["VIX is the thing to watch today.","I'm updating the journal tonight.","Who is up for table tennis?"],["Lunch at one?","Read the sector board before deciding.","Small size, clear plan."]];
 const CENTRES=[{x:1.8,z:7.8},{x:-13,z:7.6},{x:-7,z:8}];
@@ -395,7 +395,7 @@ async function meeting(){if(arriving)skipArrival();running=false;setRun();const 
  for(const e of L){if(my!==tok||e[0].group!==g)break;await speak(e[0],e[1],my);g.ms.forEach(q=>{if(q!==e[0]&&Math.random()<.5)emote(q,"nod",1.2)});await sleep(700)}
  if(my===tok){B.style.opacity=0;if(groups.includes(g))disband(g);setView("All")}}
 /* ---------- camera ---------- */
-const VIEWS={All:[-4,5,68],Floor:[0,-3,26],Entry:[-21,4,19],CEO:[14,-8,13],Meeting:[13,8,16],Games:[-13,-8,17],"Café":[0,9,16],Follow:[0,0,17],Parking:[-37,0,21],Reception:[-13,0,13],Lounge:[-13.5,18,15],Washroom:[-4.5,18,15],HR:[4.5,15.5,15],Analysts:[13,18,19]};
+const VIEWS={All:[-4,5,68],Floor:[0,-3,26],Entry:[-21,4,19],CEO:[14,-8,13],Meeting:[13,8,16],Games:[-13,-8,17],"Café":[0,9,16],Follow:[0,0,17],Parking:[-28,0,21],Reception:[-13,0,13],Lounge:[-13.5,18,15],Washroom:[-4.5,18,15],HR:[4.5,15.5,15],Analysts:[13,18,19]};
 const portrait=()=>innerWidth<innerHeight;
 let az=.55,el=.72,dist=50,view="All",followTarget=null;const tg=new T.Vector3(-6,.8,0),goal={x:-6,z:0,d:0};
 function setView(n){view=n;goal.x=VIEWS[n][0];goal.z=VIEWS[n][1];goal.d=VIEWS[n][2]*(portrait()?1.55:1);if(n!=="Follow")followTarget=null;[...$("views").children].forEach(b=>b.classList.toggle("on",b.textContent===n))}
@@ -644,8 +644,8 @@ function makeTwo(col,scooty){const g=new T.Group(),o={roughness:.3,metalness:.55
  if(scooty){box(.42,.12,.8,col,0,.3,0,g,o);box(.44,.4,.6,col,0,.5,-.4,g,o);box(.42,.8,.14,col,0,.65,.5,g,o)}else{box(.28,.3,.9,col,0,.55,.05,g,o);box(.34,.22,.45,col,0,.76,.2,g,o);box(.26,.24,.4,0x444a5c,0,.34,0,g)}
  box(.3,.1,.6,0x15171f,0,scooty?.74:.72,-.3,g);box(.7,.06,.06,0x888fa8,0,1.08,.52,g);box(.18,.14,.08,0xfff2b0,0,.95,.62,g);S.add(g);return g}
 let tw=0,cars=0;const veh={};
-STAFF.concat(ANL).forEach(c=>{const h=HOW[c.n];if(!h)return;if(h==="car"){const m=PC[cars++];veh[c.n]={m,x:-42.5,z:m.position.z,ry:Math.PI/2,car:true}}
- else{const z=-11.2+tw++*1.15;veh[c.n]={m:makeTwo([0xd6303a,0x2f6bff,0x15171f,0xf472b6,0x12b886,0xf59f00][tw%6],h==="scooty"),x:-36.5,z,ry:-Math.PI/2}}});
+STAFF.concat(ANL).forEach(c=>{const h=HOW[c.n];if(!h)return;if(h==="car"){const m=PC[cars++];veh[c.n]={m,x:-29.4,z:m.position.z,ry:Math.PI/2,car:true}}
+ else{const z=-11.2+tw++*1.15;veh[c.n]={m:makeTwo([0xd6303a,0x2f6bff,0x15171f,0xf472b6,0x12b886,0xf59f00][tw%6],h==="scooty"),x:-26,z,ry:-Math.PI/2}}});
 const rides=[];
 function park(v){v.m.position.set(v.x,0,v.z);v.m.rotation.y=v.ry}
 function parkAll(){rides.length=0;Object.values(veh).forEach(park)}
@@ -656,20 +656,19 @@ function commute(aid){const list=STAFF.filter(c=>c!==BS).concat(ANL).filter(c=>!
   setTimeout(()=>{if(!ok())return;
    if(!v){show(c,-20.5,17,Math.PI);say(B2,c,"Walking in today 🚶",2000);enter(c,my,aid);return}
    v.m.visible=true;v.m.position.set(-23.5,0,19);if(!v.car){show(c,-23.5,19,Math.PI);c.seated=true;c.sit=1}
-   rides.push({c,v,my,aid,pts:[[-23.5,19],[-23.5,14],[-39.5,14],[-39.5,v.z],[v.x,v.z]],i:1,speed:v.car?10:9})},2500+i*1100)});
+   rides.push({c,v,my,aid,pts:[[-23.5,19],[-23.5,v.z],[v.x,v.z]],i:1,speed:v.car?7:6})},2500+i*1100)});
  setTimeout(()=>{if(aid===arrivalId)Object.values(veh).forEach(q=>q.m.visible=true)},2500+list.length*1100)}
 function ride(dt){for(let n=rides.length-1;n>=0;n--){const r=rides[n],m=r.v.m,[x,z]=r.pts[r.i],dx=x-m.position.x,dz=z-m.position.z,d=Math.hypot(dx,dz),st=r.speed*dt,alive=r.c.seq===r.my&&r.aid===arrivalId;
   if(d>st){m.position.x+=dx/d*st;m.position.z+=dz/d*st;m.rotation.y=Math.atan2(dx,dz)}else{m.position.set(x,0,z);r.i++}
   const done=r.i>=r.pts.length;if(done){m.rotation.y=r.v.ry;rides.splice(n,1)}
   if(!alive)continue;const c=r.c;
-  if(done){show(c,r.v.x+(r.v.car?1:.3),r.v.z+(r.v.car?1.3:.55),Math.PI/2);enter(c,r.my,r.aid)}
+  if(done){c.seated=false;show(c,r.v.x+(r.v.car?1:.3),r.v.z+(r.v.car?1.3:.55),Math.PI/2);enter(c,r.my,r.aid)}
   else if(!r.v.car){const a=m.rotation.y;c.g.position.set(m.position.x-Math.sin(a)*.55,.2,m.position.z-Math.cos(a)*.55);c.g.rotation.y=c.ty=a}}}
-/* ---------- parking lot across the road ---------- */
-floor(12,32,-40,4,M(0x3a3f4b,{roughness:.95}),-.12);
-for(let z=-10.5;z<=10.5;z+=3)box(4.6,.01,.08,0xffffff,-42.5,.005,z);
-for(let z=-11.8;z<=2.1;z+=1.15)box(1.8,.01,.05,0xf6c445,-36.5,.005,z);
-for(let i=0;i<10;i++)box(.8,.01,2.2,0xffffff,-33.3+i*1.6,.006,4.2);
-sign("STAFF PARKING","#39d0ff",-45.6,2.2,0,Math.PI/2,4);
+/* ---------- one marked staff parking lot ---------- */
+floor(8.8,24,-29.2,0,M(0x9aa0b0,{roughness:.95}),-.11);
+for(let z=-10.5;z<=10.5;z+=3)box(4.6,.01,.08,0xffffff,-29.4,.005,z);
+for(let z=-11.8;z<=2.1;z+=1.15)box(1.6,.01,.05,0xf6c445,-25.8,.005,z);
+sign("STAFF PARKING","#39d0ff",-33.4,2.2,0,Math.PI/2,4);
 $("run").onclick=runFlow;$("mt").onclick=()=>meeting();$("stop").onclick=()=>{running=false;tok++;setRun();B.style.opacity=B2.style.opacity=0;P.forEach(c=>c.talk=false)};
 $("aArr").onclick=()=>arrival();$("aSkip").onclick=skipArrival;$("aBrk").onclick=breakTime;$("aWork").onclick=everyoneWork;
 $("cMood").onchange=()=>{setMood();EMP.forEach(c=>c.calm=0);guideT=3;thinkT=1};$("cDay").onchange=()=>{day=today();P.forEach(build)};
