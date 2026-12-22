@@ -495,7 +495,7 @@ let gate=Promise.resolve(),doorOpen=0,arriving=false,arrivalId=0,driving=null;
 function verify(c,my,aid){const run=async()=>{if(c.seq!==my||aid!==arrivalId)return;
  if(!await go(c,-19,5.0,0)||c.seq!==my)return;c.act="scan";bioScreen("👆 FINGERPRINT",c.n+" · scanning…","#39d0ff");pad.material.emissiveIntensity=2.5;await sleep(300);if(c.seq!==my)return;
  c.act="face";bioScreen("🙂 FACE ID",c.n+" · matching…","#f6c445");beam.visible=true;await sleep(300);beam.visible=false;pad.material.emissiveIntensity=.8;if(c.seq!==my)return;
- bioScreen("✓ VERIFIED",c.n+" · door open","#39ff9a");doorOpen=Date.now()+2600;emote(GD,c===BS?"salute":"nod",1.6);if(c===BS)say(B2,GD,"Good morning, sir! 🫡",2600);await sleep(150);c.act=null};
+ bioScreen("✓ VERIFIED",c.n+" · door open","#39ff9a");doorOpen=Date.now()+2600;c.pass=Date.now()+9000;emote(GD,c===BS?"salute":"nod",1.6);if(c===BS)say(B2,GD,"Good morning, sir! 🫡",2600);await sleep(150);c.act=null};
  return run().catch(()=>{})}
 async function enter(c,my,aid){await verify(c,my,aid);if(c.seq!==my)return;if(!await go(c,-16.5,4.2,Math.PI/2))return;c.inside=true;if(c.seq===my)work(c)}
 function drive(pts,sec){const id=arrivalId;return new Promise(res=>{const lens=[];let tot=0;for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);lens.push(l);tot+=l}driving={pts,lens,tot,d:0,v:tot/sec,res,id}})}
@@ -1421,6 +1421,18 @@ async function serverDown(){if(down||SV.gone||!SV.inside||arriving)return;down=t
  talk([[SV,"Server not connecting! 😰 Opening the tool box…"]]);await sleep(9000);if(SV.seq!==n)return;const up=await api("/api/status").then(()=>true,()=>false);SV.g.remove(spanner);SV.pose=null;SV.g.position.y=0;
  if(up)await party(SV,n);else{talk([[SV,"Still down. I will keep trying. 😓"]]);emote(SV,"shake",2);await sleep(2500)}}
  finally{if(spanner)SV.g.remove(spanner);kit.visible=false;if(SV.seq===n)home(SV);down=false}}
+/* glass door: verify on either side, then it opens */
+box(.35,1.15,.28,0x39415c,-17,.58,5.8);box(.62,.46,.08,0x10162c,-17,1.42,5.7);
+const lampIn=new T.Mesh(new T.BoxGeometry(.5,.34,.03),new T.MeshBasicMaterial({color:0x2f6bff}));lampIn.position.set(-17,1.42,5.65);S.add(lampIn);sign("EXIT · VERIFY","#f6c445",-17.75,3.35,4.2,Math.PI/2,2.6);
+let scanning=false;
+async function scan(c,out){scanning=true;const who=c.n+(out?" · exit":" · entry"),light=col=>{if(out)lampIn.material.color.set(col)};
+ try{light(0xf6c445);bioScreen("👆 FINGERPRINT",who,"#39d0ff");await sleep(350);bioScreen("🙂 FACE ID",who,"#f6c445");await sleep(350);
+ c.pass=Date.now()+9000;doorOpen=Date.now()+2600;light(0x39ff9a);bioScreen("✓ VERIFIED",who,"#39ff9a");await sleep(200)}finally{scanning=false;setTimeout(()=>light(0x2f6bff),1200)}}
+const upd1=upd;upd=function(c,dt,t){const g=c.g,side=Math.sign(g.position.x+18);let hold_=false;
+ if(g.visible&&c.path.length&&Math.abs(g.position.x+18)<1.1&&Math.abs(g.position.z-4.2)<2.2&&c.path.some(p=>Math.sign(p.x+18)===-side)){
+  if(c.pass>Date.now()){doorOpen=Math.max(doorOpen,Date.now()+1200);hold_=doors[1].position.z<5.6}
+  else{hold_=true;if(!scanning)scan(c,side>0)}}
+ if(!hold_)return upd1(c,dt,t);const s=c.speed;c.speed=0;upd1(c,dt,t);c.speed=s};
 /* conversations: each one is used once before any repeats */
 const deck=list=>{let d=[];return()=>{if(!d.length)d=shuffle(list);return d.pop()}};
 async function talk(lines){for(const [c,t] of lines){const n=c.seq;say(B2,c,t,3000);await sleep(3200);if(c.seq!==n)return}}
