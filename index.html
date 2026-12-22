@@ -456,7 +456,7 @@ function upd(c,dt,t){const g=c.g,u=g.userData;if(!g.visible)return;let mv=false;
  u.sweat.visible=tense;if(tense)u.sweat.position.y=.22-((t*.35+c.idx*.2)%1)*.14;
  u.shades.visible=c.role==="boss"&&(arriving||view==="Entry");
  const face=c.role==="boss"?"😎":c.role==="guard"||c.role==="driver"?"":c.calm>0?"😌":mood==="bull"?"😎":mood==="bear"?"😰":"";
- const txt=(c.role==="boss"?"CEO":c.n)+(face?" "+face:"")+(c.notice?" 📄 notice":"");if(c.nm.textContent!==txt)c.nm.textContent=txt}
+ const txt=(c.role==="boss"?"CEO":c.n)+(face?" "+face:"")+(PERSONA[c.n]?" "+PERSONA[c.n].i:"")+(c.notice?" 📄 notice":"");if(c.nm.textContent!==txt)c.nm.textContent=txt}
 function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();if(ctx.sym)showChart(ctx.sym,ctx.levels)}
 function scrn(x,y,z){V.set(x,y,z).project(C);return[(V.x*.5+.5)*innerWidth,(-V.y*.5+.5)*innerHeight,V.z<1&&Math.abs(V.x)<1.1&&Math.abs(V.y)<1.1]}
 function place(d,p){d.style.display=p[2]?"block":"none";d.style.left=p[0]+"px";d.style.top=p[1]+"px"}
@@ -517,7 +517,7 @@ function scene(kind){const f=free4().filter(c=>!c.notice);
  join(b,g,-7.6,8,Math.PI/2,"chat").then(async ok=>{if(!ok)return;const yes=Math.random()<.6;say(B2,b,pick(["You look lovely today. Coffee after close? ☕","Your chart reading impressed me. Lunch together?"]),3200);await sleep(3600);if(w.group===g)say(B2,w,yes?"Sweet of you 😊 Sure, after market close.":"Thanks, but no. Let's keep it to work.",3200)})}
 let sc=0;
 function office(dt){if(arriving)return;wt+=dt;if(wt>=WEEK){wt=0;newWeek()}
- funT-=dt;if(funT>0)return;funT=14;if(running)return;if(!strict())scene(sc++%2);
+ funT-=dt;if(funT>0)return;funT=14;if(running)return;if(!strict())play();
  team().forEach(c=>{if(c.gone||c.mode!=="work")return;if(c.leaving){leave(c)}else if(c.notice){const p=pick([[-10.5,-10.2,0,"foos"],[-14.5,-6,Math.PI,"play"],[-13,8.6,0,"chat"]]);join(c,null,...p).then(async ok=>{if(!ok)return;const n=c.seq;say(B2,c,"Notice period… work can wait 😴",2600);await sleep(11000);if(c.seq===n)work(c)})}})}
 calendar();
 /* ---------- tap to talk (game NPC) ---------- */
@@ -537,6 +537,7 @@ function talk(c){if(talking&&talking!==c)closeTalk();if(c.gone)return;const same
  if(!same){talkSeq=cancel(c);talking=c;c.mode="talk";c.seated=false;c.ty=c.face=Math.atan2(C.position.x-c.g.position.x,C.position.z-c.g.position.z);emote(c,"wave",1);$("bub2").style.opacity=0}
  const o=[["Intraday view",()=>answer(c,o,"Intraday")],["Swing view",()=>answer(c,o,"Swing")],["Long-term view",()=>answer(c,o,"Long-term")]];
  if(c===HR)o.push(["Ask me an interview question",()=>{const q=pick(QA);dialog(c,q[0],[["Show answer",()=>dialog(c,q[0]+"\n"+q[1],o)]])}]);
+ const me=PERSONA[c.n];if(me)o.push(["About you",()=>dialog(c,me.i+" "+me.t+"\n"+me.b,o)]);
  if(c!==CD)o.push(["Go where I tap",()=>{selA=c;closeTalk(false);say(B2,c,"Sure. Tap the floor.",2500)}]);
  dialog(c,c.notice?"I'm on notice, but go on… what do you need?":c.style?"Yes? I cover "+c.style.toLowerCase()+" analysis. Ask me.":"Yes, I've paused. What do you need?",o);
  if(c.style&&!same)answer(c,o,c.style)}
@@ -664,12 +665,59 @@ function ride(dt){for(let n=rides.length-1;n>=0;n--){const r=rides[n],m=r.v.m,[x
   if(done){c.seated=false;show(c,r.v.x+(r.v.car?1:-1.2),r.v.z+(r.v.car?1.3:0),Math.PI/2);enter(c,r.my,r.aid)}
   else if(!r.v.car){const a=m.rotation.y;c.g.position.set(m.position.x-Math.sin(a)*.55,.2,m.position.z-Math.cos(a)*.55);c.g.rotation.y=c.ty=a}}}
 /* ---------- one marked staff parking lot ---------- */
-floor(7,24,-29.6,0,M(0x9aa0b0,{roughness:.95}),-.07).receiveShadow=false;
+floor(7,24,-29.6,0,M(0x08090b,{roughness:1,metalness:0}),-.07).receiveShadow=false;
 for(let z=-10.5;z<=10.5;z+=3)box(4.6,.01,.08,0xffffff,-29.4,.05,z);
-floor(2.5,10,-19.4,-6.2,M(0x9aa0b0,{roughness:.95}),-.07).receiveShadow=false;
+floor(2.5,10,-19.4,-6.2,M(0x08090b,{roughness:1,metalness:0}),-.07).receiveShadow=false;
 for(let i=0;i<=12;i++)box(1.8,.01,.04,0xf6c445,-19.5,.05,-1.62-i*.75);
 label("🛵 Two-wheelers",-19.6,2.4,-7);
 sign("STAFF PARKING","#39d0ff",-33.4,2.2,0,Math.PI/2,4);
+/* ---------- individual characters: looks, personality, scenes ---------- */
+const P_=(i,t,b,look)=>({i,t,b,...look});
+var PERSONA={
+ Aarav:P_("❤️","The lover","Sana and I share chai and charts.",{top:0x8b1e3f,style:"blazer",hair:0x2a1608,x:"quiff"}),
+ Sana:P_("❤️","The lover","Aarav saves me the window seat.",{top:0xd6336c,style:"kurta",hair:0x3b1c10,x:"flower"}),
+ Rohan:P_("🤝","Chai gang","Rohan, Vikram, Tara: never one without the others.",{top:0xf59f00,style:"hoodie",x:"cap"}),
+ Vikram:P_("🤝","Chai gang","I bring the snacks and the jokes.",{top:0xf59f00,style:"tee",x:"beard"}),
+ Tara:P_("🤝","Chai gang","I keep these two out of trouble.",{top:0xf59f00,style:"shirt",hair:0x5a2e12,x:"specs"}),
+ Kabir:P_("💔","One-sided love","Meera sees a colleague. I see a love story.",{top:0x52607a,style:"sweater",x:"specs"}),
+ Nikhil:P_("😏","Playboy","A compliment for everyone, a date with no one.",{top:0x101114,style:"jacket",hair:0x6b3f12,x:"shades"}),
+ Arjun:P_("😉","Smooth talker","Charming, polite, and fine with a no.",{top:0x0f766e,style:"blazer",x:"quiff"}),
+ Dev:P_("✨","Handsome","Sharp jaw, sharper stop-loss.",{top:0xf4f6fb,style:"shirt",x:"beard"}),
+ Harish:P_("✨","Handsome","Silver streak, long-term investor.",{top:0x1d4ed8,style:"blazer",hair:0x777b84,x:"quiff"}),
+ Isha:P_("💄","Makeup queen","Touch-up first, trade second.",{top:0xc026d3,style:"kurta",x:"glam"}),
+ Neha:P_("🎭","Drama queen","One red candle and my whole life flashes by.",{top:0x7c3aed,style:"blazer",hair:0x8a2a12,x:"bow"}),
+ Zoya:P_("🔥","Bold girl","I say it straight, in meetings too.",{top:0x111111,style:"jacket",hair:0x7a1030,x:"shades"}),
+ Ananya:P_("💃","Glamorous","Red outfit, gold earrings, full confidence.",{top:0xd00000,style:"blazer",hair:0x1a0f0a,x:"glam"})};
+const outfit0=outfit;outfit=function(c,d){const o=outfit0(c,d),q=PERSONA[c.n];return q?{...o,top:q.top,style:q.style,tie:null,inner:0xf4f6fb}:o};
+const build0=build;build=function(c){const q=PERSONA[c.n];if(q&&q.hair!=null)c.hair=q.hair;build0(c);if(!q)return;const h=c.g.userData.h,x=q.x;
+ if(x==="specs")[-.075,.075].forEach(a=>{const r=new T.Mesh(new T.TorusGeometry(.055,.009,6,16),M(0x111111));r.position.set(a,.13,.215);h.add(r)});
+ if(x==="shades"){[-.078,.078].forEach(a=>box(.11,.06,.02,0x05060a,a,.135,.215,h));box(.06,.012,.012,0x05060a,0,.15,.217,h)}
+ if(x==="beard")box(.26,.09,.09,c.hair,0,-.055,.13,h);
+ if(x==="quiff")box(.24,.12,.2,c.hair,.02,.33,.07,h).rotation.x=-.35;
+ if(x==="cap"){cyl(.215,.215,.1,0xd6303a,0,.3,0,h);box(.24,.025,.17,0xd6303a,0,.27,.2,h)}
+ if(x==="bow"){[-.07,.07].forEach(a=>box(.11,.09,.05,0xff4d8d,a,.34,-.02,h).rotation.z=a*5)}
+ if(x==="flower")ball3(.065,0xff6b9d,.18,.24,.08,h);
+ if(x==="glam"){box(.1,.03,.015,0xe0103a,0,.02,.205,h);[-.21,.21].forEach(a=>ball3(.04,0xf6c445,a,.02,.02,h,{color:0xf6c445,metalness:.8}))}};
+P.forEach(c=>build(c));
+/* scenes: [who], lines as [speaker index, text] */
+const SCENES=[
+ [["Aarav","Sana"],[[0,"Saved you the last samosa. ❤️"],[1,"This is why you're my favourite."]]],
+ [["Rohan","Vikram","Tara"],[[0,"Chai gang, assemble! ☕"],[1,"I'm paying. Just kidding, Tara is."],[2,"Every. Single. Time."]]],
+ [["Kabir","Meera"],[[0,"I made you a playlist…"],[1,"That's kind, Kabir. I see you as a friend."],[0,"Friend. Great. Totally fine. 💔"]]],
+ [["Nikhil","Ananya"],[[0,"Is that a breakout, or just your entry? 😏"],[1,"You said that to Isha yesterday."]]],
+ [["Arjun","Zoya"],[[0,"Coffee after close? No pressure."],[1,"Since you asked nicely, yes. You pay."]]],
+ [["Neha","Tara"],[[0,"My stock fell 1%. My life is OVER! 🎭"],[1,"It's already back up, drama queen."]]],
+ [["Zoya","Nikhil"],[[0,"Less charm, more work, Nikhil. 🔥"],[1,"Yes ma'am. Right away."]]]];
+const SPOTS=[[-7.6,8],[-6.2,8],[-6.9,6.9]];let sn=0;
+const ready=c=>c&&c.inside&&!c.gone&&!c.notice&&c.mode==="work"&&c!==cur;
+function play(){if(arriving||running||groups.some(g=>g.kind==="story"))return;sn++;
+ if(sn%4===0){const q=EMP.find(c=>c.n==="Isha");if(ready(q)){const g={kind:"makeup",ms:[q],until:Date.now()+15000};groups.push(g);join(q,g,-2.3,19.9,0,"makeup").then(ok=>{if(ok)say(B2,q,"Lipstick check. The market can wait. 💄",3000)})}return}
+ for(let t=0;t<SCENES.length;t++){const [names,lines]=SCENES[(sn+t)%SCENES.length],ms=names.map(n=>EMP.concat(ANL).find(c=>c.n===n));
+  if(!ms.every(ready))continue;const g={kind:"story",ms:[...ms],until:Date.now()+26000};groups.push(g);
+  Promise.all(ms.map((c,i)=>join(c,g,SPOTS[i][0],SPOTS[i][1],Math.atan2(-6.9-SPOTS[i][0],7.6-SPOTS[i][1]),"chat"))).then(async ok=>{if(!ok.every(Boolean))return;for(const [w,txt] of lines){if(ms[w].group!==g)return;ms[w].talk=true;say(B2,ms[w],txt,3200);await sleep(3400);ms[w].talk=false}});return}}
+const pb=document.createElement("button");pb.textContent="💞 Office stories";$("acts").prepend(pb);
+pb.onclick=()=>{if(arriving)skipArrival();groups.filter(g=>g.kind==="story").forEach(g=>disband(g));setView("Stories");setTimeout(play,100)};
+VIEWS.Stories=[-7,8,13];
 $("run").onclick=runFlow;$("mt").onclick=()=>meeting();$("stop").onclick=()=>{running=false;tok++;setRun();B.style.opacity=B2.style.opacity=0;P.forEach(c=>c.talk=false)};
 $("aArr").onclick=()=>arrival();$("aSkip").onclick=skipArrival;$("aBrk").onclick=breakTime;$("aWork").onclick=everyoneWork;
 $("cMood").onchange=()=>{setMood();EMP.forEach(c=>c.calm=0);guideT=3;thinkT=1};$("cDay").onchange=()=>{day=today();P.forEach(build)};
