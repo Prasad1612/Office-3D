@@ -541,9 +541,9 @@ async function guideTrip(leader){const targets=EMP.filter(c=>c.act==="type"&&c.c
  const side=t.home.x>4?-1.1:1.1;if(!await go(leader,t.home.x+side,t.home.z+.2,null)||leader.seq!==my)return;leader.face=Math.atan2(t.g.position.x-leader.g.position.x,t.g.position.z-leader.g.position.z);
  leader.act="guide";say(B,leader,t.n+", "+pick(GUIDE[mood]).replace(/^./,m=>m.toLowerCase()),4200);await sleep(2600);if(leader.seq!==my)return;t.calm=30;emote(t,"nod",1.8);say(B2,t,mood==="bear"?"Thank you sir, feeling better.":"Yes, will do!",2200);await sleep(2400);if(leader.seq===my)work(leader)}
 let thinkT=4,guideT=7,lifeT=18,cycle=0;
-function life(dt){if(arriving)return;const now=Date.now();groups.slice().forEach(g=>{g.ms=g.ms.filter(c=>c.group===g);if(!g.ms.length)groups=groups.filter(x=>x!==g);else if(now>g.until)disband(g,"Break over. Back to the desks!");else if(g.kind==="chat"&&!running&&Math.random()<dt*.35){const c=pick(g.ms);if(c.act==="chat")say(B2,c,pick(g.lines),2600)}});
+function life(dt){if(arriving)return;const now=Date.now();groups.slice().forEach(g=>{g.ms=g.ms.filter(c=>c.group===g);if(!g.ms.length)groups=groups.filter(x=>x!==g);else if(now>g.until)disband(g,"Break over. Back to the desks!");else if(g.kind==="chat"&&!running&&Math.random()<dt*.35){const c=pick(g.ms);if(c.act==="chat")0}});
  EMP.forEach(c=>{if(c.calm>0)c.calm-=dt});
- thinkT-=dt;if(thinkT<=0){thinkT=7+Math.random()*5;const c=pick(EMP.filter(c=>c.act==="type"&&c.calm<=0));if(c&&!running&&!B2.matches("[style*='opacity: 1']"))say(B2,c,pick(THINK[mood]),2600)}
+ thinkT-=dt;if(thinkT<=0){thinkT=7+Math.random()*5;const c=pick(EMP.filter(c=>c.act==="type"&&c.calm<=0));if(c&&!running&&!B2.matches("[style*='opacity: 1']"))0}
  if(running)return;guideT-=dt;if(guideT<=0){guideT=mood==="bear"?13:24;guideTrip(Math.random()<.7?BS:MG)}
  lifeT-=dt;if(lifeT<=0){lifeT=mood==="bear"?45:30;if(mood!=="bear"){cycle++%2?gameGroup():chatGroup(3)}}}
 /* ---------- workflow + meeting ---------- */
@@ -1369,18 +1369,49 @@ $("run").onclick=startFlow;pickFlow("auto",false);setInterval(runLabel,30000);
 {const free=c=>c&&!c.gone&&c.inside&&c.mode==="work"&&c!==cur&&c!==talking;
 const idle=()=>!arriving&&!running&&!groups.some(g=>g.kind==="meet")&&sim==null;
 const at=async(c,x,z,n,face=0)=>await go(c,x,z,face)&&c.seq===n;
-/* gym, call room, first aid */
-const ACT=[[[17,13.5],[19,13.5],"cheer","Quick workout, then back to charts. 🏋"],[[-7.6,13.8],[-6.4,13.8],"nod","Yes sir, calling the client now. 📞"],[[-14,12.2],[-13,12.2],"shake","Small headache. Taking first aid. ⛑"]];
+/* gym (max 4), one first-aid bed with one helper, call room */
+[17,19].forEach(x=>{box(.7,.45,.5,0x2a3a5a,x,.25,13.5)});
+const slot=[null,null,null,null],SL=[[17,16.4,"run",15],[19,16.4,"run",15],[17,13.5,"sit",12.6],[19,13.5,"sit",12.6]];
+const busy=c=>c&&c.use===c.seq,hold=c=>{c.use=c.seq};
+function pose(c,type,x,z,ry,bx,bz){c.pose={type,x,z,ry,bx,bz,seq:c.seq}}
+const upd0=upd;upd=function(c,dt,t){const u=c.g.userData,p=c.pose;upd0(c,dt,t);
+ if(c===BS)bossCar.visible=BS.g.visible||BS.inside||!!driving||Math.hypot(bossCar.position.x+21.3,bossCar.position.z-3.6)<.3;
+ if(!p)return;const g=c.g;
+ if(p.seq!==c.seq){g.rotation.order="XYZ";g.rotation.x=0;g.position.y=0;if(Math.hypot(g.position.x-p.x,g.position.z-p.z)<.1)g.position.set(p.bx,0,p.bz);c.pose=null;return}
+ g.rotation.order="YXZ";g.position.x=p.x;g.position.z=p.z;g.rotation.y=p.ry;
+ if(p.type==="lie"){g.rotation.x=-Math.PI/2;g.position.y=.65}
+ else if(p.type==="run"){g.position.y=.2+Math.abs(Math.sin(t*9))*.06;[0,1].forEach(i=>{const s=Math.sin(t*9+i*Math.PI);u.lg[i].rotation.x=s*.8;u.kn[i].rotation.x=Math.max(0,-s)*1.3})}};
+async function gym(c){const i=slot.findIndex(q=>!busy(q));if(i<0||busy(c))return;const[x,z,type,bz]=SL[i],n=cancel(c);slot[i]=c;hold(c);c.mode="break";
+ if(!await at(c,x,bz,n))return;if(type==="run")pose(c,"run",x,z,0,x,bz);else if(!(await go(c,x,z,Math.PI,true)&&c.seq===n))return;
+ talk([[c,type==="run"?"Twenty minutes on the treadmill. 🏃":"Sitting out a round to catch my breath."]]);await sleep(14000);if(c.seq===n)work(c)}
+let patient=null;
+async function aid(c,h){if(busy(patient)||busy(c)||busy(h))return;const n=cancel(c),m=cancel(h);patient=c;hold(c);hold(h);c.mode=h.mode="break";
+ const [a,b]=await Promise.all([at(c,-15,13.2,n),at(h,-16,11.4,m)]);if(a&&b){pose(c,"lie",-15.3,12.4,Math.PI/2,-15,13.2);await talk([[h,"Lie down for a bit. Where does it hurt?"],[c,"Just a headache. Skipped breakfast."],[h,"Have some water and rest. I will tell your lead."],[c,"Thanks, that helps."]])}
+ await sleep(5000);if(c.seq===n)work(c);if(h.seq===m)work(h)}
+async function call(c){const n=cancel(c);c.mode="break";if(!await at(c,-7.6,13.8,n))return;await talk([[c,pick(["Good afternoon sir, sharing today's summary now.","Yes ma'am, the statement will reach you by evening.","No guarantees on returns sir, only our process."])]]);await sleep(3000);if(c.seq===n)work(c)}
 let turn=0;
-async function activity(){const list=P.filter(c=>free(c)&&["emp","mgr","boss"].includes(c.role)||free(c)&&c.exec);if(!list.length)return;const c=pick(list),k=turn++%3,a=ACT[k],n=cancel(c);c.mode="break";
- if(!await at(c,...a[turn%2],n))return;say(B2,c,a[3],2600);for(let i=0;i<4;i++){emote(c,a[2],1.5);await sleep(2000);if(c.seq!==n)return}work(c)}
-/* CEO goes out by car and returns */
+function activity(){const l=shuffle(P.filter(c=>free(c)&&!busy(c)&&(c.role==="emp"||c.role==="mgr")));if(l.length<2)return;const k=turn++%5;k===3?aid(l[0],l[1]):k===4?call(l[0]):gym(l[0])}
+/* conversations: each one is used once before any repeats */
+const deck=list=>{let d=[];return()=>{if(!d.length)d=shuffle(list);return d.pop()}};
+async function talk(lines){for(const [c,t] of lines){const n=c.seq;say(B2,c,t,3000);await sleep(3200);if(c.seq!==n)return}}
+const DESK=deck([["Did you eat?","Not yet. Ten more minutes."],["Can you check my numbers once?","Send it. Second row looks odd already.","Ha, you are right. Fixing."],["Who took my charger?","Check near the printer.","Found it. Sorry!"],["How was the weekend?","Cousin's wedding. I slept four hours.","Coffee is on me then."],["This mail is from the client?","Yes, reply before lunch."],["Traffic was terrible today.","Same. The signal near the flyover again."],["Are you free at three?","Till three thirty, yes.","Good, let us review the journal."],["My screen froze again.","Tell Imran before he goes for tea."],["Biryani or meals today?","Meals. I am being disciplined.","You said that yesterday!"],["Did the report go?","Sent, and copied you."],["I am nervous about the review.","Show what you learned. That is enough."],["It may rain this evening.","Then I am leaving on time."]]);
+const FLIRT=deck([["First week? You look less lost than I did.","Thanks. I am only pretending.","Pretend over coffee sometime? No pressure.","Maybe. After my training."],["That colour suits you.","Oh, thank you!","I will stop there before HR hears.","Good idea. She is right behind you."],["I can show you where the good tea is.","Is that your best line?","It is my only line.","Fine, one tea."],["Lunch today, if you like?","I have plans, sorry.","No problem at all. Welcome aboard."]]);
+let chatting=false,flirts=0;
+async function smallTalk(){if(chatting||!idle())return;const l=shuffle(EMP.filter(c=>free(c)&&c.act==="type"&&!busy(c)));if(l.length<2)return;chatting=true;await talk(DESK().map((t,i)=>[l[i%2],t]));chatting=false}
+async function flirt(){if(chatting||!idle())return;const fresh=EMP.slice(6).filter(free),old=EMP.slice(0,6).filter(free);if(!old.length)return;
+ const useCD=!itv&&(flirts%2===0||!fresh.length),b=useCD?CD:pick(fresh);if(!b)return;const a=pick(old),[x,z]=flirts++%2?[-30.8,15]:[-13,3];chatting=true;
+ const n=cancel(a),m=cancel(b);a.mode=b.mode="break";if(useCD){b.g.visible=true;b.g.position.set(-17,0,4.2)}
+ const r=await Promise.all([at(a,x-.5,z,n,Math.PI/2),at(b,x+.5,z,m,-Math.PI/2)]);if(r[0]&&r[1])await talk(FLIRT().map((t,i)=>[i%2?b:a,t]));
+ if(a.seq===n)work(a);if(b.seq===m){if(useCD){if(!itv)b.g.visible=false}else work(b)}chatting=false}
+setInterval(smallTalk,9000);setInterval(flirt,70000);
+/* CEO walks to the entrance, the car comes to him, he gets in */
 let out=false;
-async function ceoTrip(){if(out||!idle()||!free(BS))return;out=true;const aid=arrivalId,n=cancel(BS),ok=()=>aid===arrivalId&&BS.seq===n;BS.mode="out";
- try{say(B2,BS,"Client visit. I will be back soon.",3000);if(!await at(BS,-16.5,4.2,n)||!await at(BS,-20,4.2,n))return;BS.g.visible=false;BS.inside=false;DR.g.visible=false;followTarget=bossCar;setView("Follow");
- await drive([[-29.4,-6],[-23.5,-6],[-21.3,3.6],[-23.5,9],[-23.5,19]],5);await sleep(6000);if(!ok())return;
- await drive([[-23.5,19],[-23.5,9],[-21.3,3.6]],5);if(!ok())return;BS.g.visible=true;BS.g.position.set(-20,0,4.2);say(B,BS,"Back. Good meeting outside.",3000);await enter(BS,n,aid);setView("All");
- await drive([[-21.3,3.6],[-23.5,-6],[-29.4,-6]],4);if(aid===arrivalId)show(DR,-26.5,-7.6,Math.PI/2)}finally{out=false}}
+async function ceoTrip(){if(out||!idle()||!free(BS))return;out=true;const aid_=arrivalId,n=cancel(BS),ok=()=>aid_===arrivalId&&BS.seq===n;BS.mode="out";
+ try{talk([[BS,"Client visit. Please bring the car to the entrance."]]);if(!await at(BS,-16.5,4.2,n)||!await at(BS,-20,4.2,n))return;setView("Entry");DR.g.visible=false;
+ await drive([[-29.4,-6],[-23.5,-6],[-21.3,-2],[-21.3,3.6]],5);if(!ok()||!await at(BS,-20.4,3.6,n,-Math.PI/2))return;await sleep(800);if(!ok())return;BS.g.visible=false;BS.inside=false;followTarget=bossCar;setView("Follow");
+ await drive([[-21.3,3.6],[-23.5,9],[-23.5,19]],4);await sleep(6000);if(!ok())return;
+ await drive([[-23.5,19],[-23.5,9],[-21.3,3.6]],5);if(!ok())return;BS.g.visible=true;BS.g.position.set(-20,0,4.2);await enter(BS,n,aid_);setView("All");
+ await drive([[-21.3,3.6],[-23.5,-6],[-29.4,-6]],4);if(aid_===arrivalId)show(DR,-26.5,-7.6,Math.PI/2)}finally{out=false}}
 /* permission and leave, with a colleague covering */
 async function absent(full){const l=EMP.filter(free);if(l.length<3)return;const c=pick(l),h=pick(l.filter(x=>x!==c)),n=cancel(c),aid=arrivalId;
  say(B,c,full?"I am on leave. My work is handed over.":"Permission for one hour, please.",3000);say(B2,h,"No problem, I will cover "+c.n+"'s work.",3000);c.mode="leave";c.gone=true;
@@ -1410,12 +1441,32 @@ const arr0=arrival;arrival=function(){reopen();return arr0()};const skip1=skipAr
 /* stories */
 const ST2=[["💔 The love cheater","Vikram was quick with trades and quicker with promises. He told Tara he stayed late for swing charts. He told a friend from another firm the same thing. For three months both believed him. Then one lunch, Tara saw his phone light up with a heart and a name that was not hers. She did not shout. She asked one question, listened to the long answer, and said, “A stop-loss exists for this.” She moved her chair, kept her work clean and never covered for him again. Vikram learned that trust, once it gaps down, does not recover on apology alone."],
 ["🌧 The breakup guy","Rohan arrived with red eyes on a Monday. Five years had ended with one short message. He missed two sector moves and stared at the same candle for an hour. Meera noticed and cut his position limit, not to punish him but to protect him. Aarav brought tea and said nothing clever. Isha told him to write it in a notebook instead of checking her profile. Weeks passed. One evening Rohan stayed for table tennis and laughed at a bad serve. It was not a cure. It was a start, and he took it."],
-["🔥 The motivation guy","Farhan joined as a fresher who was afraid to ask questions. His first week, he mixed up two order types and wanted to resign. Kabir showed him his own old journal, full of mistakes underlined in red. “Everyone here has a page like this,” he said. Farhan started arriving early, noted one lesson a day and read it before the bell. By the next quarter he was the one telling new joinees that a bad day is data, not a verdict. Imran now quotes him when the server fails."]];
-const box=document.createElement("div");box.style.cssText="position:fixed;inset:8% 8%;z-index:20;overflow:auto;padding:20px;border-radius:14px;background:#0b1020f7;color:#fff;line-height:1.6;display:none";
-box.innerHTML="<button>Close</button>"+ST2.map(s=>"<h3>"+s[0]+"</h3><p>"+s[1]+"</p>").join("");document.body.appendChild(box);box.firstChild.onclick=()=>box.style.display="none";
+["🔥 The motivation guy","Arjun joined as a fresher who was afraid to ask questions. His first week, he mixed up two order types and wanted to resign. Kabir showed him his own old journal, full of mistakes underlined in red. “Everyone here has a page like this,” he said. Farhan started arriving early, noted one lesson a day and read it before the bell. By the next quarter he was the one telling new joinees that a bad day is data, not a verdict. Imran now quotes him when the server fails."]];
+const panel=document.createElement("div");panel.style.cssText="position:fixed;inset:8% 8%;z-index:20;overflow:auto;padding:20px;border-radius:14px;background:#0b1020f7;color:#fff;line-height:1.6;display:none";
+panel.innerHTML="<button>Close</button>"+ST2.map(s=>"<h3>"+s[0]+"</h3><p>"+s[1]+"</p>").join("");document.body.appendChild(panel);panel.firstChild.onclick=()=>panel.style.display="none";
 /* buttons and timers */
 const bar=$("aArr").parentNode;
-[["🏋 Activity",activity],["🚘 CEO trip",ceoTrip],["🕐 Permission",()=>absent(false)],["🌴 Leave",()=>absent(true)],["🖥 Server issue",serverDown],["🌙 Close office",closeOffice],["📖 Long stories",()=>box.style.display="block"]].forEach(([t,f])=>{const b=bar.appendChild(document.createElement("button"));b.className=$("aArr").className;b.type="button";b.textContent=t;b.onclick=f});
+[["🏋 Activity",activity],["🚘 CEO trip",ceoTrip],["🕐 Permission",()=>absent(false)],["🌴 Leave",()=>absent(true)],["🖥 Server issue",serverDown],["🌙 Close office",closeOffice],["📖 Long stories",()=>panel.style.display="block"]].forEach(([t,f])=>{const b=bar.appendChild(document.createElement("button"));b.className=$("aArr").className;b.type="button";b.textContent=t;b.onclick=f});
+/* story characters act out their stories */
+const PLAY=[
+[["Vikram","Tara"],[[0,"Staying late for swing charts again, Tara.","nod"],[1,"Then whose heart is on your phone?","shake"],[0,"It is not what you think…","shake"],[1,"A stop-loss exists for this. Goodbye.","wave"]]],
+[["Rohan","Aarav","Meera"],[[0,"Five years, ended in one message.","shake"],[1,"Have some tea. I am here.","nod"],[2,"I have cut your position limit. Take it slow.","nod"],[0,"Thank you. Maybe one game of table tennis.","wave"]]],
+[["Arjun","Kabir"],[[0,"I mixed up two orders. Maybe I should resign.","shake"],[1,"Read my old journal. Full of red marks.","nod"],[0,"One lesson a day. I can do that.","nod"],[1,"A bad day is data, not a verdict.","cheer"]]]];
+let playing=false,nextStory=0;
+async function play(k){const [names,lines]=PLAY[k],c=names.map(n=>P.find(q=>q.n===n));
+ if(playing||!idle()||!c.every(free)){if(!playing)say(B2,GD,names.join(" and ")+" are busy. Try again shortly.",2500);return}
+ playing=true;panel.style.display="none";const n=c.map(cancel),ok=()=>c.every((q,i)=>q.seq===n[i]);
+ try{c.forEach(q=>q.mode="break");const spot=[[-2.4,12.7],[3,12.7],[8,12.7]][k];setView("Café");
+ const r=await Promise.all(c.map((q,i)=>at(q,spot[0]+i*1.1-1,spot[1],n[i],i?-Math.PI/2:Math.PI/2)));
+ if(r.every(Boolean))for(const [i,t,e] of lines){if(!ok())break;say(B,c[i],t,3200);emote(c[i],e,2.5);await sleep(3600)}}
+ finally{c.forEach((q,i)=>{if(q.seq===n[i])work(q)});playing=false;setView("All")}}
+panel.querySelectorAll("h3").forEach((t,k)=>{const b=document.createElement("button");b.textContent="▶ Act it out";b.style.marginLeft="10px";b.onclick=()=>play(k);t.appendChild(b)});
+setInterval(()=>{if(idle()&&!playing)play(nextStory++%3)},110000);
+/* button order, grouped by purpose */
+const order=(id,groups)=>{const el=$(id),all=[...el.querySelectorAll("button")],used=new Set;
+ groups.forEach((g,gi)=>{let first=true;g.forEach(k=>{const b=all.find(x=>!used.has(x)&&x.textContent.toLowerCase().includes(k.toLowerCase()));if(!b)return;used.add(b);if(first&&gi)b.style.marginLeft="18px";first=false;b.parentNode.appendChild(b)})})};
+setTimeout(()=>{order("views",[["All","Floor","Follow"],["Parking","Entry","Reception","Lounge"],["CEO","Executive","Meeting","Training","Analysts"],["HR","Washroom","Café","Games","Gym","Smoking"]]);
+order("acts",[["arrival","Skip"," day","Back to work","Close office"],["Market desk","Reports","Class"],["Lunch","Break time","Activity","Permission","Leave","CEO trip"],["Staff","Office stories","Long stories","Server issue"],["Music","trees","Lite"]])},0);
 setInterval(()=>idle()&&activity(),12000);setInterval(()=>idle()&&ceoTrip(),150000);setInterval(()=>idle()&&absent(Math.random()<.3),80000)}
 </script>
 </body></html>
