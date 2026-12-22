@@ -1414,9 +1414,8 @@ const ST2=[["💔 The love cheater","Vikram was quick with trades and quicker wi
 const box=document.createElement("div");box.style.cssText="position:fixed;inset:8% 8%;z-index:20;overflow:auto;padding:20px;border-radius:14px;background:#0b1020f7;color:#fff;line-height:1.6;display:none";
 box.innerHTML="<button>Close</button>"+ST2.map(s=>"<h3>"+s[0]+"</h3><p>"+s[1]+"</p>").join("");document.body.appendChild(box);box.firstChild.onclick=()=>box.style.display="none";
 /* buttons and timers */
-const bar=document.createElement("div");bar.className="row";bar.style.flexWrap="wrap";
-[["🏋 Activity",activity],["🚘 CEO trip",ceoTrip],["🕐 Permission",()=>absent(false)],["🌴 Leave",()=>absent(true)],["🖥 Server issue",serverDown],["🌙 Close office",closeOffice],["📖 Stories",()=>box.style.display="block"]].forEach(([t,f])=>{const b=bar.appendChild(document.createElement("button"));b.textContent=t;b.onclick=f});
-$("run").parentNode.after(bar);
+const bar=$("aArr").parentNode;
+[["🏋 Activity",activity],["🚘 CEO trip",ceoTrip],["🕐 Permission",()=>absent(false)],["🌴 Leave",()=>absent(true)],["🖥 Server issue",serverDown],["🌙 Close office",closeOffice],["📖 Long stories",()=>box.style.display="block"]].forEach(([t,f])=>{const b=bar.appendChild(document.createElement("button"));b.className=$("aArr").className;b.type="button";b.textContent=t;b.onclick=f});
 setInterval(()=>idle()&&activity(),12000);setInterval(()=>idle()&&ceoTrip(),150000);setInterval(()=>idle()&&absent(Math.random()<.3),80000)}
 </script>
 </body></html>
