@@ -84,6 +84,18 @@ body.clean .zoom{display:none}@media (pointer:coarse){.zoom{display:none}}
 .spd input::-moz-range-track{height:4px;border-radius:4px;background:rgba(255,255,255,.12)}
 .spd input::-moz-range-progress{height:4px;border-radius:4px;background:#2f6bff}
 .spd input::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#2f6bff}
+#npc h4{margin:10px 0 4px;font-size:.72rem;color:#8fa3cc}#npc .up{color:#2fe0a0}#npc .dn{color:#ff6b6b}
+#npc .bar{position:sticky;bottom:-12px;background:#0e1528;padding:6px 0;display:flex;flex-wrap:wrap}
+#npc.desk[style*="block"]{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;align-content:start}#npc.desk>b,#npc.desk>p,#npc.desk>input,#npc.desk>.grp{grid-column:1/-1}#npc.desk>button{margin:0}
+#npc .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}#npc .people button{margin:0;text-align:left}#npc .people strong,#npc .people small{display:block}#npc .people small{opacity:.65;font-size:.68rem}
+.viz .big{padding:10px;border-radius:10px;background:#ffffff12;font-size:1.05rem;font-weight:700;text-align:center;white-space:pre-wrap}
+.viz .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin:6px 0}.viz .tile{background:#ffffff0f;border-radius:10px;padding:7px 9px}.viz .tile small{display:block;font-size:.66rem;color:#8fa3cc}
+.viz .br,.viz .sp{display:grid;grid-template-columns:minmax(70px,26%) 1fr auto;gap:8px;align-items:center;font-size:.72rem;margin:3px 0}.viz .sp{grid-template-columns:70px 1fr}
+.viz .br>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.viz .br>b{min-width:62px;text-align:right}
+.viz .tr{position:relative;height:10px;background:#ffffff0d;border-radius:5px}.viz .br i{position:absolute;top:0;bottom:0;border-radius:3px}.viz i.up{background:#1fae7c}.viz i.dn{background:#d9505a}.viz i.mid{background:#66708a}
+.viz .stack{display:flex;height:20px;border-radius:6px;overflow:hidden}.viz .stack i{font-style:normal;font-size:.66rem;line-height:20px;text-align:center;color:#fff;white-space:nowrap;overflow:hidden}
+.viz .oi{display:grid;grid-template-columns:1fr 64px 1fr;gap:6px;align-items:center;text-align:center;font-size:.7rem;margin:2px 0}.viz .oi .tr{display:flex}.viz .oi .l{justify-content:flex-end}.viz .oi i{border-radius:3px}
+.viz .gauge{position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,#1fae7c 0 43%,#c99a2e 43% 60%,#d9505a 60%)}.viz .gauge i{position:absolute;top:-4px;width:4px;height:20px;margin-left:-2px;background:#eaf0ff;border-radius:2px}
 </style></head><body>
 <div class="ttl">🏢 Trading Office <span id="live" class="pill">connecting</span><small>Tap a person to talk · tap a desk for a task · 2 fingers to zoom and move</small></div>
 <div class="top"><span id="mood" class="pill calm">🙂</span><span id="week" class="pill"></span><span id="sess" class="pill" style="align-self:flex-start;font-size:.7rem;margin:0"></span><div id="views"></div><div id="acts"><button id="aArr">🚘 CEO arrival</button><button id="aSkip">⏭ Skip</button><button id="aBrk">💬 Break time</button><button id="aWork">💼 Back to work</button></div></div>
@@ -679,7 +691,7 @@ calendar();
 let talking=null,talkSeq=0;
 function closeTalk(back=true){const c=talking;talking=null;$("npc").style.display="none";if(!c)return;c.talk=false;if(!back||c.seq!==talkSeq)return;
  if(c===GD||c===DR||c===RC||c.role==="helper"||c.stand){c.mode="idle";go(c,c.home.x,c.home.z,c.home.face,c===RC)}else if(c===CD){go(c,-20,4.2,null).then(()=>c.gone=true)}else work(c)}
-function dialog(c,text,opts){const d=$("npc");d.style.display="block";d.innerHTML="<b></b><p></p>";d.firstChild.textContent=c.n+" · "+c.r;d.children[1].textContent=text;
+function dialog(c,text,opts){const d=$("npc");d.style.display="block";d.className="";d.innerHTML="<b></b><p></p>";d.firstChild.textContent=c.n+" · "+c.r;d.children[1].textContent=text;
  opts.concat([["Back to work",()=>closeTalk()]]).forEach(o=>{const b=document.createElement("button");b.textContent=o[0];b.onclick=o[1];d.appendChild(b)})}
 async function answer(c,opts,style){const n=talkSeq;dialog(c,"Checking the chart…",opts);let t;
  try{const sym=ctx.pick&&ctx.pick.symbol||"NIFTY 50",iv=style==="Intraday"?"15m":"1d",d=await getChart(sym,iv),a=d.candles,x=a[a.length-1];
@@ -705,7 +717,7 @@ mb.onclick=()=>{if(tune){clearInterval(tune);tune=0;mb.textContent="🎵 Music";
  tune=setInterval(()=>{const o=au.createOscillator(),g=au.createGain(),t=au.currentTime;o.frequency.value=[262,330,392,440,392,330,294,349][ni++%8];g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+.9);o.connect(g);g.connect(au.destination);o.start(t);o.stop(t+1)},480)};
 /* waiting visitors: read and discuss */
 const RSEAT=[[-17.45,-.4,Math.PI/2],[-17.45,.8,Math.PI/2],[-14.9,-3.3,0],[-17.45,-1.6,Math.PI/2],[-16,-3.3,0]].map(([x,z,face])=>({x,z,face}));
-const VIS=[["Anil",false,0xc68e6a],["Farah",true,0xe5b08a],["Joseph",false,0xa86f48]].map((a,i)=>{const s=RSEAT[i],c=person(a[0],"Visitor",24+i,a[2],0x1a120c,a[1],"visitor",s);c.g.visible=false;c.g.position.set(-18.5,0,4.2);c.seat=s;return c});
+const VIS=[["Vivek",false,0xc68e6a],["Farah",true,0xe5b08a],["Joseph",false,0xa86f48]].map((a,i)=>{const s=RSEAT[i],c=person(a[0],"Visitor",24+i,a[2],0x1a120c,a[1],"visitor",s);c.g.visible=false;c.g.position.set(-18.5,0,4.2);c.seat=s;return c});
 async function visitorTrip(c){c.busy=true;const n=cancel(c);c.g.position.set(-18.5,0,4.2);c.g.visible=c.inside=true;c.speed=1.8;const ok=()=>c.seq===n,s=c.seat;
  if(await go(c,-13.7,.3+(c.idx%3)*.6,Math.PI/2)&&ok()){say(B2,c,"Good morning, I have an appointment.",2500);await sleep(2600);say(B2,RC,"Welcome! Please take a seat. You can read while you wait.",3000);await sleep(2000)}
  if(ok()&&await go(c,-16.3,-.9,Math.PI/2)&&ok()){await sleep(900);c.act="carry";if(await go(c,s.x,s.z,s.face,true)&&ok()){c.act="read";await sleep(70000)}}
@@ -758,10 +770,11 @@ let lastSess="";
 function tickSession(){const [txt,cls]=session(),el=$("sess");el.textContent="🔔 "+txt;el.className="pill "+cls;if(lastSess&&lastSess!==txt)say(B2,MG,"Team, update: "+txt+".",4000);lastSess=txt}
 tickSession();setInterval(tickSession,15000);
 /* ---------- staff finder ---------- */
-function staffList(){closeTalk();const d=$("npc");d.style.display="block";d.innerHTML="<b>Who do you want to find?</b><p></p>";
- const add=(t,fn)=>{const b=document.createElement("button");b.textContent=t;b.onclick=fn;d.appendChild(b)};
- add("✕ Close",()=>d.style.display="none");
- P.filter(c=>!c.gone).forEach(c=>add(c.n+" · "+c.r+(c.notice?" 📄":""),()=>{d.style.display="none";if(c.gone)return;setView("Follow");followTarget=c.g;tapPerson(c)}))}
+function staffList(){closeTalk();const d=$("npc");d.style.display="block";d.className="staff";d.innerHTML="<b>Who do you want to find?</b><p></p>";
+ const G=[["Leadership",c=>c.role==="boss"||c.role==="mgr"],["Trading desk",c=>c.role==="emp"&&!c.style&&!/^HR|Applicant/.test(c.r)],["Analysts",c=>c.style],["HR and reception",c=>/^HR|Applicant|Receptionist/.test(c.r)],["Support staff",c=>["guard","driver","helper","cleaner","clerk","tech"].includes(c.role)],["Visitors",c=>c.role==="visitor"]];
+ G.forEach(([t,fn])=>{const list=P.filter(c=>!c.gone&&fn(c));if(!list.length)return;d.appendChild(document.createElement("h4")).textContent=t+" ("+list.length+")";const g=d.appendChild(document.createElement("div"));g.className="people";
+  list.forEach(c=>{const x=g.appendChild(document.createElement("button"));x.appendChild(document.createElement("strong")).textContent=c.n+(c.notice?" 📄":"");x.appendChild(document.createElement("small")).textContent=c.r;x.onclick=()=>{d.style.display="none";if(c.gone)return;setView("Follow");followTarget=c.g;tapPerson(c)}})});
+ const bar=d.appendChild(document.createElement("div"));bar.className="bar";const x=bar.appendChild(document.createElement("button"));x.textContent="✕ Close";x.onclick=()=>d.style.display="none"}
 const sb=document.createElement("button");sb.textContent="👥 Staff";sb.onclick=staffList;$("acts").prepend(sb);
 /* ---------- real office day: clocks, dealing-room kit, daily schedule ---------- */
 const nowMin=()=>{if(sim!=null)return sim;const [h,m]=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date()).split(":");return +h*60+ +m};
@@ -1096,9 +1109,31 @@ async function ask(c,kind,back){const n=talkSeq,nav=[["← Back",back],["↻ Ref
  if(talking!==c||talkSeq!==n)return;
  talkPanel(c,r.title+(r.asof?" · "+r.asof:"")+"\n"+r.lines.join("\n"),nav,SYMKIND.includes(kind));const d=$("npc");
  r.tables.forEach(t=>{if(!t.rows.length)return;const w=document.createElement("div"),tb=document.createElement("table"),cp=document.createElement("caption");w.className="tw";cp.textContent=t.title;tb.appendChild(cp);
-  [t.cols,...t.rows].forEach((row,ri)=>{const tr=tb.insertRow();row.forEach(v=>{const cell=document.createElement(ri?"td":"th");cell.textContent=v;tr.appendChild(cell)})});w.appendChild(tb);d.insertBefore(w,d.querySelector("button"))});d.scrollTop=0}
+  [t.cols,...t.rows].forEach((row,ri)=>{const tr=tb.insertRow();row.forEach(v=>{const cell=document.createElement(ri?"td":"th");cell.textContent=v;tr.appendChild(cell)})});w.appendChild(tb);d.insertBefore(w,d.querySelector("button"));tb.querySelectorAll("td").forEach(x=>{const v=x.textContent;if(/^\+[\d.]|^(Long buildup|Short covering|Premium)$/.test(v))x.className="up";else if(/^-[\d.]|^(Short buildup|Long unwinding|Discount)$/.test(v))x.className="dn"})});
+ viz(kind,r,d);const bar=mkEl("div","bar");d.querySelectorAll(":scope>button").forEach(b=>bar.appendChild(b));d.appendChild(bar);d.scrollTop=0}
+/* quick visuals drawn from the report's own lines and tables */
+const mkEl=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const nv=v=>parseFloat(String(v).replace(/[,%]/g,""));
+function viz(kind,r,d){const box=mkEl("div","viz"),text=r.lines.join(" ");
+ const head=t=>box.appendChild(mkEl("h4","",t));
+ const tiles=a=>{const g=box.appendChild(mkEl("div","tiles"));a.forEach(([l,v,tone])=>{const k=g.appendChild(mkEl("div","tile "+(tone||"")));k.append(mkEl("small","",l),mkEl("strong","",v))})};
+ const bars=(t,rows)=>{rows=rows.filter(a=>!isNaN(a[1]));if(!rows.length)return;head(t);const max=Math.max(...rows.map(a=>Math.abs(a[1])))||1;
+  rows.forEach(([l,v,shown])=>{const w=box.appendChild(mkEl("div","br")),tr=mkEl("div","tr"),i=mkEl("i",v<0?"dn":"up");i.style.width=Math.abs(v)/max*50+"%";i.style[v<0?"right":"left"]="50%";tr.appendChild(i);w.append(mkEl("span","",l),tr,mkEl("b",v<0?"dn":"up",shown))})};
+ const split=(label,parts)=>{const sum=parts.reduce((a,p)=>a+(p[1]||0),0);if(!sum)return;const w=box.appendChild(mkEl("div","sp"));w.appendChild(mkEl("span","",label));const tr=w.appendChild(mkEl("div","stack"));
+  parts.forEach(([n,v,c])=>{const i=tr.appendChild(mkEl("i",c,v/sum>.16?n+" "+Math.round(v/sum*100)+"%":""));i.style.width=v/sum*100+"%";i.title=n+" "+v.toLocaleString("en-IN")})};
+ if(kind==="gap"){const m=text.match(/opening: (GAP UP|GAP DOWN|FLAT) \(([^ ]+) pts, ([^)]+)\)/);if(m){box.appendChild(mkEl("div","big "+(m[1]==="GAP UP"?"up":m[1]==="FLAT"?"":"dn"),(m[1]==="GAP UP"?"▲ ":m[1]==="FLAT"?"◆ ":"▼ ")+m[1]+"  "+m[2]+" pts ("+m[3]+")"))}
+  const n=text.match(/GIFT ([\d,.]+) \| near future prev close ([\d,.]+) \| Nifty spot prev close ([\d,]+\.\d+)/);if(n)tiles([["GIFT Nifty",n[1]],["Future prev close",n[2]],["Spot prev close",n[3]]])}
+ if(kind==="vix"){const m=text.match(/VIX ([\d.]+)/),p=text.match(/±([\d.]+)% = ±([\d,]+)/);if(m){head("Fear level (0 to 30)");const g=box.appendChild(mkEl("div","gauge")),pin=g.appendChild(mkEl("i"));pin.style.left=Math.min(100,+m[1]/30*100)+"%";tiles([["India VIX",m[1],+m[1]>18?"dn":+m[1]<13?"up":""],["One-day move",p?"±"+p[2]+" pts":"–"]])}}
+ let charts=0;r.tables.forEach(t=>{if(!t.rows.length)return;const col=n=>t.cols.indexOf(n),val=n=>{const row=t.rows.find(a=>a[0]===n);return row?nv(row[1])||0:0};
+  if(t.title==="Capital market"){head("Market breadth");split("Stocks",[["Up",val("Advances"),"up"],["Flat",val("Unchanged"),"mid"],["Down",val("Declines"),"dn"]]);split("52 week",[["High",val("52W High"),"up"],["Low",val("52W Low"),"dn"]]);split("Circuit",[["Upper",val("Upper Circuit"),"up"],["Lower",val("Lower Circuit"),"dn"]])}
+  else if(t.title.startsWith("Cash market"))bars("Cash market net (₹ Cr): right = buying, left = selling",t.rows.map(a=>[a[0],nv(a[4]),a[4]]));
+  else if(col("Long %")>=0){head("Index futures: long vs short");t.rows.forEach(a=>split(a[0],[["Long",nv(a[1]),"up"],["Short",nv(a[2]),"dn"]]))}
+  else if(col("CE OI")>=0){head("Open interest by strike: call (left) and put (right)");const max=Math.max(...t.rows.map(a=>Math.max(nv(a[0])||0,nv(a[8])||0)))||1;
+   t.rows.forEach(a=>{const w=box.appendChild(mkEl("div","oi")),side=(v,c)=>{const tr=mkEl("div","tr "+c),i=tr.appendChild(mkEl("i",c==="l"?"dn":"up"));i.style.width=(nv(v)||0)/max*100+"%";tr.title=v;return tr};w.append(side(a[0],"l"),mkEl("span","",a[4]),side(a[8],"r"))})}
+  else{const k=t.cols.findIndex(c=>/^(chg|chg %|gap|distance|points|net ₹ cr|oi \/ mwpl)$/i.test(c));if(k>=0&&charts++<3)bars(t.title+" · "+t.cols[k],t.rows.slice(0,8).map(a=>[a[0],nv(a[k]),a[k]]))}});
+ if(box.childNodes.length)d.insertBefore(box,d.querySelector(".tw")||d.querySelector("button"))}
 function menu(c,all){const show=()=>menu(c,all),o=[];
- if(all){talkPanel(c,"Market desk. Pick a report for the session you are in.",[],true);const d=$("npc"),last=d.querySelector("button");
+ if(all){talkPanel(c,"Market desk. Pick a report for the session you are in.",[],true);const d=$("npc"),last=d.querySelector("button");d.className="desk";
   PHASES.forEach(([t,ks])=>{const h=document.createElement("span");h.className="grp";h.textContent=t.toUpperCase();d.insertBefore(h,last);ks.forEach(k=>{const b=document.createElement("button");b.textContent=RL[k];b.onclick=()=>ask(c,k,show);d.insertBefore(b,last)})});return}
  kinds(c).forEach(k=>o.push([RL[k],()=>ask(c,k,show)]));
  if(c.style)o.push(["My "+c.style.toLowerCase()+" view",()=>answer(c,[["← Back",show]],c.style)]);
