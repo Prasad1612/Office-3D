@@ -44,6 +44,28 @@ select,input{font:inherit;padding:7px;border-radius:8px;border:1px solid rgba(12
 body.clean .ttl,body.clean .top,body.clean #hud{display:none}#eye{top:calc(58px + env(safe-area-inset-top,0px))}.ctl{top:calc(108px + env(safe-area-inset-top,0px))}
 #acts button{background:rgba(32,70,170,.92)!important}#views button:not(.on){background:rgba(16,24,48,.92)!important}
 .ttl{background:rgba(10,14,30,.68);padding:6px 10px;border-radius:12px;left:8px}
+/* aligned header */
+:root{--cw:0px}
+.top{top:calc(8px + env(safe-area-inset-top,0px));left:10px;right:calc(64px + var(--cw));gap:8px;pointer-events:none}
+.top>*{pointer-events:none}.top button{pointer-events:auto}
+#head{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#head .ttl{position:static;pointer-events:auto}#head .pill{align-self:center!important;margin:0!important;font-size:.72rem!important;padding:5px 11px}
+#views,#acts{flex-wrap:wrap;align-items:center;pointer-events:auto}
+#views::before,#acts::before{content:"VIEW";flex:none;width:44px;text-align:center;padding:4px 0;border-radius:8px;background:rgba(10,14,30,.82);color:#cfe0ff;font-size:.62rem;font-weight:700;letter-spacing:.08em}#acts::before{content:"DO"}
+#views button,#acts button{height:30px;padding:0 12px;white-space:nowrap}
+.fab{right:calc(12px + var(--cw))}#chatb{top:calc(108px + env(safe-area-inset-top,0px))}.ctl{top:calc(158px + env(safe-area-inset-top,0px));right:calc(12px + var(--cw))}
+.hud,#npc{right:calc(8px + var(--cw))}
+/* chat log */
+#log{position:absolute;top:0;right:0;bottom:0;width:320px;z-index:8;display:none;flex-direction:column;background:#0e1528;color:#eaf0ff;border-left:1px solid #2a3760}
+body.chat #log{display:flex}body.chat{--cw:320px}
+#log header{display:flex;align-items:center;gap:6px;padding:10px;border-bottom:1px solid #2a3760}#log header b{flex:1}#log header small{color:#8fa3cc;font-weight:400}
+#log header button{border:1px solid #3a4a7a;background:transparent;color:#eaf0ff;border-radius:8px;padding:4px 9px;font:inherit;font-size:.72rem}
+#list{flex:1;overflow-y:auto;padding:8px;overscroll-behavior:contain}
+#list div{padding:6px 9px;margin-bottom:6px;border-radius:10px;background:#18213d;font-size:.78rem;overflow-wrap:anywhere}
+#list div b{font-size:.7rem;color:#7fb0ff}#list div time{float:right;font-size:.64rem;color:#8fa3cc}#list div p{margin:2px 0 0;white-space:pre-line}
+@media (min-width:701px){#views,#acts{position:relative;padding-left:52px}#views::before,#acts::before{position:absolute;left:0;top:4px}}
+@media (max-width:700px){body.chat{--cw:0px}#log{width:86vw;top:30%;border-radius:14px 0 0 0}#views,#acts{flex-wrap:nowrap}#views::before,#acts::before{display:none}}
+body.clean{--cw:0px}body.clean #log{display:none}
 </style></head><body>
 <div class="ttl">🏢 Trading Office <span id="live" class="pill">connecting</span><small>Tap a person to talk · tap a desk for a task · 2 fingers to zoom and move</small></div>
 <div class="top"><span id="mood" class="pill calm">🙂</span><span id="week" class="pill"></span><span id="sess" class="pill" style="align-self:flex-start;font-size:.7rem;margin:0"></span><div id="views"></div><div id="acts"><button id="aArr">🚘 CEO arrival</button><button id="aSkip">⏭ Skip</button><button id="aBrk">💬 Break time</button><button id="aWork">💼 Back to work</button></div></div>
@@ -400,7 +422,8 @@ async function meeting(){if(arriving)skipArrival();running=false;setRun();const 
  if(my===tok){B.style.opacity=0;if(groups.includes(g))disband(g);setView("All")}}
 /* ---------- camera ---------- */
 const VIEWS={All:[-4,5,68],Floor:[0,-3,26],Entry:[-21,4,19],CEO:[14,-8,13],Meeting:[13,8,16],Games:[-13,-8,17],"Café":[0,9,16],Follow:[0,0,17],Parking:[-28,0,21],Reception:[-13,0,13],Lounge:[-13.5,18,15],Washroom:[-4.5,18,15],HR:[4.5,15.5,15],Analysts:[13,18,19]};
-const portrait=()=>innerWidth<innerHeight;
+const VW=()=>innerWidth-(innerWidth>700&&document.body.classList.contains("chat")&&!document.body.classList.contains("clean")?320:0);
+const portrait=()=>VW()<innerHeight;
 let az=.55,el=.72,dist=50,view="All",followTarget=null;const tg=new T.Vector3(-6,.8,0),goal={x:-6,z:0,d:0};
 function setView(n){view=n;goal.x=VIEWS[n][0];goal.z=VIEWS[n][1];goal.d=VIEWS[n][2]*(portrait()?1.55:1);if(n!=="Follow")followTarget=null;[...$("views").children].forEach(b=>b.classList.toggle("on",b.textContent===n))}
 Object.keys(VIEWS).forEach(n=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>setView(n);$("views").appendChild(b)});
@@ -417,7 +440,7 @@ function tapPerson(c){if(!arriving){talk(c);return}selA=c;if(c===GD){emote(c,"sa
  if(c.group){disband(c.group,"Sure sir, getting back to work. 👍");return}
  if(c.act!=="type"){work(c,600);emote(c,"wave",.8);say(B2,c,"Yes sir, starting work.");return}
  emote(c,"wave",1.4);c.calm=20;say(B2,c,"Yes? Tap the floor to send me somewhere. ("+c.look.name+")")}
-function tap(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);rc.setFromCamera(ndc,C);const all=rc.intersectObjects(hits.concat(floors),false).filter(h=>h.object.parent.visible);const h=all.find(a=>a.object.userData.pi!=null)||all[0];if(!h)return;const u=h.object.userData;
+function tap(x,y){ndc.set(x/VW()*2-1,-(y/innerHeight)*2+1);rc.setFromCamera(ndc,C);const all=rc.intersectObjects(hits.concat(floors),false).filter(h=>h.object.parent.visible);const h=all.find(a=>a.object.userData.pi!=null)||all[0];if(!h)return;const u=h.object.userData;
  if(u.pi!=null)tapPerson(P[u.pi]);
  else if(u.st!=null)userVisit(u.st);
  else if(u.floor&&selA&&!arriving&&selA!==DR){const c=selA,my=cancel(c);c.mode="manual";go(c,h.point.x,h.point.z,null).then(async ok=>{if(!ok)return;await sleep(6000);if(c.seq===my){c===GD?go(c,c.home.x,c.home.z,c.home.face):work(c)}});selA=null}}
@@ -463,8 +486,8 @@ function upd(c,dt,t){const g=c.g,u=g.userData;if(!g.visible)return;let mv=false;
  u.shades.visible=c.role==="boss"&&(arriving||view==="Entry");
  const face=c.role==="boss"?"😎":c.role==="guard"||c.role==="driver"?"":c.calm>0?"😌":mood==="bull"?"😎":mood==="bear"?"😰":"";
  const txt=(c.role==="boss"?"CEO":c.n)+(face?" "+face:"")+(PERSONA[c.n]?" "+PERSONA[c.n].i:"")+(c.notice?" 📄 notice":"");if(c.nm.textContent!==txt)c.nm.textContent=txt}
-function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();if(ctx.sym)showChart(ctx.sym,ctx.levels)}
-function scrn(x,y,z){V.set(x,y,z).project(C);return[(V.x*.5+.5)*innerWidth,(-V.y*.5+.5)*innerHeight,V.z<1&&Math.abs(V.x)<1.1&&Math.abs(V.y)<1.1]}
+function size(){R.setSize(VW(),innerHeight);C.aspect=VW()/innerHeight;C.updateProjectionMatrix();if(ctx.sym)showChart(ctx.sym,ctx.levels)}
+function scrn(x,y,z){V.set(x,y,z).project(C);return[(V.x*.5+.5)*VW(),(-V.y*.5+.5)*innerHeight,V.z<1&&Math.abs(V.x)<1.1&&Math.abs(V.y)<1.1]}
 function place(d,p){const k=p[2]?(p[0]|0)+","+(p[1]|0):"";if(d._k===k)return;d._k=k;d.style.display=p[2]?"block":"none";if(p[2]){d.style.left=(p[0]|0)+"px";d.style.top=(p[1]|0)+"px"}}
 function step(dt,t){P.forEach(c=>{if(c.gone)c.g.visible=false;upd(c,dt,t)});life(dt);office(dt);visits(dt);tea(dt);upkeep(dt);ride(dt);doorsAndGreet(dt);
  if(driving){const D=driving;D.d=Math.min(D.tot,D.d+D.v*dt);let r=D.d,i=0;while(i<D.lens.length-1&&r>D.lens[i]){r-=D.lens[i];i++}const a=D.pts[i],b=D.pts[i+1],k=D.lens[i]?r/D.lens[i]:1;bossCar.position.set(a[0]+(b[0]-a[0])*k,0,a[1]+(b[1]-a[1])*k);
@@ -484,7 +507,7 @@ function loop(now){requestAnimationFrame(loop);if(now-lastF<(lite?1000/30:1000/6
  LB.forEach(z=>{const p=scrn(z[1],z[2],z[3]);if(!z[0].classList.contains("zone"))p[2]=p[2]&&near;place(z[0],p)});
  const at=cur&&ST[ctx.stationNow];if(at){lamp.position.set(at.x,1.8,at.z);lamp.color.set(at.c)}lamp.intensity+=((at?1.8:0)-lamp.intensity)*dt*4;
  ST.forEach(s=>{if(s.ring.visible)s.ring.scale.setScalar(1+Math.sin(t*4)*.1)});
- [[B,bubA],[B2,bub2A]].forEach(a=>{if(a[1]){const p=scrn(a[1].g.position.x,2.5,a[1].g.position.z);a[0].style.left=Math.max(125,Math.min(innerWidth-125,p[0]))+"px";a[0].style.top=Math.max(190,Math.min(innerHeight*.6,p[1]))+"px"}});
+ [[B,bubA],[B2,bub2A]].forEach(a=>{if(a[1]){const p=scrn(a[1].g.position.x,2.5,a[1].g.position.z);a[0].style.left=Math.max(125,Math.min(VW()-125,p[0]))+"px";a[0].style.top=Math.max(190,Math.min(innerHeight*.6,p[1]))+"px"}});
  R.render(S,C)}
 
 /* ---------- new wing: rest room, makeup room, HR, analyst bay ---------- */
@@ -840,7 +863,7 @@ VIEWS.Training=[20.8,2,17];
 /* ---------- toggles: trees, performance ---------- */
 const treeB=document.createElement("button"),liteB=document.createElement("button");$("acts").prepend(treeB,liteB);
 function setTrees(on){trees.visible=on;treeB.textContent=on?"🌳 Hide trees":"🌳 Show trees";pref("to_trees",on?"1":"0");R.shadowMap.needsUpdate=true}
-function setLite(on){lite=on;pref("to_lite",on?"1":"0");sun.castShadow=!on;R.setPixelRatio(on?1:Math.min(devicePixelRatio,1.5));R.setSize(innerWidth,innerHeight);liteB.textContent=on?"⚡ Lite: on":"✨ Lite: off"}
+function setLite(on){lite=on;pref("to_lite",on?"1":"0");sun.castShadow=!on;R.setPixelRatio(on?1:Math.min(devicePixelRatio,1.5));R.setSize(VW(),innerHeight);liteB.textContent=on?"⚡ Lite: on":"✨ Lite: off"}
 treeB.onclick=()=>setTrees(!trees.visible);liteB.onclick=()=>setLite(!lite);setTrees(pref("to_trees")==="1");setLite(lite);
 /* ---------- merge meshes: far fewer draw calls ---------- */
 const VC=new T.MeshLambertMaterial({vertexColors:true}),shared=new Set(Object.values(geos));
@@ -859,4 +882,27 @@ P.forEach(build);
 {const cars=[bossCar,arm,...PC,...Object.values(veh).map(v=>v.m)];new Set(cars).forEach(m=>compact(m,new Set()));
  const skip=new Set([...cars,...P.map(c=>c.g),...doors,...cones,trees]);DOORS.forEach(d=>d.leaf.forEach(l=>skip.add(l.m.parent)));
  S.updateMatrixWorld(true);const list=[];const walk=o=>{if(skip.has(o))return;if(plain(o)&&!o.children.length)list.push(o);o.children.forEach(walk)};walk(S);merge(S,list)}
+/* ---------- tidy header ---------- */
+{const head=document.createElement("div");head.id="head";head.append(document.querySelector(".ttl"),$("mood"),$("week"),$("sess"));document.querySelector(".top").prepend(head);
+ const order=["CEO arrival","Skip","Play a day","Stop day","Back to work","Break time","Class","Office stories","Staff","Music","trees","Lite"],rank=b=>order.findIndex(k=>b.textContent.includes(k));
+ [...$("acts").children].sort((a,b)=>rank(a)-rank(b)).forEach(b=>$("acts").appendChild(b))}
+/* ---------- chat log: last 500 lines, kept in this browser ---------- */
+const MAXLOG=500;let LOG=[];try{const a=JSON.parse(pref("to_chat")||"[]");if(Array.isArray(a))LOG=a.slice(-MAXLOG)}catch(e){}
+const panel=document.createElement("aside");panel.id="log";panel.innerHTML='<header><b>💬 Office chat <small id="cnt"></small></b><button id="clr">Clear</button><button id="hide">Hide ✕</button></header><div id="list" role="log"></div>';document.body.appendChild(panel);
+const chatB=document.createElement("button");chatB.className="fab";chatB.id="chatb";chatB.textContent="💬";chatB.setAttribute("aria-label","Show or hide office chat");document.body.appendChild(chatB);
+const list=$("list"),fmt=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:false});
+const count=()=>$("cnt").textContent=LOG.length+" / "+MAXLOG;
+function row(e){const d=document.createElement("div"),t=document.createElement("time"),b=document.createElement("b"),p=document.createElement("p");t.textContent=fmt.format(e.t);b.textContent=e.n+" · "+e.r;p.textContent=e.m;d.append(t,b,p);list.appendChild(d)}
+let saveT=0;const save=()=>{clearTimeout(saveT);saveT=0;pref("to_chat",JSON.stringify(LOG))};
+function addLog(c,m){if(!c||!m||/^Checking (live data|the chart)/.test(m))return;const e={t:Date.now(),n:c.n,r:c.r,m:String(m)},atEnd=list.scrollHeight-list.scrollTop-list.clientHeight<40;
+ LOG.push(e);row(e);while(LOG.length>MAXLOG){LOG.shift();list.firstChild.remove()}count();if(atEnd)list.scrollTop=list.scrollHeight;if(!saveT)saveT=setTimeout(save,1000)}
+addEventListener("pagehide",save);
+const say0=say;say=function(el,c,txt,ms){addLog(c,txt);say0(el,c,txt,ms)};
+const speak0=speak;speak=function(c,txt,my){if(my===tok)addLog(c,txt);return speak0(c,txt,my)};
+const dialog0=dialog;dialog=function(c,text,opts){addLog(c,text);dialog0(c,text,opts)};
+function setChat(on,keep){document.body.classList.toggle("chat",on);if(keep)pref("to_chatopen",on?"1":"0");size();setView(view);if(on)list.scrollTop=list.scrollHeight}
+chatB.onclick=()=>setChat(!document.body.classList.contains("chat"),true);$("hide").onclick=()=>setChat(false,true);
+$("clr").onclick=()=>{if(!confirm("Delete all saved chat lines?"))return;LOG=[];list.textContent="";count();save()};
+eye.onclick=()=>{document.body.classList.toggle("clean");size()};
+LOG.forEach(row);count();setChat(pref("to_chatopen")?pref("to_chatopen")==="1":innerWidth>700);
 </script></body></html>
