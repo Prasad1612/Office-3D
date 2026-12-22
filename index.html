@@ -688,8 +688,8 @@ function calendar(){const t="Month "+(1+(Math.max(1,week)-1)/4|0)+" · Week "+((
 /* headcount by type; the types add up to Staff, visitors and applicants are shown apart */
 const TYPES=[["👔 Heads",c=>c.role==="boss"||c.role==="mgr"],["💼 Staff",c=>c.role==="emp"&&c.n!=="Kavya"],["🤝 HR & reception",c=>c.n==="Kavya"||c.role==="reception"],["🧹 Support",c=>["helper","cleaner","clerk","driver"].includes(c.role)],["🔧 Technician",c=>c.role==="tech"],["🛡 Security",c=>c.role==="guard"]];
 function heads(){let h=$("heads");if(!h){h=document.createElement("div");h.id="heads";$("week").parentNode.appendChild(h)}
- const all=onRolls(),list=TYPES.map(([t,fn])=>t+" "+all.filter(fn).length);list.push("🪪 Visitors "+P.filter(c=>c.role==="visitor"&&c.g.visible).length);
- if(!CD.gone)list.push("📝 Applicant 1");
+ const all=onRolls(),list=TYPES.map(([t,fn])=>t+" "+all.filter(c=>fn(c)&&c.g.visible).length);list.push("🪪 Visitors "+P.filter(c=>c.role==="visitor"&&c.g.visible).length);
+ if(CD.g.visible)list.push("📝 Applicant 1");
  const key=list.join("|");if(h.dataset.k===key)return;h.dataset.k=key;h.textContent="";list.forEach(t=>{const e=h.appendChild(document.createElement("button")),name=t.replace(/ \d+$/,"");e.textContent=t;e.setAttribute("aria-pressed",name===picked);e.onclick=()=>showType(name)})}
 setInterval(()=>{calendar();heads()},1000);
 /* market status pill goes first in the top row */
@@ -703,7 +703,7 @@ function ring(c){const m=new T.Mesh(new T.RingGeometry(.5,.75,28),new T.MeshBasi
  if(picked&&($("npc").style.display==="none"||(!rings.one&&$("npc").className!=="pick")))clearPick();requestAnimationFrame(follow)})();
 function showType(name){const again=picked===name;closeTalk();clearPick();$("npc").style.display="none";if(again)return;
  const l=membersOf(name);picked=name;l.forEach(ring);document.querySelectorAll("#heads button").forEach(b=>b.setAttribute("aria-pressed",b.textContent.startsWith(name+" ")));setView("All");
- const d=$("npc");d.style.display="block";d.className="pick";d.textContent="";d.appendChild(document.createElement("b")).textContent=name+" · "+l.length;
+ const d=$("npc");d.style.display="block";d.className="pick";d.textContent="";d.appendChild(document.createElement("b")).textContent=name+" · "+l.filter(c=>c.g.visible).length+" of "+l.length+" here now";
  const box=d.appendChild(document.createElement("div"));box.className="people";
  l.forEach(c=>{const b=box.appendChild(document.createElement("button"));b.appendChild(document.createElement("strong")).textContent=c.n;b.appendChild(document.createElement("small")).textContent=c.r+(c.g.visible?"":" · not in office");b.disabled=!c.g.visible;
   b.onclick=()=>{if(arriving)skipArrival();tapPerson(c);clearPick();picked=name;ring(c);rings.one=true;setView("Follow");followTarget=c.g}});
