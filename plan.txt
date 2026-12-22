@@ -69,7 +69,26 @@ all office area better size real office like better set..(why game, gym, dining 
 all character correct that room door use exit enter not cross glass walking avoid
 
 
-Bathroom door  add.. & what is call room..?? Cafeteria 2 lunch table  add & chacters  have food add.. Smoking area add.. Then 
+Bathroom door  add.. & what is call room..?? Cafeteria 2 lunch table  add & chacters  have food add.. Smoking area add.. 
+
+
+Reception waiting people sit corner sofa add the Reception  chair add , Reception  area rich look want.. Then chacters read newspaper, Magazine read & discussed with other npc add.. Smoking area left side aligned.. Ok.. Cafeteria 2 lunch tables 2 stand tea table enough correct aligned want..
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 server.py
