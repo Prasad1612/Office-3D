@@ -66,6 +66,9 @@ body.chat #log{display:flex}body.chat{--cw:320px}
 @media (min-width:701px){#views,#acts{position:relative;padding-left:52px}#views::before,#acts::before{position:absolute;left:0;top:4px}}
 @media (max-width:700px){body.chat{--cw:0px}#log{width:86vw;top:30%;border-radius:14px 0 0 0}#views,#acts{flex-wrap:nowrap}#views::before,#acts::before{display:none}}
 body.clean{--cw:0px}body.clean #log{display:none}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}::-webkit-scrollbar-thumb{background:#33457a;border-radius:9px}::-webkit-scrollbar-button{display:none}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:#33457a transparent}}
+#list div.msg{display:grid;grid-template-columns:36px 1fr;gap:8px;align-items:start}#list .msg img{width:36px;height:36px;border-radius:50%}#list div.msg>div{padding:0;margin:0;background:none;min-width:0}
 </style></head><body>
 <div class="ttl">🏢 Trading Office <span id="live" class="pill">connecting</span><small>Tap a person to talk · tap a desk for a task · 2 fingers to zoom and move</small></div>
 <div class="top"><span id="mood" class="pill calm">🙂</span><span id="week" class="pill"></span><span id="sess" class="pill" style="align-self:flex-start;font-size:.7rem;margin:0"></span><div id="views"></div><div id="acts"><button id="aArr">🚘 CEO arrival</button><button id="aSkip">⏭ Skip</button><button id="aBrk">💬 Break time</button><button id="aWork">💼 Back to work</button></div></div>
@@ -107,7 +110,7 @@ function cyl(rt,rb,h,c,x,y,z,p,o){const m=new T.Mesh(new T.CylinderGeometry(rt,r
 function ball3(r,c,x,y,z,p,o){const m=new T.Mesh(new T.SphereGeometry(r,10,8),M(c,o));m.position.set(x,y,z);m.castShadow=true;(p||S).add(m);return m}
 function ctex(w,h,fn,rep){const k=document.createElement("canvas");k.width=w;k.height=h;fn(k.getContext("2d"),w,h);const t=new T.CanvasTexture(k);t.encoding=T.sRGBEncoding;t.anisotropy=8;if(rep){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep[0],rep[1])}return t}
 /* ---------- walkable grid + A* ---------- */
-const GX=-47,GZ=-13,CS=.4,GW=180,GH=105,grid=new Uint8Array(GW*GH);
+const GX=-47,GZ=-13,CS=.4,GW=200,GH=105,grid=new Uint8Array(GW*GH);
 function block(x0,z0,x1,z1,pad=.22){for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const x=GX+(i+.5)*CS,z=GZ+(j+.5)*CS;if(x>x0-pad&&x<x1+pad&&z>z0-pad&&z<z1+pad)grid[j*GW+i]=1}}
 const cell=(x,z)=>[Math.max(0,Math.min(GW-1,Math.floor((x-GX)/CS))),Math.max(0,Math.min(GH-1,Math.floor((z-GZ)/CS)))];
 const free=(i,j)=>i>=0&&j>=0&&i<GW&&j<GH&&!grid[j*GW+i];
@@ -421,7 +424,7 @@ async function meeting(){if(arriving)skipArrival();running=false;setRun();const 
  for(const e of L){if(my!==tok||e[0].group!==g)break;await speak(e[0],e[1],my);g.ms.forEach(q=>{if(q!==e[0]&&Math.random()<.5)emote(q,"nod",1.2)});await sleep(700)}
  if(my===tok){B.style.opacity=0;if(groups.includes(g))disband(g);setView("All")}}
 /* ---------- camera ---------- */
-const VIEWS={All:[-4,5,68],Floor:[0,-3,26],Entry:[-21,4,19],CEO:[14,-8,13],Meeting:[13,8,16],Games:[-13,-8,17],"Café":[0,9,16],Follow:[0,0,17],Parking:[-28,0,21],Reception:[-13,0,13],Lounge:[-13.5,18,15],Washroom:[-4.5,18,15],HR:[4.5,15.5,15],Analysts:[13,18,19]};
+const VIEWS={All:[-1,5,74],Floor:[0,-3,26],Entry:[-21,4,19],CEO:[14,-8,13],Meeting:[13,8,16],Games:[-13,-8,17],"Café":[0,9,16],Follow:[0,0,17],Parking:[-28,0,21],Reception:[-13,0,13],Lounge:[-13.5,18,15],Washroom:[-4.5,18,15],HR:[4.5,15.5,15],Analysts:[13,18,19]};
 const VW=()=>innerWidth-(innerWidth>700&&document.body.classList.contains("chat")&&!document.body.classList.contains("clean")?320:0);
 const portrait=()=>VW()<innerHeight;
 let az=.55,el=.72,dist=50,view="All",followTarget=null;const tg=new T.Vector3(-6,.8,0),goal={x:-6,z:0,d:0};
@@ -770,7 +773,7 @@ const eye=document.createElement("button");eye.className="fab";eye.id="eye";eye.
 /* ---------- surroundings: lawn, compound, trees, server room, daylight ---------- */
 const deco=(m)=>{m.castShadow=false;return m};
 const trees=new T.Group();S.add(trees);
-{const at=[];for(let x=-34;x<=24;x+=5.2)at.push([x,-16.5,1+(x&1)*.15]);for(let z=-9;z<=24;z+=5.5)at.push([27,z,1.1],[-37.5,z,1]);for(let x=-30;x<=20;x+=6)at.push([x,28.5,.95]);
+{const at=[];for(let x=-34;x<=24;x+=5.2)at.push([x,-16.5,1+(x&1)*.15]);for(let z=-9;z<=24;z+=5.5)at.push([35,z,1.1],[-37.5,z,1]);for(let x=-30;x<=20;x+=6)at.push([x,28.5,.95]);
  const trunk=new T.InstancedMesh(new T.CylinderGeometry(.18,.25,1.4,8),M(0x6b4a2a),at.length),leaf=new T.InstancedMesh(new T.SphereGeometry(1,8,6),M(0x2f7d46),at.length*3),o=new T.Object3D();
  at.forEach(([x,z,k],i)=>{o.position.set(x,.5,z);o.scale.setScalar(1);o.updateMatrix();trunk.setMatrixAt(i,o.matrix);[[0,1.9,.9],[.4,1.6,.6],[-.4,1.65,.65]].forEach((p,j)=>{o.position.set(x+p[0],p[1],z);o.scale.setScalar(p[2]*k);o.updateMatrix();leaf.setMatrixAt(i*3+j,o.matrix)})});
  trunk.frustumCulled=leaf.frustumCulled=false;trees.add(trunk,leaf)}
@@ -820,7 +823,7 @@ arrival=async function(){const aid=++arrivalId,live=()=>aid===arrivalId,wait=asy
  stageText("5 · Staff");group(ANL,1.2);if(!await wait(10))return;
  stageText("6 · Senior staff");group(EMP.slice(0,6),1.2);if(!await wait(10))return;
  stageText("7 · HR");group([HR],0);if(!await wait(6))return;
- stageText("8 · Manager");group([MG],0);if(!await wait(9))return;
+ stageText("8 · Managers, CFO and COO");group([MG,...EXEC],1.2);if(!await wait(9))return;
  stageText("9 · CEO");setView("Follow");followTarget=bossCar;say(B2,GD,"Sir's car is coming. Opening the barrier.",3000);
  await drive([[-23.5,19],[-23.5,9],[-21.3,6.6],[-21.3,3.6]],6);if(!live())return;
  show(DR,-23,3.2,Math.PI/2);DR.mode="open";await go(DR,-19.9,2.9,Math.PI);if(!live())return;
@@ -828,7 +831,7 @@ arrival=async function(){const aid=++arrivalId,live=()=>aid===arrivalId,wait=asy
  go(DR,-23,3.2,Math.PI).then(async ok=>{if(!ok||!live())return;DR.g.visible=false;await drive([[-21.3,3.6],[-21.3,-2],[-23.5,-6],[-29.4,-6]],4);if(live()){bossCar.rotation.y=-Math.PI/2;show(DR,-26.5,-7.6,Math.PI/2);DR.mode="idle"}});
  if(!await wait(10))return;arriving=false;stageText("");if(followTarget===BS.g)setView("All")};
 const skip0=skipArrival;skipArrival=function(){skip0();stageText("");cones.forEach(m=>m.visible=true);
- EARLY.forEach(c=>{cancel(c);c.g.visible=true;c.inside=true;c.mode="work";c.g.position.set(c.home.x,0,c.home.z);c.ty=c.face=c.home.face;c.g.rotation.y=c.ty;c.seated=c===RC||c===HR;c.sit=c.seated?1:0;if(c===HR)c.act="type"})};
+ EARLY.forEach(c=>{cancel(c);c.g.visible=true;c.inside=true;c.mode="work";c.g.position.set(c.home.x,0,c.home.z);c.ty=c.face=c.home.face;c.g.rotation.y=c.ty;c.seated=c===RC||c===HR||!!c.exec;c.sit=c.seated?1:0;if(c===HR||c.exec)c.act="type"})};
 let cleanT=60;function upkeep(dt){if(arriving||running)return;cleanT-=dt;if(cleanT>0)return;cleanT=75;const c=Math.random()<.5?CL1:CL2;if(talking!==c){const n=cancel(c);clean(c,ROUND[c===CL1?0:1],n)}}
 $("run").onclick=runFlow;$("mt").onclick=()=>meeting();$("stop").onclick=()=>{running=false;tok++;setRun();B.style.opacity=B2.style.opacity=0;P.forEach(c=>c.talk=false)};
 $("aArr").onclick=()=>arrival();$("aSkip").onclick=skipArrival;$("aBrk").onclick=breakTime;$("aWork").onclick=everyoneWork;
@@ -860,6 +863,45 @@ async function training(){if(arriving)skipArrival();if(groups.some(g=>g.kind==="
 VIEWS.Training=[20.8,2,17];
 {const b=document.createElement("button");b.textContent="Training";b.onclick=()=>setView("Training");$("views").appendChild(b)}
 {const b=document.createElement("button");b.textContent="📚 Class";b.onclick=training;$("acts").appendChild(b)}
+/* ---------- executive wing and the reporting chain ---------- */
+floor(8,21,27.5,-1.5,M(0x2b3350),-.11);carpet(5.8,9.8,28.5,-7,0x3b3050);carpet(5.8,10.8,28.5,3.5,0x1f4650);
+glass(25.6,-12,31.5,-12,2.4);glass(31.5,-12,31.5,9,2.4);glass(25.6,9,31.5,9,1.6);glass(25.6,-2,31.5,-2,2.2);
+glass(25.6,-12,25.6,-7,2.2);glass(25.6,-5,25.6,-2,2.2);glass(25.6,-2,25.6,2.5,2.2);glass(25.6,4.5,25.6,9,2.2);
+[[-7.5,"CFO"],[3,"COO"]].forEach(([z,n])=>{desk(28.8,z,0,2.6,0x3b2416);chair(28.8,z-1.3,0,0x4a2c1a);chair(28.8,z+1.6,Math.PI);plant(30.6,z-2.8);box(.6,1.5,2,0x8a93a8,30.9,.75,z+1);block(30.5,z-.1,31.3,z+2.1);
+ sign(n+" OFFICE",n==="CFO"?"#2fe0a0":"#39d0ff",28.6,2.9,n==="CFO"?-11.9:-1.9,0,2.6);label(n==="CFO"?"💰 CFO":"⚙ COO",28.6,3.3,z)});
+/* team manager moves next to the team; the cabin goes to the new manager */
+desk(-10,-5.8,Math.PI,2.2,0x5a4636);chair(-10,-4.6,Math.PI,0x1f4e5f);MG.home={x:-10,z:-4.6,face:Math.PI};
+const exec=(n,r,i,skin,hair,fem,top,home)=>{const c=person(n,r,i,skin,hair,fem,"mgr",home);c.exec=top;build(c);c.stand=true;c.g.position.set(home.x,0,home.z);c.ty=c.face=home.face;
+ if(arriving){c.g.visible=false;c.inside=false}else{c.inside=true;work(c)}return c};
+const outfit3=outfit;outfit=function(c,d){return c.exec?{top:c.exec,inner:0xf4f6fb,tie:c.fem?null:0x8b1e2d,pant:0x1c2333,shoe:0x0c0c0c,style:"blazer",name:"Business formal"}:outfit3(c,d)};
+const MNG=exec("Rajesh","Manager",28,0xc99470,0x2a2a30,false,0x2b2d33,{x:14,z:-1.3,face:0});
+const CFO=exec("Sunita","CFO",29,0xe0b08c,0x1c1210,true,0x14532d,{x:28.8,z:-8.8,face:0});
+const CFO_=CFO,COO=exec("Anil","COO",30,0xb87a56,0x15110e,false,0x1e3a8a,{x:28.8,z:1.7,face:0});
+const EXEC=[MNG,CFO,COO];EARLY.push(...EXEC);
+const boss_=c=>c===BS?null:c===MG?MNG:EXEC.includes(c)?BS:c===HR||c===RC||c===GD||c===DR||["cleaner","clerk","tech","helper"].includes(c.role)?COO:c===CD?HR:MG;
+let reporting=false,repN=0,repT=200;
+const guide0=guideTrip;guideTrip=async function(l){if(!reporting)return guide0(l)};
+const work0=everyoneWork;everyoneWork=function(){work0();EXEC.forEach(c=>{c.inside=true;c.g.visible=true;work(c)})};
+function update(c){const p=ctx.pick,r=ctx.risk;
+ return({Aarav:"market bias is "+(effBias()==="auto"?"neutral":effBias())+".",Rohan:"sector in focus is "+ctx.index+".",Sana:p?"scanner pick is "+p.symbol+".":"no scanner pick yet.",
+  Meera:r?"risk "+(r.ok?"approved "+r.sym:"rejected "+r.sym)+".":"no trade has come for a risk check.",Kabir:ctx.order?"paper ticket ready for "+ctx.order.sym+".":"no paper order today.",Isha:"the journal is up to date."})[c.n]||"my desk is up to date, nothing outside the plan."}
+async function reports(show){if(reporting||arriving||running||groups.some(g=>g.kind==="class"||g.kind==="meet"||g.kind==="sched"))return;reporting=true;const my=++tok;B.style.opacity=B2.style.opacity=0;cur=null;
+ /* one visit: the junior walks over, speaks, hears the reply, walks back */
+ const visit=async(from,to,x,z,face,text,reply)=>{if(my!==tok||from.gone||talking===from||talking===to)return;groups.filter(g=>g.ms.includes(from)||g.ms.includes(to)).forEach(g=>disband(g));
+  const g={kind:"report",ms:[from],until:Date.now()+300000};groups.push(g);if(to.act!=="type")work(to);if(show){setView("Follow");followTarget=from.g}
+  if(await join(from,g,x,z,face,"guide")&&my===tok){await speak(from,to.n+", "+text,my);await sleep(900);if(my===tok){emote(to,"nod",1.5);await speak(to,reply,my);await sleep(900)}}
+  if(my===tok)B.style.opacity=0;groups=groups.filter(k=>k!==g);if(from.group===g)work(from)};
+ try{const team=EMP.concat(ANL).filter(c=>!c.gone&&c.inside&&!c.notice);
+  for(let i=0;i<2;i++){const c=team[repN++%team.length];await visit(c,MG,-10,-7,0,update(c),"Noted, "+c.n+". I'll add it to the team report.")}
+  await visit(MG,MNG,14,1.5,Math.PI,"team report: "+team.length+" people in; "+update({n:"Sana"}),"Good. I'll take it to the CEO.");
+  await visit(CFO,BS,13,-6.4,Math.PI,"finance: capital ₹"+f(+$("cCap").value,0)+", risk limit "+f(+$("cRisk").value)+"% per trade, paper trades only.","Fine. Capital protection comes first.");
+  await visit(COO,BS,15,-6.4,Math.PI,"operations: "+P.filter(c=>c.inside&&!c.gone).length+" people in the office today.","Thank you. Keep it running smoothly.");
+  await visit(MNG,BS,14,-6.4,Math.PI,"manager's summary: "+update({n:"Meera"}),"Noted. Good discipline, everyone.")}
+ finally{reporting=false;if(show&&my===tok)setView("All")}}
+setInterval(()=>{if(!document.hidden&&--repT<=0){repT=240;reports(false)}},1000);
+{const b=document.createElement("button");b.textContent="📋 Reports";b.onclick=()=>{if(arriving)skipArrival();running=false;setRun();reports(true)};$("acts").appendChild(b)}
+sb.onclick=()=>{staffList();$("npc").children[1].textContent="Staff → Priya (Team Manager) → Rajesh (Manager) → Mr. Mehta (CEO)\nCFO and COO → CEO · HR and support staff → COO"};
+
 /* ---------- toggles: trees, performance ---------- */
 const treeB=document.createElement("button"),liteB=document.createElement("button");$("acts").prepend(treeB,liteB);
 function setTrees(on){trees.visible=on;treeB.textContent=on?"🌳 Hide trees":"🌳 Show trees";pref("to_trees",on?"1":"0");R.shadowMap.needsUpdate=true}
@@ -884,7 +926,7 @@ P.forEach(build);
  S.updateMatrixWorld(true);const list=[];const walk=o=>{if(skip.has(o))return;if(plain(o)&&!o.children.length)list.push(o);o.children.forEach(walk)};walk(S);merge(S,list)}
 /* ---------- tidy header ---------- */
 {const head=document.createElement("div");head.id="head";head.append(document.querySelector(".ttl"),$("mood"),$("week"),$("sess"));document.querySelector(".top").prepend(head);
- const order=["CEO arrival","Skip","Play a day","Stop day","Back to work","Break time","Class","Office stories","Staff","Music","trees","Lite"],rank=b=>order.findIndex(k=>b.textContent.includes(k));
+ const order=["CEO arrival","Skip","Play a day","Stop day","Back to work","Reports","Break time","Class","Office stories","Staff","Music","trees","Lite"],rank=b=>order.findIndex(k=>b.textContent.includes(k));
  [...$("acts").children].sort((a,b)=>rank(a)-rank(b)).forEach(b=>$("acts").appendChild(b))}
 /* ---------- chat log: last 500 lines, kept in this browser ---------- */
 const MAXLOG=500;let LOG=[];try{const a=JSON.parse(pref("to_chat")||"[]");if(Array.isArray(a))LOG=a.slice(-MAXLOG)}catch(e){}
@@ -892,9 +934,17 @@ const panel=document.createElement("aside");panel.id="log";panel.innerHTML='<hea
 const chatB=document.createElement("button");chatB.className="fab";chatB.id="chatb";chatB.textContent="💬";chatB.setAttribute("aria-label","Show or hide office chat");document.body.appendChild(chatB);
 const list=$("list"),fmt=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:false});
 const count=()=>$("cnt").textContent=LOG.length+" / "+MAXLOG;
-function row(e){const d=document.createElement("div"),t=document.createElement("time"),b=document.createElement("b"),p=document.createElement("p");t.textContent=fmt.format(e.t);b.textContent=e.n+" · "+e.r;p.textContent=e.m;d.append(t,b,p);list.appendChild(d)}
+const FACES={},hex=n=>"#"+n.toString(16).padStart(6,"0");
+const faceOf=c=>[c.skin,c.hair,c.look?c.look.top:0x3b82f6,c.fem?1:0,c===BS?1:0];
+function faceURL(v){const k=v.join();if(FACES[k])return FACES[k];const[skin,hair,top,fem,boss]=v,cn=document.createElement("canvas");cn.width=cn.height=72;const x=cn.getContext("2d");
+ const dot=(cx,cy,rx,ry,col,a=0,b=6.3)=>{x.fillStyle=col;x.beginPath();x.ellipse(cx,cy,rx,ry,0,a,b);x.fill()};
+ dot(36,36,36,36,"#2b3a66");x.save();x.clip();if(fem)dot(36,38,23,28,hex(hair));dot(36,74,27,22,hex(top));x.fillStyle=hex(skin);x.fillRect(30,46,12,12);dot(36,35,17,19,hex(skin));
+ dot(36,29,19,16,hex(hair),3.14,6.3);if(boss){x.fillStyle="#8a8d95";x.fillRect(18,28,4,11);x.fillRect(50,28,4,11);dot(36,46,13,9,hex(hair),0,3.14)}
+ dot(29,36,2.4,2.8,"#111");dot(43,36,2.4,2.8,"#111");x.strokeStyle=fem?"#c0394b":"#7a2430";x.lineWidth=2.2;x.beginPath();x.arc(36,42,6,.35,2.8);x.stroke();x.restore();return FACES[k]=cn.toDataURL()}
+function row(e){const d=document.createElement("div"),im=document.createElement("img"),w=document.createElement("div"),t=document.createElement("time"),b=document.createElement("b"),p=document.createElement("p");d.className="msg";
+ const c=P.find(q=>q.n===e.n);im.src=faceURL(e.f||(c?faceOf(c):[0xd9a07e,0x1c1210,0x3b82f6,0,0]));im.alt="";t.textContent=fmt.format(e.t);b.textContent=e.n+" · "+e.r;p.textContent=e.m;w.append(t,b,p);d.append(im,w);list.appendChild(d)}
 let saveT=0;const save=()=>{clearTimeout(saveT);saveT=0;pref("to_chat",JSON.stringify(LOG))};
-function addLog(c,m){if(!c||!m||/^Checking (live data|the chart)/.test(m))return;const e={t:Date.now(),n:c.n,r:c.r,m:String(m)},atEnd=list.scrollHeight-list.scrollTop-list.clientHeight<40;
+function addLog(c,m){if(!c||!m||/^Checking (live data|the chart)/.test(m))return;const e={t:Date.now(),n:c.n,r:c.r,m:String(m),f:faceOf(c)},atEnd=list.scrollHeight-list.scrollTop-list.clientHeight<40;
  LOG.push(e);row(e);while(LOG.length>MAXLOG){LOG.shift();list.firstChild.remove()}count();if(atEnd)list.scrollTop=list.scrollHeight;if(!saveT)saveT=setTimeout(save,1000)}
 addEventListener("pagehide",save);
 const say0=say;say=function(el,c,txt,ms){addLog(c,txt);say0(el,c,txt,ms)};
