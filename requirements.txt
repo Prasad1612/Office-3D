@@ -1,4 +1,4 @@
 flask
-NseKit
+NseKit>=0.0.56
 yfinance
 pandas

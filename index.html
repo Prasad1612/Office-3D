@@ -766,6 +766,7 @@ function session(){const now=sim!=null?null:new Date();const q=Object.fromEntrie
  if(HOLIDAYS.includes(q.year+"-"+q.month+"-"+q.day))return["NSE holiday","calm"];
  const m=+q.hour*60+ +q.minute;
  return m<540?["Before pre-open (9:00)","calm"]:m<555?["Pre-open till 9:15","calm"]:m<930?["Market open till 3:30","bull"]:m<940?["Closing auction · F&O till 3:45","bear"]:m<945?["F&O open till 3:45","bear"]:m>=950&&m<960?["Post-close till 4:00","calm"]:["Market closed","calm"]}
+api("/api/holidays").then(a=>a.forEach(d=>HOLIDAYS.includes(d)||HOLIDAYS.push(d))).catch(()=>0);
 const strict=()=>$("cStrict").checked&&/open till|auction/.test(session()[0]);
 let lastSess="";
 function tickSession(){const [txt,cls]=session(),el=$("sess");el.textContent="🔔 "+txt;el.className="pill "+cls;if(lastSess&&lastSess!==txt)say(B2,MG,"Team, update: "+txt+".",4000);lastSess=txt}
@@ -1079,14 +1080,14 @@ LOG.forEach(row);count();setChat(pref("to_chatopen")?pref("to_chatopen")==="1":i
 addEventListener("keydown",e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==="+"||e.key==="="){goal.d=0;dist=Math.max(7,dist*.85)}if(e.key==="-"){goal.d=0;dist=Math.min(95,dist*1.18)}});
 new MutationObserver(()=>document.body.classList.toggle("talking",$("npc").style.display==="block")).observe($("npc"),{attributes:true,attributeFilter:["style"]});
 /* ---------- position-based talk box ---------- */
-const RL={sentiment:"Market sentiment",tradeplan:"Trade plan",counter:"Counter trade",gap:"Gap up / down",basis:"Spot vs future",fiidii:"FII / DII",ban:"Ban & MWPL",events:"Events today",preopen:"Pre-open F&O",breadth:"Market stats",active:"Most active",extremes:"52W & block deals",
+const RL={backtest:"Rule test",sentiment:"Market sentiment",tradeplan:"Trade plan",counter:"Counter trade",gap:"Gap up / down",basis:"Spot vs future",fiidii:"FII / DII",ban:"Ban & MWPL",events:"Events today",preopen:"Pre-open F&O",breadth:"Market stats",active:"Most active",extremes:"52W & block deals",
  indexfut:"Nifty futures",chain:"Option chain",vix:"India VIX",sectors:"Best / worst sector",stock:"Stock F&O",vwap:"Near VWAP",smc:"VWAP · profile · SMC",opportunities:"Find trades",closing:"Closing advice",cas:"CAS",plan:"Next day plan",underlying:"Active underlyings",contracts:"Active contracts",partvol:"Participant volume",mwpl:"MWPL file"};
-const SYMKIND=["tradeplan","counter","stock","chain","smc","contracts"];
+const SYMKIND=["backtest","tradeplan","counter","stock","chain","smc","contracts"];
 const ROLE={Aarav:["gap","basis","breadth","vix"],Rohan:["sectors","breadth","stock"],Sana:["opportunities","preopen","active","vwap","stock"],Meera:["ban","vix","events"],
  Kabir:["opportunities","smc","chain","closing"],Isha:["closing","plan","fiidii"],Dev:["indexfut","chain","basis","extremes"],Neha:["fiidii","events","extremes"],Arjun:["smc","chain","vwap","stock"],Zoya:["ban","events","cas"],
  Priya:["opportunities","gap","sectors","closing"],Rajesh:["plan","closing","breadth"],Sunita:["fiidii","basis","vix"],"Mr. Mehta":["gap","fiidii","sectors","plan"],Riya:["events"]};
 const BYSTYLE={Intraday:["preopen","vwap","smc","active"],Swing:["sectors","stock","extremes","plan"],"Long-term":["extremes","events","fiidii","sectors"]};
-const PHASES=[["Any time",["sentiment","tradeplan","counter","plan"]],["Pre-open 9:00-9:15",["gap","basis","preopen","fiidii","ban","events"]],["Market hours",["breadth","active","indexfut","chain","vix","sectors","stock","vwap","smc","extremes","opportunities","underlying","contracts"]],["Closing 3:00-3:30",["closing","cas"]],["After market",["plan","fiidii","partvol","mwpl","ban","events"]]];
+const PHASES=[["Any time",["sentiment","tradeplan","counter","plan","backtest"]],["Pre-open 9:00-9:15",["gap","basis","preopen","fiidii","ban","events"]],["Market hours",["breadth","active","indexfut","chain","vix","sectors","stock","vwap","smc","extremes","opportunities","underlying","contracts"]],["Closing 3:00-3:30",["closing","cas"]],["After market",["plan","fiidii","partvol","mwpl","ban","events"]]];
 let talkSym="";
 const kinds=c=>c.style?BYSTYLE[c.style]:ROLE[c.n]||(c.role==="emp"&&c!==CD&&c!==HR?["gap","sectors","breadth"]:[]);
 const who=c=>c.role==="boss"?"Sir here. What do you need to know?":c.role==="mgr"?"Yes, what do you want to review?":c.role==="helper"?"Yes, what can I get you?":c.role==="cleaner"?"Yes? I handle housekeeping.":c.role==="clerk"?"Yes? Files and paperwork are with me.":c.role==="tech"?"Server room and systems are mine.":c.role==="guard"?"Gate duty. Yes, sir?":c.role==="driver"?"Car is my job, sir.":c.role==="reception"?"Reception. How can I help?":c===HR?"HR here. What do you need?":c===CD?"I'm here for the interview.":c.notice?"I'm on notice, but go on.":"Yes? Ask me about my desk.";
@@ -1104,12 +1105,12 @@ function duties(c,o,show){const back=()=>show();const tell=t=>dialog(c,t,[["← 
  if(c.n==="Sunita")o.push(["Capital and risk",()=>{const cap=+$("cCap").value||0,r=+$("cRisk").value||0;tell("Capital ₹"+f(cap,0)+". Risk per trade "+f(r)+"% = ₹"+f(cap*r/100,0)+". Suggested daily loss stop: 3 trades = ₹"+f(3*cap*r/100,0)+". Paper trading only.")}]);
  if(c.role==="mgr"&&c.n!=="Sunita")o.push(["Office status",()=>tell(P.filter(q=>q.inside&&!q.gone&&q.role!=="visitor").length+" people in. "+EMP.filter(q=>q.act==="type").length+" working at desks, "+groups.reduce((n,g)=>n+g.ms.length,0)+" away in groups.")])}
 /* typed requests: "counter trade reliance", "pre market", "cas", "tomorrow plan" */
-const ASK=[[/counter|contra|reverse|fade|opposite/,"counter"],[/sentiment|mood/,"sentiment"],[/tomorrow|tmrw|next ?day/,"plan"],[/trade ?plan|setup|entry|\bplan\b/,"tradeplan"],
+const ASK=[[/back ?test|test (the )?rule|rule test/,"backtest"],[/counter|contra|reverse|fade|opposite/,"counter"],[/sentiment|mood/,"sentiment"],[/tomorrow|tmrw|next ?day/,"plan"],[/trade ?plan|setup|entry|\bplan\b/,"tradeplan"],
  [/pre[ -]?(open|market)/,"preopen"],[/\bgap\b|gift/,"gap"],[/\bcas\b|auction/,"cas"],[/clos(e|ing)/,"closing"],[/option|chain|\bpcr\b/,"chain"],[/\bfii\b|\bdii\b/,"fiidii"],
  [/\bban\b|mwpl/,"ban"],[/\bvix\b/,"vix"],[/sector/,"sectors"],[/breadth|advance|decline/,"breadth"],[/active|spurt|volume(?! profile)/,"active"],[/52|block/,"extremes"],
  [/volume profile|\bsmc\b|profile/,"smc"],[/vwap/,"vwap"],[/event|result/,"events"],[/future/,"indexfut"],[/basis|premium/,"basis"],[/opportunit|find trade|stock pick|which stock/,"opportunities"],
  [/market|\bnow\b|\blive\b/,"now"],[/analysis|report|stock/,"stock"]];
-const SKIP=new Set("A AN AND ANY ASK AT BE CAN DO FOR FROM GIVE GET HOW I IN IS IT ME MY OF ON OR PLEASE PLS SHOW SEND TELL THE THIS TO US WE WHAT WHICH WHEN YOU YOUR TODAY TODAYS TIME NOW LIVE MARKET HOURS HOUR PRE OPEN POST TRADE TRADES PLAN SETUP ENTRY EXIT COUNTER CONTRA REVERSE FADE OPPOSITE SENTIMENT MOOD TOMORROW TMRW NEXT DAY GAP UP DOWN GIFT CAS CLOSING CLOSE AUCTION OPTION OPTIONS CHAIN PCR FII DII BAN MWPL VIX INDIA SECTOR SECTORS BREADTH ADVANCE DECLINE ACTIVE VOLUME SPURT SPURTS WEEK HIGH LOW BLOCK DEAL DEALS PROFILE SMC VWAP EVENT EVENTS RESULT RESULTS FUTURE FUTURES BASIS PREMIUM FIND PICK PICKS OPPORTUNITY OPPORTUNITIES ANALYSIS ANALYSE ANALYZE REPORT STOCK STOCKS WITH ABOUT NEED WANT CHECK VIEW LEVEL LEVELS SHOULD BUY SELL SHORT LONG".split(" "));
+const SKIP=new Set("A AN AND ANY ASK AT BE CAN DO FOR FROM GIVE GET HOW I IN IS IT ME MY OF ON OR PLEASE PLS SHOW SEND TELL THE THIS TO US WE WHAT WHICH WHEN YOU YOUR TODAY TODAYS TIME NOW LIVE MARKET HOURS HOUR PRE OPEN POST TRADE TRADES PLAN SETUP ENTRY EXIT COUNTER CONTRA REVERSE FADE OPPOSITE SENTIMENT MOOD TOMORROW TMRW NEXT DAY GAP UP DOWN GIFT CAS CLOSING CLOSE AUCTION OPTION OPTIONS CHAIN PCR FII DII BAN MWPL VIX INDIA SECTOR SECTORS BREADTH ADVANCE DECLINE ACTIVE VOLUME SPURT SPURTS WEEK HIGH LOW BLOCK DEAL DEALS PROFILE SMC VWAP EVENT EVENTS RESULT RESULTS FUTURE FUTURES BASIS PREMIUM BACKTEST BACK TEST RULE RULES FIND PICK PICKS OPPORTUNITY OPPORTUNITIES ANALYSIS ANALYSE ANALYZE REPORT STOCK STOCKS WITH ABOUT NEED WANT CHECK VIEW LEVEL LEVELS SHOULD BUY SELL SHORT LONG".split(" "));
 function parseAsk(q){const low=q.toLowerCase().replace(/bank ?nifty/g,"banknifty").replace(/nifty ?50/g,"nifty");const hit=ASK.find(([re])=>re.test(low));
  const sym=(low.toUpperCase().match(/[A-Z][A-Z0-9&\-]+/g)||[]).find(w=>!SKIP.has(w))||"";let kind=hit?hit[1]:sym?"stock":"";
  if(kind==="now")kind={before:"gap",preopen:"preopen",market:"sentiment",close:"closing",cas:"cas",after:"plan"}[phaseNow()];return{kind,sym}}
@@ -1175,7 +1176,7 @@ async function analystWalk(){const c=pick(ANL.filter(q=>q.inside&&!q.gone&&q.act
 const step0=step;step=function(dt,t){step0(dt,t);if(arriving||running)return;walkT-=dt;if(walkT<=0){walkT=9;analystWalk()}};
 /* ---------- right person for each report ---------- */
 const OWNER={sentiment:"Aarav",gap:"Aarav",basis:"Aarav",breadth:"Aarav",vix:"Aarav",sectors:"Rohan",preopen:"Sana",opportunities:"Sana",active:"Sana",tradeplan:"Kabir",counter:"Kabir",
- ban:"Meera",mwpl:"Meera",indexfut:"Dev",chain:"Dev",extremes:"Dev",underlying:"Dev",contracts:"Dev",fiidii:"Neha",events:"Neha",partvol:"Neha",smc:"Arjun",vwap:"Arjun",stock:"Arjun",cas:"Zoya",closing:"Isha",plan:"Isha"};
+ backtest:"Meera",ban:"Meera",mwpl:"Meera",indexfut:"Dev",chain:"Dev",extremes:"Dev",underlying:"Dev",contracts:"Dev",fiidii:"Neha",events:"Neha",partvol:"Neha",smc:"Arjun",vwap:"Arjun",stock:"Arjun",cas:"Zoya",closing:"Isha",plan:"Isha"};
 const free_=q=>q&&!q.gone&&!q.leaving&&q.mode!=="leave";
 const ownerOf=k=>P.find(q=>q.n===OWNER[k]&&free_(q))||P.find(q=>q.n==="Priya"&&free_(q));
 const ask0=ask;ask=function(c,kind,back){const o=ownerOf(kind);if(!o||o===c)return ask0(c,kind,back);
@@ -1186,7 +1187,7 @@ const WORK={
  Rohan:[["Which sector is strong or weak?","sectors"]],
  Sana:[["What does pre-open show?","preopen"],["Which F&O stocks can we trade?","opportunities"],["What is most active?","active"]],
  Kabir:[["What is today's trade plan?","tradeplan"],["Is there a counter trade?","counter"]],
- Meera:[["What is in F&O ban?","ban"],["Show the position limit (MWPL)","mwpl"]],
+ Meera:[["Do our plan rules work? (test)","backtest"],["What is in F&O ban?","ban"],["Show the position limit (MWPL)","mwpl"]],
  Dev:[["How are Nifty futures?","indexfut"],["Read the option chain","chain"],["52-week and block deals?","extremes"],["Which contracts are active?","contracts"],["Active underlyings?","underlying"]],
  Neha:[["What did FII and DII do?","fiidii"],["Any events today?","events"],["Participant-wise volume?","partvol"]],
  Arjun:[["VWAP, profile and SMC levels?","smc"],["Which stocks are near VWAP?","vwap"],["Analyse one stock","stock"]],

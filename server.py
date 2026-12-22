@@ -114,8 +114,6 @@ def market():
                 if nm == "INDIA VIX": out["vix"] = {"price": num(r[cl]), "chg": num(r[cp])}
             out["live"] = True
         except Exception as e: print("indices:", e)
-        try: out["open"] = bool(nse.nse_is_market_open())
-        except Exception: pass
     c = candles("NIFTY 50", "1d")["candles"]; last = c[-1]
     out["trend"] = {"close": last["c"], "ema20": last["ema20"], "ema50": last["ema50"],
                     "state": "bullish" if last["c"] > last["ema20"] > last["ema50"] else "bearish" if last["c"] < last["ema20"] < last["ema50"] else "mixed"}
@@ -151,7 +149,7 @@ def scan(index, bias):
             df = nse.index_live_indices_stocks_data(index)
             cs, cpc, cl = col(df, "symbol"), col(df, "pChange", "perChange"), col(df, "lastPrice", "ltp", "last")
             oi = nse.fno_live_change_in_oi()
-            os_, oc, ov = col(oi, "Symbol"), col(oi, "chng in OI %", "chngInOIPercent"), col(oi, "Vol", "Volume")
+            os_, oc, ov = col(oi, "Symbol"), col(oi, "chng in OI %", "chngInOIPercent"), col(oi, "Vol (Cntr)", "Vol", "Volume")
             oi_map = {str(r[os_]).upper(): r for _, r in oi.iterrows()}
             vols = sorted([num(r[ov]) or 0 for r in oi_map.values()]) if ov else []
             for _, r in df.iterrows():
@@ -177,6 +175,12 @@ def scan(index, bias):
     picks.sort(key=lambda x: -x["score"])
     return {"live": live, "index": index, "picks": picks[:8]}
 
+def ban_symbols(df):
+    """The file is 'Securities in Ban For Trade Date ...:' followed by rows like '1,PNB'."""
+    if not len(df.columns): return []
+    names = (str(x).strip().upper() for x in df.iloc[:, -1])
+    return [n for n in names if re.fullmatch(r"[A-Z0-9&\-]+", n) and not n.isdigit() and n not in ("NIL", "NAN")]
+
 @cached(600)
 def ban():
     if nse is not None:
@@ -185,8 +189,7 @@ def ban():
             try:
                 df = nse.fno_eod_sec_ban(d)
                 if df is None: continue
-                c = col(df, "Symbol", "Security", "SYMBOL")
-                return {"live": True, "date": d, "symbols": [str(x).upper() for x in df[c]] if c and len(df) else []}
+                return {"live": True, "date": d, "symbols": ban_symbols(df)}
             except Exception as e: print("ban:", e)
     return {"live": False, "date": None, "symbols": []}
 
@@ -221,9 +224,36 @@ def now_ist(): return dt.datetime.now(IST)
 
 HOLIDAYS = {"2026-12-25"}  # add the NSE holiday list for each year here
 
+def holidays():
+    """NSE's own holiday list (refreshed every 12 hours), plus the fixed fallback."""
+    try: live = nget(43200, "nse_trading_holidays", True)
+    except NoData: return set(HOLIDAYS)
+    out = set(HOLIDAYS)
+    for x in live:
+        try: out.add(dt.datetime.strptime(str(x).strip(), "%d-%b-%Y").date().isoformat())
+        except ValueError: pass
+    return out
+
+def lot_size(sym):
+    """Current-month F&O lot from NSE's lot file, or None."""
+    name = FNO_INDEX.get(ALIAS.get(sym, sym), sym)
+    try: df = nget(43200, "fno_eom_lot_size", name)
+    except NoData: return None
+    for x in list(df.iloc[0])[2:]:
+        v = num(x)
+        if v and v == v: return int(v)
+    return None
+
+def lots_text(sym, budget, dist, cap):
+    """(lot size, lots allowed by the risk budget). Margin is not checked."""
+    lot = lot_size(sym)
+    if not lot or not dist: return "-", "-"
+    lots = math.floor(budget / (dist * lot))
+    return str(lot), str(lots) if lots else f"0 (1 lot risks ₹{dist * lot:,.0f})"
+
 def phase():
     n = now_ist(); m = n.hour * 60 + n.minute
-    if n.weekday() > 4 or n.date().isoformat() in HOLIDAYS: return "after"
+    if n.weekday() > 4 or n.date().isoformat() in holidays(): return "after"
     return ("before" if m < 540 else "preopen" if m < 555 else "market" if m < 900
             else "close" if m < 930 else "cas" if m < 945 else "after")
 
@@ -773,11 +803,13 @@ def rp_tradeplan(sym):
             entry = rows[-1]["h"] if k == 1 else rows[-1]["l"]
             dist = max(atr * 1.2, entry * .004)
             qty = "points only" if is_index(name) else str(min(math.floor(cap * risk * part / 100 / dist), math.floor(cap / entry)))
-            out.append([name, side.upper(), ("above " if k == 1 else "below ") + fm(entry), fm(entry - k * dist), fm(entry + k * dist), fm(entry + 2 * k * dist), qty])
+            out.append([name, side.upper(), ("above " if k == 1 else "below ") + fm(entry), fm(entry - k * dist), fm(entry + k * dist), fm(entry + 2 * k * dist), qty,
+                        *lots_text(name, cap * risk * part / 100, dist, cap)])
     if not out: return "Trade plan", head + ["No usable setup. No trade."], []
     head += [f"Risk per trade {risk * part:.2f}% of ₹{cap:,.0f} = ₹{cap * risk * part / 100:,.0f}.",
+             "Cash qty is for shares; F&O lots use the same risk budget (margin not checked).",
              "Book half at T1 and move the stop to entry. Chart data may be delayed: check your terminal. Study plan, not advice."]
-    return "Trade plan", head, [table("Plan", ["Symbol", "Side", "Trigger", "Stop", "T1", "T2", "Qty"], out)]
+    return "Trade plan", head, [table("Plan", ["Symbol", "Side", "Trigger", "Stop", "T1", "T2", "Cash qty", "Lot", "F&O lots"], out)]
 
 def rsi(closes, n=14):
     d = pd.Series(closes).diff().dropna()
@@ -824,8 +856,55 @@ def rp_counter(sym):
     lines.append(f"Counter trades are higher risk: half size (₹{half:,.0f}), no averaging, exit at the stop. Study only, not advice.")
     tables = [table("Checklist", ["Check", "Reading", "OK"], [[a, b, "Yes" if c else "No"] for a, b, c in checks])]
     if stretched and rr >= 1:
-        tables.append(table("Levels", ["Side", "Entry", "Stop", "Target (" + mname + ")", "R:R", "Qty"], [[side, fm(entry), fm(stop), fm(mean), f"{rr:.1f}", qty]]))
+        tables.append(table("Levels", ["Side", "Entry", "Stop", "Target (" + mname + ")", "R:R", "Cash qty", "Lot", "F&O lots"],
+                            [[side, fm(entry), fm(stop), fm(mean), f"{rr:.1f}", qty, *lots_text(sym, half, dist, cap)]]))
     return "Counter trade", lines, tables
+
+@cached(1800)
+def history_15m(sym):
+    try:
+        h = yf.Ticker(ysym(sym)).history(period="60d", interval="15m", auto_adjust=False)
+        return [(i.date().isoformat(), float(r.High), float(r.Low), float(r.Close)) for i, r in h.iterrows()]
+    except Exception as e:
+        print("history:", sym, e); return []
+
+def simulate(day, k, entry, dist):
+    """R result of one breakout trade, or None if never triggered. Stop is assumed hit first inside a bar."""
+    stop, half, inside = entry - k * dist, 0.0, False
+    for _, h, l, c in day:
+        best, worst = (h, l) if k == 1 else (l, h)
+        if not inside:
+            if (best - entry) * k < 0: continue
+            inside = True
+        if (worst - stop) * k <= 0: return half + (0.5 if half else 1) * (stop - entry) * k / dist
+        if not half and (best - (entry + k * dist)) * k >= 0: half, stop = 0.5, entry
+        if half and (best - (entry + 2 * k * dist)) * k >= 0: return half + 1.0
+    return half + (0.5 if half else 1) * (day[-1][3] - entry) * k / dist if inside else None
+
+def rp_backtest(sym):
+    sym = sym or "NIFTY 50"; bars = history_15m(sym)
+    days = {}
+    for b in bars: days.setdefault(b[0], []).append(b)
+    today = now_ist().date().isoformat()
+    keys = [d for d in sorted(days) if d != today or phase() == "after"]
+    res, past = {1: [], -1: []}, []
+    for d in keys:
+        day = days[d]
+        if len(past) >= 14 and len(day) > 2:
+            first = day[0]
+            atr = sum(b[1] - b[2] for b in (past + [first])[-14:]) / 14
+            for k in (1, -1):
+                entry = first[1] if k == 1 else first[2]
+                r = simulate(day[1:], k, entry, max(atr * 1.2, entry * .004))
+                if r is not None: res[k].append(r)
+        past += day
+    if not res[1] and not res[-1]: raise NoData(f"not enough 15m history for {sym}")
+    rows = [[name, len(v), f"{sum(x > 0 for x in v) / len(v) * 100:.0f}%" if v else "-", f"{sum(v):+.1f}", f"{sum(v) / len(v):+.2f}" if v else "-"]
+            for name, v in (("LONG", res[1]), ("SHORT", res[-1]))]
+    total = sum(res[1]) + sum(res[-1])
+    return "Rule test", [f"{sym}: opening-candle breakout with the plan's stop and targets, last {len(keys)} sessions: {total:+.1f} R before costs.",
+                         "R = money risked on one trade. No brokerage, taxes or slippage, so real results are worse.",
+                         "A small sample. It tests the 9:30 version of the plan only, not the sentiment filter or counter trades."], [table("Result", ["Side", "Trades", "Winners", "Total R", "Avg R"], rows)]
 
 def rp_plan(sym):
     lines, tables = [], []
@@ -885,7 +964,7 @@ def rp_mwpl(sym):
 REPORTS = {"underlying": rp_underlying, "contracts": rp_contracts, "partvol": rp_partvol, "mwpl": rp_mwpl, "gap": rp_gap, "basis": rp_basis, "fiidii": rp_fiidii, "ban": rp_ban, "events": rp_events, "preopen": rp_preopen,
            "breadth": rp_breadth, "active": rp_active, "extremes": rp_extremes, "indexfut": rp_indexfut, "chain": rp_chain,
            "vix": rp_vix, "sectors": rp_sectors, "stock": rp_stock, "vwap": rp_vwap, "smc": rp_smc,
-           "sentiment": rp_sentiment, "tradeplan": rp_tradeplan, "counter": rp_counter,
+           "backtest": rp_backtest, "sentiment": rp_sentiment, "tradeplan": rp_tradeplan, "counter": rp_counter,
            "opportunities": rp_opportunities, "closing": rp_closing, "cas": rp_cas, "plan": rp_plan}
 
 # Pre-open and CAS exist only in short windows, so the last good copy is kept for later.
@@ -938,6 +1017,9 @@ def build_report(kind, sym):
 
 @app.route("/api/sentiment")
 def r_sentiment(): return jsonify(sentiment())
+
+@app.route("/api/holidays")
+def r_holidays(): return jsonify(sorted(holidays()))
 
 @app.route("/api/report")
 def r_report():
