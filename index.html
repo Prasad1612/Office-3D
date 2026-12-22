@@ -42,8 +42,8 @@ select,input{font:inherit;padding:7px;border-radius:8px;border:1px solid rgba(12
 .tag.zone{font-size:.6rem}.min #body{display:block}.min #body>:not(.row){display:none}.ctl{max-height:65vh;overflow:auto}
 #npc{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto;padding:12px;z-index:9;max-height:55vh;overflow:auto;border:2px solid var(--acc);display:none}#npc p{margin:6px 0;white-space:pre-line}#npc button{margin:3px 4px 0 0;padding:7px 11px;border-radius:9px;border:1px solid var(--acc);background:transparent;color:var(--tx);font:inherit;font-size:.78rem}#week{align-self:flex-start;margin:0;font-size:.7rem}
 </style></head><body>
-<div class="ttl">🏢 Trading Office <span id="live" class="pill">connecting</span><small>Tap a person or group to send them to work · tap a desk for a task · 2 fingers to zoom and move</small></div>
-<div class="top"><span id="mood" class="pill calm">🙂</span><span id="week" class="pill"></span><div id="views"></div><div id="acts"><button id="aArr">🚘 CEO arrival</button><button id="aSkip">⏭ Skip</button><button id="aBrk">💬 Break time</button><button id="aWork">💼 Back to work</button></div></div>
+<div class="ttl">🏢 Trading Office <span id="live" class="pill">connecting</span><small>Tap a person to talk · tap a desk for a task · 2 fingers to zoom and move</small></div>
+<div class="top"><span id="mood" class="pill calm">🙂</span><span id="week" class="pill"></span><span id="sess" class="pill" style="align-self:flex-start;font-size:.7rem;margin:0"></span><div id="views"></div><div id="acts"><button id="aArr">🚘 CEO arrival</button><button id="aSkip">⏭ Skip</button><button id="aBrk">💬 Break time</button><button id="aWork">💼 Back to work</button></div></div>
 <div class="card" id="npc"></div><div id="gate"></div><div id="bub" class="bub"></div><div id="bub2" class="bub"></div>
 <button class="fab" id="ctlb">⚙</button>
 <div class="card ctl hidden" id="ctl">
@@ -53,6 +53,7 @@ select,input{font:inherit;padding:7px;border-radius:8px;border:1px solid rgba(12
 <label>Risk per trade (%)<input id="cRisk" type="number" step="0.1" value="0.5"></label>
 <label>Team mood<select id="cMood"><option value="auto">Auto (from market)</option><option value="bull">Preview bullish</option><option value="bear">Preview bearish</option><option value="calm">Preview sideways</option></select></label>
 <label>Dress day<select id="cDay"><option value="auto">Today (IST)</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday casual</option></select></label>
+<label><span><input type="checkbox" id="cStrict"> No breaks while market is open</span></label>
 <label><span><input type="checkbox" id="cAuto" checked> Auto-refresh live data (30s)</span></label>
 </div>
 <div class="card hud" id="hud"><div class="hh"><h2 id="ht">Ready</h2><button id="mn">▾</button></div>
@@ -315,7 +316,7 @@ const go=(c,x,z,face,sit)=>walk(c,findPath(c.g.position.x,c.g.position.z,x,z),fa
 function stop(c){if(c.arr){const fn=c.arr;c.arr=null;fn(false)}c.path=[]}
 function emote(c,type,sec){c.em=type;c.emT=sec}
 function cancel(c){c.seq++;stop(c);c.act=null;c.group=null;c.talk=false;return c.seq}
-async function work(c,delay){const my=cancel(c);c.mode="work";c.speed=2.3;if(delay){await sleep(delay);if(c.seq!==my)return}
+async function work(c,delay){const my=cancel(c);if(c.gone)return;c.mode="work";c.speed=2.3;if(delay){await sleep(delay);if(c.seq!==my)return}
  if(await go(c,c.home.x,c.home.z,c.home.face,true)&&c.seq===my){c.act="type";c.speed=2.6}}
 /* ---------- arrival: car, watchman, biometrics, glass door ---------- */
 let gate=Promise.resolve(),doorOpen=0,arriving=false,arrivalId=0,driving=null;
@@ -394,7 +395,7 @@ async function meeting(){if(arriving)skipArrival();running=false;setRun();const 
  for(const e of L){if(my!==tok||e[0].group!==g)break;await speak(e[0],e[1],my);g.ms.forEach(q=>{if(q!==e[0]&&Math.random()<.5)emote(q,"nod",1.2)});await sleep(700)}
  if(my===tok){B.style.opacity=0;if(groups.includes(g))disband(g);setView("All")}}
 /* ---------- camera ---------- */
-const VIEWS={All:[-4,0,55],Floor:[0,-3,26],Entry:[-21,4,19],CEO:[14,-8,13],Meeting:[13,8,16],Games:[-13,-8,17],"Café":[0,9,16],Follow:[0,0,17],Reception:[-13,0,13],Lounge:[-13.5,18,15],Washroom:[-4.5,18,15],HR:[4.5,15.5,15],Analysts:[13,18,19]};
+const VIEWS={All:[-4,5,68],Floor:[0,-3,26],Entry:[-21,4,19],CEO:[14,-8,13],Meeting:[13,8,16],Games:[-13,-8,17],"Café":[0,9,16],Follow:[0,0,17],Reception:[-13,0,13],Lounge:[-13.5,18,15],Washroom:[-4.5,18,15],HR:[4.5,15.5,15],Analysts:[13,18,19]};
 const portrait=()=>innerWidth<innerHeight;
 let az=.55,el=.72,dist=50,view="All",followTarget=null;const tg=new T.Vector3(-6,.8,0),goal={x:-6,z:0,d:0};
 function setView(n){view=n;goal.x=VIEWS[n][0];goal.z=VIEWS[n][1];goal.d=VIEWS[n][2]*(portrait()?1.55:1);if(n!=="Follow")followTarget=null;[...$("views").children].forEach(b=>b.classList.toggle("on",b.textContent===n))}
@@ -517,7 +518,7 @@ function scene(kind){const f=free4().filter(c=>!c.notice);
  join(b,g,-7.6,8,Math.PI/2,"chat").then(async ok=>{if(!ok)return;const yes=Math.random()<.6;say(B2,b,pick(["You look lovely today. Coffee after close? ☕","Your chart reading impressed me. Lunch together?"]),3200);await sleep(3600);if(w.group===g)say(B2,w,yes?"Sweet of you 😊 Sure, after market close.":"Thanks, but no. Let's keep it to work.",3200)})}
 let sc=0;
 function office(dt){if(arriving)return;wt+=dt;if(wt>=WEEK){wt=0;newWeek()}
- funT-=dt;if(funT>0)return;funT=14;if(running)return;scene(sc++%2);
+ funT-=dt;if(funT>0)return;funT=14;if(running)return;if(!strict())scene(sc++%2);
  team().forEach(c=>{if(c.gone||c.mode!=="work")return;if(c.leaving){leave(c)}else if(c.notice){const p=pick([[-10.5,-10.2,0,"foos"],[-14.5,-6,Math.PI,"play"],[-13,8.6,0,"chat"]]);join(c,null,...p).then(async ok=>{if(!ok)return;const n=c.seq;say(B2,c,"Notice period… work can wait 😴",2600);await sleep(11000);if(c.seq===n)work(c)})}})}
 calendar();
 /* ---------- tap to talk (game NPC) ---------- */
@@ -573,7 +574,7 @@ let visitT=9,vn=0;
 async function toilet(c){const i=Math.random()*3|0,man=!c.fem&&Math.random()<.6;if(!await join(c,null,man?-8.2:-8+i*1.4,man?(i%2?18.2:16.6):21,man?-Math.PI/2:0,null))return;const n=c.seq;
  if(!man)c.g.visible=false;await sleep(6000);if(!c.gone)c.g.visible=true;if(c.seq!==n)return;if(await join(c,null,c.fem?-2.3:-6.9,c.fem?19.9:15.3,c.fem?0:Math.PI,c.fem?"makeup":null)){const m=c.seq;await sleep(6000);if(c.seq===m)work(c)}}
 async function nap(c,i){if(!await join(c,null,i?-13.4:-16.2,19.6,Math.PI,null,true))return;const n=c.seq;say(B2,c,"Short break with some music 🎧",2600);await sleep(12000);if(c.seq===n)work(c)}
-function visits(dt){if(arriving||running)return;visitT-=dt;if(visitT>0)return;visitT=11;const c=pick(free4());vn++;
+function visits(dt){if(arriving||running||strict())return;visitT-=dt;if(visitT>0)return;visitT=11;const c=pick(free4());vn++;
  if(vn%3===0&&talking!==RC){emote(RC,"wave",2);say(B2,RC,pick(["Good day! Welcome to Smart Trade Capital 😊","Your visitor is waiting at reception, sir.","HR room is straight ahead, please."]),3000)}else if(c)vn%2?toilet(c):nap(c,vn%4?0:1)}
 /* ---------- glass doors + CEO greeting ---------- */
 glass(-18,14,-11.2,14,2.2);glass(-9.6,14,-9,14,2.2);glass(-9,14,-5.8,14,2.2);glass(-4.5,14,-3,14,2.2);glass(-1.2,14,0,14,2.2);
@@ -588,6 +589,17 @@ function doorsAndGreet(dt){DOORS.forEach(d=>{const open=P.some(c=>c.g.visible&&M
  if(b.x<-21)greeted=false;
  if(at&&!greeted){greeted=true;if(talking===RC)closeTalk(false);const n=cancel(RC);RC.mode="idle";RC.seated=false;RC.face=RC.ty=Math.atan2(b.x-RC.g.position.x,b.z-RC.g.position.z);emote(RC,"wave",3);say(B2,RC,"Good morning, sir! Welcome. 🙏",3500);
   setTimeout(()=>{if(RC.seq===n){RC.face=RC.ty=RC.home.face;RC.seated=true}},6000)}}
+/* ---------- NSE session clock (IST), timings in force from 7 Dec 2026 ---------- */
+const HOLIDAYS=["2026-12-25"];
+function session(){const q=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+ if(q.weekday==="Sat"||q.weekday==="Sun")return["Weekend · market closed","calm"];
+ if(HOLIDAYS.includes(q.year+"-"+q.month+"-"+q.day))return["NSE holiday","calm"];
+ const m=+q.hour*60+ +q.minute;
+ return m<540?["Before pre-open (9:00)","calm"]:m<555?["Pre-open till 9:15","calm"]:m<930?["Market open till 3:30","bull"]:m<940?["Closing auction · F&O till 3:45","bear"]:m<945?["F&O open till 3:45","bear"]:m>=950&&m<960?["Post-close till 4:00","calm"]:["Market closed","calm"]}
+const strict=()=>$("cStrict").checked&&/open till|auction/.test(session()[0]);
+let lastSess="";
+function tickSession(){const [txt,cls]=session(),el=$("sess");el.textContent="🔔 "+txt;el.className="pill "+cls;if(lastSess&&lastSess!==txt)say(B2,MG,"Team, update: "+txt+".",4000);lastSess=txt}
+tickSession();setInterval(tickSession,15000);
 $("run").onclick=runFlow;$("mt").onclick=()=>meeting();$("stop").onclick=()=>{running=false;tok++;setRun();B.style.opacity=B2.style.opacity=0;P.forEach(c=>c.talk=false)};
 $("aArr").onclick=()=>arrival();$("aSkip").onclick=skipArrival;$("aBrk").onclick=breakTime;$("aWork").onclick=everyoneWork;
 $("cMood").onchange=()=>{setMood();EMP.forEach(c=>c.calm=0);guideT=3;thinkT=1};$("cDay").onchange=()=>{day=today();P.forEach(build)};
