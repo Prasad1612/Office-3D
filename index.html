@@ -329,7 +329,7 @@ sign("GAMES","#a78bfa",12.4,2.4,17.9,0,1.8);
 sign("GYM","#2fe0a0",18,2.4,17.9,0,1.6);sign("SERVER","#39d0ff",21.5,2.4,17.9,0,1.8);
 /* ----- analyst bay board ----- */
 box(.1,1.5,3,0xf4f6fb,6.6,1.7,8);[.3,-.2,.05,-.35].forEach((o,i)=>box(.02,.05,1.8-i*.3,[0x2f6bff,0x12b886,0xd6303a,0x15171f][i],6.53,1.7+o,8));box(.1,1,.1,0x888fa8,6.6,.5,6.7);box(.1,1,.1,0x888fa8,6.6,.5,9.3);block(6.45,6.5,6.75,9.5);
-[[-17.3,6.3],[-8.5,-3.2],[8.5,-11],[9.3,10.6],[-9.3,10.6],[22.3,2.5],[22.3,10.5]].forEach(a=>plant(a[0],a[1]));
+[[-17.4,2.3],[-8.5,-3.2],[8.5,-11],[9.3,10.6],[-9.3,10.6],[22.3,2.5],[22.3,10.5]].forEach(a=>plant(a[0],a[1]));
 [["🏓 Games",13,3,14.5],["🍽 Cafeteria",3,3,14],["📞 Call room",-7,2.8,14.5],["🛋 Lounge & library",-13.8,2.8,-8],["🛎 Reception",-13.5,2.6,.5],["🅿 Cars",-29.5,3,0],["📚 Training",20,3,6.5],["🖥 Server",21.5,3,14.5],
  ["🏋 Gym",18,3,14.5],["👥 HR",-14,2.8,9],["⛑ First aid",-14,2.6,12.2],["🚻 Washroom",-14,2.8,15.8],["🚬 Smoking area",-30.8,3.5,15.8]].forEach(a=>label(...a));
 /* ---------- entrance: glass door, biometrics, guard booth ---------- */
@@ -827,7 +827,7 @@ setInterval(()=>{if(sim!=null){sim+=2.5*SPD;if(sim>1100){endDay();return}tickSes
  schedule()},1000);
 drawClock();
 /* ---------- commute: car, bike, scooty, walking ---------- */
-const HOW={Priya:"car",Meera:"car",Arjun:"car",Harish:"car",Aarav:"bike",Rohan:"bike",Kabir:"bike",Vikram:"bike",Sana:"scooty",Isha:"scooty",Neha:"scooty",Zoya:"scooty",Tara:"scooty",Ananya:"scooty"};
+const HOW={Priya:"car",Meera:"car",Arjun:"car",Harish:"bike",Aarav:"bike",Rohan:"bike",Kabir:"bike",Vikram:"bike",Sana:"scooty",Isha:"scooty",Neha:"scooty",Zoya:"scooty",Tara:"scooty",Ananya:"scooty"};
 function makeTwo(col,scooty){const g=new T.Group(),o={roughness:.3,metalness:.55};
  [-.6,.6].forEach(z=>{const w=cyl(scooty?.22:.3,scooty?.22:.3,.14,0x111111,0,scooty?.22:.3,z,g);w.rotation.z=Math.PI/2});
  if(scooty){box(.42,.12,.8,col,0,.3,0,g,o);box(.44,.4,.6,col,0,.5,-.4,g,o);box(.42,.8,.14,col,0,.65,.5,g,o)}else{box(.28,.3,.9,col,0,.55,.05,g,o);box(.34,.22,.45,col,0,.76,.2,g,o);box(.26,.24,.4,0x444a5c,0,.34,0,g)}
@@ -1016,7 +1016,8 @@ const outfit3=outfit;outfit=function(c,d){return c.exec?{top:c.exec,inner:0xf4f6
 const MNG=exec("Rajesh","Manager",28,0xc99470,0x2a2a30,false,0x2b2d33,MGR_SEAT);
 const CFO=exec("Sunita","CFO",29,0xe0b08c,0x1c1210,true,0x14532d,{x:EXECX.cfo,z:-10.7,face:0});
 const COO=exec("Anil","COO",30,0xb87a56,0x15110e,false,0x1e3a8a,{x:EXECX.coo,z:-2.5,face:0});
-const EXEC=[MNG,CFO,COO];EARLY.push(...EXEC);
+const EXEC=[MNG,CFO,COO];
+EXEC.forEach(c=>{const m=PC[cars++];S.add(m);veh[c.n]={m,x:-29.4,z:m.position.z,ry:Math.PI/2,car:true};park(veh[c.n])});EARLY.push(...EXEC);
 const boss_=c=>c===BS?null:c===MG?MNG:EXEC.includes(c)?BS:c===HR||c===RC||c===GD||c===DR||["cleaner","clerk","tech","helper"].includes(c.role)?COO:c===CD?HR:MG;
 let reporting=false,repN=0,repT=200;
 const guide0=guideTrip;guideTrip=async function(l){if(!reporting)return guide0(l)};
@@ -1398,10 +1399,10 @@ let turn=0;
 function activity(){const l=shuffle(P.filter(c=>free(c)&&!busy(c)&&(c.role==="emp"||c.role==="mgr")));if(l.length<2)return;const k=turn++%5;k===3?aid(l[0],l[1]):k===4?call(l[0]):gym(l[0])}
 /* see-through fridge, dustbin, tea and coffee maker */
 const mesh=(geo,color,x,y,z,parent=S,op=1)=>{const m=new T.Mesh(geo,new T.MeshLambertMaterial({color,transparent:op<1,opacity:op,depthWrite:op===1}));m.position.set(x,y,z);parent.add(m);return m},B3=(a,b,c)=>new T.BoxGeometry(a,b,c),CY=(r,h)=>new T.CylinderGeometry(r,r*.85,h,12);
-mesh(B3(.9,2,.7),0x9fd4ff,9.3,1,17.4,S,.3);[.45,1,1.55].forEach(y=>{mesh(B3(.85,.03,.65),0xdfe3ea,9.3,y,17.4);[-.28,0,.28].forEach((o,i)=>mesh(CY(.08,.3),[0xef4444,0x22c55e,0xf59e0b][i],9.3+o,y+.17,17.35))});
-const door=new T.Group();door.position.set(8.85,0,17.03);S.add(door);mesh(B3(.9,2,.04),0xbfe6ff,.45,1,0,door,.35);mesh(B3(.05,.6,.08),0x555f75,.8,1.1,-.05,door);
+mesh(B3(.9,2,.05),0xc0392b,9.3,1,17.73);[-.43,.43].forEach(o=>mesh(B3(.05,2,.66),0xc0392b,9.3+o,1,17.4));[.03,1.98].forEach(y=>mesh(B3(.9,.06,.66),0xc0392b,9.3,y,17.4));[.45,1,1.55].forEach(y=>{mesh(B3(.85,.03,.65),0xdfe3ea,9.3,y,17.4);[-.28,0,.28].forEach((o,i)=>mesh(CY(.08,.3),[0xef4444,0x22c55e,0xf59e0b][i],9.3+o,y+.17,17.35))});
+const door=new T.Group();door.position.set(8.85,0,17.03);S.add(door);mesh(B3(.9,.5,.05),0xc0392b,.45,.25,0,door);mesh(B3(.82,1.42,.03),0xbfe6ff,.45,1.23,0,door,.5);[.04,.86].forEach(x=>mesh(B3(.08,1.5,.05),0xc0392b,x,1.25,0,door));mesh(B3(.9,.08,.05),0xc0392b,.45,1.97,0,door);mesh(B3(.05,.6,.08),0x555f75,.8,1.1,-.05,door);
 mesh(CY(.28,.6),0x2f855a,7.8,.3,17.3);
-mesh(B3(.55,.7,.45),0x3b3f4c,4.5,1.52,17.35);mesh(B3(.4,.08,.03),0x39ff9a,4.5,1.75,17.11);mesh(CY(.07,.14),0xffffff,4.5,1.24,17.05);sign("TEA · COFFEE","#f6c445",4.5,2.3,17.9,0,1.8);
+mesh(B3(.55,.7,.45),0x3b3f4c,4.5,1.52,17.35);mesh(B3(.4,.08,.03),0x39ff9a,4.5,1.75,17.11);mesh(CY(.07,.14),0xffffff,4.5,1.24,17.05);
 let inUse=false;
 async function drink(hot){const c=shuffle(P.filter(q=>free(q)&&!busy(q)&&(q.role==="emp"||q.role==="mgr")))[0];if(!c||inUse)return;inUse=true;const n=cancel(c),ok=()=>c.seq===n,x=hot?4.5:9.3;let cup;hold(c);c.mode="break";setView("Café");
  try{if(!await at(c,x,16.4,n))return;
@@ -1422,8 +1423,8 @@ async function serverDown(){if(down||SV.gone||!SV.inside||arriving)return;down=t
  if(up)await party(SV,n);else{talk([[SV,"Still down. I will keep trying. 😓"]]);emote(SV,"shake",2);await sleep(2500)}}
  finally{if(spanner)SV.g.remove(spanner);kit.visible=false;if(SV.seq===n)home(SV);down=false}}
 /* glass door: verify on either side, then it opens */
-box(.35,1.15,.28,0x39415c,-17,.58,5.8);box(.62,.46,.08,0x10162c,-17,1.42,5.7);
-const lampIn=new T.Mesh(new T.BoxGeometry(.5,.34,.03),new T.MeshBasicMaterial({color:0x2f6bff}));lampIn.position.set(-17,1.42,5.65);S.add(lampIn);sign("EXIT · VERIFY","#f6c445",-17.75,3.35,4.2,Math.PI/2,2.6);
+box(.35,1.15,.28,0x39415c,-17.45,.58,6);box(.62,.46,.08,0x10162c,-17.45,1.42,5.9);
+const lampIn=new T.Mesh(new T.BoxGeometry(.5,.34,.03),new T.MeshBasicMaterial({color:0x2f6bff}));lampIn.position.set(-17.45,1.42,5.85);S.add(lampIn);sign("EXIT · VERIFY","#f6c445",-17.75,3.35,4.2,Math.PI/2,2.6);
 let scanning=false;
 async function scan(c,out){scanning=true;const who=c.n+(out?" · exit":" · entry"),light=col=>{if(out)lampIn.material.color.set(col)};
  try{light(0xf6c445);bioScreen("👆 FINGERPRINT",who,"#39d0ff");await sleep(350);bioScreen("🙂 FACE ID",who,"#f6c445");await sleep(350);
@@ -1439,8 +1440,8 @@ async function talk(lines){for(const [c,t] of lines){const n=c.seq;say(B2,c,t,30
 const DESK=deck([["Did you eat?","Not yet. Ten more minutes."],["Can you check my numbers once?","Send it. Second row looks odd already.","Ha, you are right. Fixing."],["Who took my charger?","Check near the printer.","Found it. Sorry!"],["How was the weekend?","Cousin's wedding. I slept four hours.","Coffee is on me then."],["This mail is from the client?","Yes, reply before lunch."],["Traffic was terrible today.","Same. The signal near the flyover again."],["Are you free at three?","Till three thirty, yes.","Good, let us review the journal."],["My screen froze again.","Tell Imran before he goes for tea."],["Biryani or meals today?","Meals. I am being disciplined.","You said that yesterday!"],["Did the report go?","Sent, and copied you."],["I am nervous about the review.","Show what you learned. That is enough."],["It may rain this evening.","Then I am leaving on time."]]);
 const FLIRT=deck([["First week? You look less lost than I did.","Thanks. I am only pretending.","Pretend over coffee sometime? No pressure.","Maybe. After my training."],["That colour suits you.","Oh, thank you!","I will stop there before HR hears.","Good idea. She is right behind you."],["I can show you where the good tea is.","Is that your best line?","It is my only line.","Fine, one tea."],["Lunch today, if you like?","I have plans, sorry.","No problem at all. Welcome aboard."]]);
 let chatting=false,flirts=0;
-async function smallTalk(){if(chatting||!idle())return;const l=shuffle(EMP.filter(c=>free(c)&&c.act==="type"&&!busy(c)));if(l.length<2)return;chatting=true;await talk(DESK().map((t,i)=>[l[i%2],t]));chatting=false}
-async function flirt(){if(chatting||!idle())return;const fresh=EMP.slice(6).filter(free),old=EMP.slice(0,6).filter(free);if(!old.length)return;
+async function smallTalk(){if(only||chatting||!idle())return;const l=shuffle(EMP.filter(c=>free(c)&&c.act==="type"&&!busy(c)));if(l.length<2)return;chatting=true;await talk(DESK().map((t,i)=>[l[i%2],t]));chatting=false}
+async function flirt(){if(only||chatting||!idle())return;const fresh=EMP.slice(6).filter(free),old=EMP.slice(0,6).filter(free);if(!old.length)return;
  const useCD=!itv&&(flirts%2===0||!fresh.length),b=useCD?CD:pick(fresh);if(!b)return;const a=pick(old),[x,z]=flirts++%2?[-30.8,15]:[-13,3];chatting=true;
  const n=cancel(a),m=cancel(b);a.mode=b.mode="break";if(useCD){b.g.visible=true;b.g.position.set(-17,0,4.2)}
  const r=await Promise.all([at(a,x-.5,z,n,Math.PI/2),at(b,x+.5,z,m,-Math.PI/2)]);if(r[0]&&r[1])await talk(FLIRT().map((t,i)=>[i%2?b:a,t]));
@@ -1464,12 +1465,25 @@ setInterval(()=>api("/api/status").catch(serverDown),20000);
 const NG=person("Velu","Night security",40,0x9a6440,0x0f0c0a,false,"guard",{x:-19.6,z:1.9,face:-Math.PI/2});NG.g.visible=false;
 const lights=on=>R.domElement.style.filter=on?"":"brightness(.18)";
 async function closeOffice(){const aid=++arrivalId,live=()=>aid===arrivalId;closeTalk(false);arriving=true;running=false;flow++;tok++;setRun();groups=[];driving=null;rides.length=0;cur=null;B.style.opacity=B2.style.opacity=0;setView("All");
- const leave=async c=>{if(!c.g.visible)return;const n=cancel(c);c.mode="exit";c.speed=3.2;if(await at(c,-16.5,4.2,n)&&await at(c,-19,5,n)&&await at(c,-21,9,n)){c.g.visible=false;c.inside=false}};
+ const leave=async c=>{if(!c.g.visible)return;const n=cancel(c),ok=()=>c.seq===n&&live(),v=veh[c.n];c.mode="exit";c.speed=3.2;
+  await goodbye(c);if(!ok())return;
+  if(c!==GD&&!(await at(c,-16.5,4.2,n)&&await at(c,-19,4.4,n)))return;
+  const gone=()=>{c.g.visible=false;c.inside=false};
+  if(c===BS){say(B2,c,"Bring the car. Good night, all. 🚘",2500);DR.g.visible=false;await drive([[-29.4,-6],[-23.5,-6],[-21.3,-2],[-21.3,3.6]],5);
+   if(!ok()||!await at(c,-20.4,3.6,n))return;gone();await drive([[-21.3,3.6],[-23.5,9],[-23.5,19]],4);return}
+  if(!v){if(await at(c,-21,9,n))gone();return}
+  if(!await at(c,v.x+(v.car?1:-1.2),v.z+(v.car?1.3:0),n))return;
+  const m=v.m;m.visible=true;if(v.car)gone();else{c.seated=true;c.sit=1}
+  for(const [x,z] of [[-23.5,v.z],[-23.5,19]]){while(ok()){const dx=x-m.position.x,dz=z-m.position.z,d=Math.hypot(dx,dz),st=(v.car?7:6)*.03*SPD;
+    if(d>.01){m.rotation.y=Math.atan2(dx,dz);const f=Math.min(1,st/d);m.position.x+=dx*f;m.position.z+=dz*f}
+    if(!v.car){const a=m.rotation.y;c.g.position.set(m.position.x-Math.sin(a)*.55,.2,m.position.z-Math.cos(a)*.55);c.g.rotation.y=c.ty=a}
+    if(d<=st)break;await new Promise(r=>setTimeout(r,30))}}
+  if(ok()){m.visible=false;gone();c.seated=false;c.sit=0;c.g.position.y=0}};
  const CFO=EXEC[1],COO=EXEC[2],core=[BS,CFO,COO,MNG,MG],last=[HR,RC,TB,CL1,CL2,CK,SV];
  const staff=P.filter(c=>c.g.visible&&!core.includes(c)&&!last.includes(c)&&![GD,NG,DR].includes(c)&&c.role!=="visitor");
  const steps=[["CEO",[BS]],["CFO",[CFO]],["COO",[COO]],["Manager",[MNG]],["Team Manager",[MG]],["Staff",staff],["HR",[HR]],["Receptionist",[RC]],["Cleaning and helping staff",[TB,CL1,CL2,CK,SV]]];
  P.filter(c=>c.role==="visitor").forEach(c=>c.g.visible=false);
- for(const [name,list] of steps){if(!live())return;stageText("Closing: "+name+" leaving");await Promise.all(list.map((c,i)=>sleep(i*350).then(()=>live()&&leave(c))));}
+ for(const [name,list] of steps){if(!live())return;stageText("Closing: "+name+" leaving");await Promise.all(list.map((c,i)=>sleep(i*1500).then(()=>live()&&leave(c))));}
  if(!live())return;DR.g.visible=false;stageText("Night security arrives");show(NG,-21,9,Math.PI);let n=cancel(NG);if(!await at(NG,-19.6,3,n))return;say(B,NG,"Good evening. I am taking over.",2500);say(B2,GD,"All staff have left. Keys are yours.",2500);await sleep(2800);if(!live())return;
  stageText("Day security leaving");await leave(GD);if(!live())return;await at(NG,-19.6,1.9,n,-Math.PI/2);lights(false);stageText("Office closed. Lights off. 🌙")}
 const reopen=()=>{lights(true);NG.g.visible=false;GD.g.visible=true;GD.inside=true;GD.g.position.set(-19.6,0,1.9);GD.face=GD.ty=-Math.PI/2};
@@ -1482,7 +1496,7 @@ const panel=document.createElement("div");panel.style.cssText="position:fixed;in
 panel.innerHTML="<button>Close</button>"+ST2.map(s=>"<h3>"+s[0]+"</h3><p>"+s[1]+"</p>").join("");document.body.appendChild(panel);panel.firstChild.onclick=()=>panel.style.display="none";
 /* buttons and timers */
 const bar=$("aArr").parentNode;
-[["🏋 Activity",activity],["🚘 CEO trip",ceoTrip],["🕐 Permission",()=>absent(false)],["🌴 Leave",()=>absent(true)],["🖥 Server issue",serverDown],["🌙 Close office",closeOffice],["🥤 Cool drink",()=>drink(false)],["☕ Tea / coffee",()=>drink(true)],["📖 Long stories",()=>panel.style.display="block"]].forEach(([t,f])=>{const b=bar.appendChild(document.createElement("button"));b.className=$("aArr").className;b.type="button";b.textContent=t;b.onclick=f});
+[["🏋 Activity",activity],["🚘 CEO trip",ceoTrip],["🕐 Permission",()=>absent(false)],["🌴 Leave",()=>absent(true)],["🖥 Server issue",serverDown],["🌙 Close office",closeOffice],["🥤 Cool drink",()=>drink(false)],["☕ Tea / coffee",()=>drink(true)]].forEach(([t,f])=>{const b=bar.appendChild(document.createElement("button"));b.className=$("aArr").className;b.type="button";b.textContent=t;b.onclick=f});
 /* story characters act out their stories */
 const PLAY=[
 [["Vikram","Tara"],[[0,"Staying late for swing charts again, Tara.","nod"],[1,"Then whose heart is on your phone?","shake"],[0,"It is not what you think…","shake"],[1,"A stop-loss exists for this. Goodbye.","wave"]]],
@@ -1498,11 +1512,39 @@ async function play(k){const [names,lines]=PLAY[k],c=names.map(n=>P.find(q=>q.n=
  finally{c.forEach((q,i)=>{if(q.seq===n[i])work(q)});playing=false;setView("All")}}
 panel.querySelectorAll("h3").forEach((t,k)=>{const b=document.createElement("button");b.textContent="▶ Act it out";b.style.marginLeft="10px";b.onclick=()=>play(k);t.appendChild(b)});
 setInterval(()=>{if(idle()&&!playing)play(nextStory++%3)},110000);
+/* one "Office stories" button: long stories (acted, with text) and short scenes in turn */
+{const b=[...$("acts").querySelectorAll("button")].find(x=>x.textContent.includes("Office stories")),short=b.onclick;let k=0;
+ const card=document.createElement("div");card.style.cssText="position:fixed;left:12px;bottom:12px;z-index:6;width:min(340px,calc(100% - 24px));max-height:45%;overflow:auto;padding:12px 14px;border-radius:12px;background:#0b1020f2;color:#fff;font-size:.85rem;line-height:1.6;display:none";document.body.appendChild(card);
+ b.onclick=()=>{if(playing)return;if(arriving)skipArrival();const i=k++%4;if(i===3){card.style.display="none";return short()}
+  const done=play(i);if(!playing){k--;return}card.innerHTML="<b>"+ST2[i][0]+"</b><p>"+ST2[i][1]+"</p><button>Close</button>";card.style.display="block";card.querySelector("button").onclick=()=>card.style.display="none";done.then(()=>setTimeout(()=>{if(!playing)card.style.display="none"},8000))}}
+/* greetings, the CEO's morning speech, goodbyes */
+const turnTo=(a,b)=>{a.face=a.ty=Math.atan2(b.g.position.x-a.g.position.x,b.g.position.z-a.g.position.z)};
+const HI=deck([["Good morning! 👋","Morning! Have a good day."],["Hello, how are you today?","All good. You?"],["Vanakkam! 🙏","Vanakkam, welcome."],["Morning! You are early.","Beat the traffic today."],["Good to see you.","Same here. Tea later?"],["Happy morning!","Happy morning to you too."]]);
+let spoke=0,lastIn=null;
+const verify0=verify;verify=async function(c,my,aid){const morning=arriving;await verify0(c,my,aid);const ok=()=>c.seq===my&&aid===arrivalId;
+ if(!morning||!ok()||!await at(c,-16.5,4.2,my))return;c.inside=true;
+ if(c===BS){if(spoke===aid)return;spoke=aid;const team=P.filter(q=>q!==BS&&q.inside&&q.g.visible&&q.role!=="visitor");team.forEach(q=>turnTo(q,BS));turnTo(BS,RC);setView("Entry");
+  for(const t of ["Good morning, team! Thank you for being here. 🙏","Yesterday is closed. Today we follow the plan and protect capital.","Help each other, ask questions, stay disciplined. Let us do great work! 💪"]){if(!ok())return;say(B,BS,t,3600);emote(BS,"wave",2);await sleep(3700)}
+  team.forEach(q=>{emote(q,"cheer",1.5);q.face=q.ty=q.home.face});return}
+ const p=[RC,HR,lastIn].find(q=>q&&q!==c&&q.inside&&q.g.visible);lastIn=c;if(!p)return;const[x,y]=HI();turnTo(c,p);turnTo(p,c);emote(c,"wave",1.2);say(B,c,x,1800);await sleep(900);if(!ok())return;emote(p,"nod",1.2);say(B2,p,y,1500);await sleep(900);p.face=p.ty=p.home.face};
+const BYE={bull:deck(["Green day! Good work, everyone. Bye! 📈","Nice market today. No overconfidence tomorrow. Bye!","Profits booked, heading home happy."]),bear:deck(["Tough red day. We kept our stops. Rest well. 📉","Market fell, we stayed calm. See you tomorrow.","Do not carry the loss home. Good night."]),calm:deck(["Quiet sideways day. Patience paid. Bye!","No big move today. Journal is done, see you.","Flat market, early dinner. Good night."])};
+async function goodbye(c){const l=P.filter(q=>q!==c&&q.g.visible&&q.mode!=="exit"&&q.role!=="visitor"),d=q=>Math.hypot(q.g.position.x-c.g.position.x,q.g.position.z-c.g.position.z),p=l.sort((a,b)=>d(a)-d(b))[0];
+ if(p){turnTo(c,p);turnTo(p,c)}emote(c,"wave",1.5);say(B,c,BYE[mood](),2000);await sleep(1100);if(p){emote(p,"wave",1.2);say(B2,p,pick(["Bye, take care! 👋","See you tomorrow.","Good night, drive safe."]),1500)}await sleep(900)}
+/* setting: market talk only */
+let only=false;try{only=localStorage.getItem("marketOnly")==="1"}catch(e){}
+const MK=[["Where is Nifty now?","Near the morning level. Waiting for a clear break."],["How is Bank Nifty looking?","Range-bound. No trade until it breaks."],["Did you check India VIX?","Yes, sizing my position to match it."],["Which sector is leading?","Check the sector board before you choose."],["Is your stop-loss placed?","Placed before the entry, always."],["Any F&O ban stocks today?","Verify the list before you plan the trade."],["Volume on that breakout?","Weak so far. I will wait for confirmation."],["What is the risk on this trade?","Within our limit. Journal is updated."]];
+const MKD=deck(MK),known=[...MK.flat(),...Object.values(THINK).flat(),...Object.values(GUIDE).flat()].map(t=>t.toLowerCase());
+const isMarket=t=>/^➡|\bmarket\b|\bnifty\b|\bvix\b|stop[- ]?loss|\bstops\b|\btrad(e|es|ing)\b|\brisk\b|capital|sideways|profits|green day|red day|\bloss\b|journal/i.test(t)||known.some(k=>t.toLowerCase().includes(k));
+const say0=say;say=function(el,c,txt,ms){if(only&&!isMarket(txt))return;return say0(el,c,txt,ms)};
+async function marketTalk(){if(!only||chatting||!idle())return;const l=shuffle(EMP.filter(c=>free(c)&&c.act==="type"&&!busy(c)));if(l.length<2)return;chatting=true;await talk(MKD().map((t,i)=>[l[i],t]));chatting=false}
+setInterval(marketTalk,7000);
+const mb=$("acts").appendChild(document.createElement("button")),label=()=>{mb.textContent="📈 Market talk only: "+(only?"on":"off");mb.setAttribute("aria-pressed",only)};label();
+mb.onclick=()=>{only=!only;label();try{localStorage.setItem("marketOnly",only?"1":"0")}catch(e){}if(only){B.style.opacity=B2.style.opacity=0}};
 /* button order, grouped by purpose */
 const order=(id,groups)=>{const el=$(id),all=[...el.querySelectorAll("button")],used=new Set;
  groups.forEach((g,gi)=>{let first=true;g.forEach(k=>{const b=all.find(x=>!used.has(x)&&x.textContent.toLowerCase().includes(k.toLowerCase()));if(!b)return;used.add(b);if(first&&gi)b.style.marginLeft="18px";first=false;b.parentNode.appendChild(b)})})};
 setTimeout(()=>{order("views",[["All","Floor","Follow"],["Parking","Entry","Reception","Lounge"],["CEO","Executive","Meeting","Training","Analysts"],["HR","Washroom","Café","Games","Gym","Smoking"]]);
-order("acts",[["arrival","Skip"," day","Back to work","Close office"],["Market desk","Reports","Class"],["Lunch","Break time","Activity","Cool drink","coffee","Permission","Leave","CEO trip"],["Staff","Office stories","Long stories","Server issue"],["Music","trees","Lite"]])},0);
+order("acts",[["arrival","Skip"," day","Back to work","Close office"],["Market desk","Reports","Class"],["Lunch","Break time","Activity","Cool drink","coffee","Permission","Leave","CEO trip"],["Staff","Office stories","Long stories","Server issue"],["Market talk","Music","trees","Lite"]])},0);
 setInterval(()=>idle()&&activity(),12000);setInterval(()=>idle()&&ceoTrip(),150000);setInterval(()=>idle()&&absent(Math.random()<.3),80000)}
 </script>
 </body></html>
