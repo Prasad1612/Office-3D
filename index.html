@@ -522,7 +522,7 @@ const shuffle=a=>a.map(v=>[Math.random(),v]).sort((p,q)=>p[0]-q[0]).map(p=>p[1])
 let groupNo=0;
 function chatGroup(n=3){const ms=shuffle(free4()).slice(0,n);if(ms.length<2)return;const ci=groupNo++%3,o=CENTRES[ci],g={kind:"chat",lines:CHAT[ci],ms,until:Date.now()+28000};
  ms.forEach((c,i)=>{const a=i/ms.length*6.283;join(c,g,o.x+Math.sin(a)*.85,o.z+Math.cos(a)*.85,a+Math.PI,"chat")});groups.push(g)}
-function gameGroup(){const ms=shuffle(free4()).slice(0,4);if(ms.length<2)return;const g={kind:"play",ms,until:Date.now()+30000};
+function gameGroup(){const f=shuffle(free4()),ms=f.slice(0,f.length<4?2:4);if(ms.length<2)return;const g={kind:"play",ms,until:Date.now()+30000};
  const sp=[[11.7,12.7,0,"play"],[11.7,16.9,Math.PI,"play"],[14.6,13.7,0,"foos"],[14.6,15.9,Math.PI,"foos"]];ms.forEach((c,i)=>join(c,g,...sp[i]));groups.push(g)}
 let groups=[];
 function disband(g,msg){groups=groups.filter(x=>x!==g);const ms=g.ms.filter(c=>c.group===g);ms.forEach((c,i)=>{const my=cancel(c);c.mode="work";emote(c,"wave",.9);c.ty=Math.atan2(C.position.x-c.g.position.x,C.position.z-c.g.position.z);c.face=c.ty;setTimeout(()=>{if(c.seq===my)work(c)},800+i*450)});
@@ -1220,6 +1220,18 @@ async function analystWalk(){const c=pick(ANL.filter(q=>q.inside&&!q.gone&&q.act
  if(await join(c,g,spot[0],spot[1],spot[2],"guide")){c.talk=true;say(B2,c,deskNews.length&&Math.random()<.5?pick(deskNews):pick(IDLE[c.style]),3400);await sleep(3800);c.talk=false}
  groups=groups.filter(k=>k!==g);if(c.group===g)work(c)}
 const step0=step;step=function(dt,t){step0(dt,t);if(arriving||running)return;walkT-=dt;if(walkT<=0){walkT=9;analystWalk()}};
+/* ---------- games need two: a lone player gets a partner, or goes back to work ---------- */
+const GAMESPOT={play:[[11.7,12.7,0],[11.7,16.9,Math.PI]],foos:[[14.6,13.7,0],[14.6,15.9,Math.PI]]};
+const join0=join;join=function(c,g,x,z,face,act,sit){const p=join0(c,g,x,z,face,act,sit);if(GAMESPOT[act])c.game={act,side:GAMESPOT[act].findIndex(s=>s[1]===z),seq:c.seq};return p};
+let gameT=2;
+const step1=step;step=function(dt,t){step1(dt,t);if(arriving||running)return;gameT-=dt;if(gameT>0)return;gameT=2;
+ Object.keys(GAMESPOT).forEach(act=>{const l=P.filter(c=>c.game&&c.game.act===act&&c.game.seq===c.seq&&!c.gone);
+  if(l.length>1){l.forEach(c=>c.game.had=true);return}
+  const a=l[0];if(!a)return;
+  const b=!a.game.had&&!strict()&&pick(free4().filter(c=>c!==a&&!c.notice));
+  if(!b){work(a);return}
+  let g=a.group;if(!g||!groups.includes(g)){g={kind:"play",ms:[a],until:0};a.group=g;groups.push(g)}
+  g.until=Date.now()+30000;g.ms.push(b);join(b,g,...GAMESPOT[act][a.game.side===0?1:0],act);say(B2,b,"I'm in. Let's play! 🏓",2500)})};
 /* ---------- right person for each report ---------- */
 const OWNER={sentiment:"Aarav",gap:"Aarav",basis:"Aarav",breadth:"Aarav",vix:"Aarav",sectors:"Rohan",preopen:"Sana",opportunities:"Sana",active:"Sana",tradeplan:"Kabir",counter:"Kabir",
  backtest:"Meera",ban:"Meera",mwpl:"Meera",indexfut:"Dev",chain:"Dev",extremes:"Dev",underlying:"Dev",contracts:"Dev",fiidii:"Neha",events:"Neha",partvol:"Neha",smc:"Arjun",vwap:"Arjun",stock:"Arjun",cas:"Zoya",closing:"Isha",plan:"Isha"};
