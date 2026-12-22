@@ -97,6 +97,11 @@ body.clean .zoom{display:none}@media (pointer:coarse){.zoom{display:none}}
 .viz .oi{display:grid;grid-template-columns:1fr 64px 1fr;gap:6px;align-items:center;text-align:center;font-size:.7rem;margin:2px 0}.viz .oi .tr{display:flex}.viz .oi .l{justify-content:flex-end}.viz .oi i{border-radius:3px}
 .viz .gauge{position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,#1fae7c 0 43%,#c99a2e 43% 60%,#d9505a 60%)}.viz .gauge i{position:absolute;top:-4px;width:4px;height:20px;margin-left:-2px;background:#eaf0ff;border-radius:2px}
 .row.wf{flex-wrap:wrap;gap:5px}.row.wf button{flex:1 0 auto;padding:6px 9px;font-size:.72rem}.wfm #tabs,.wfm #ch{display:none}.wfrep{font-size:.78rem;margin:6px 0}.wfrep p{margin:3px 0;color:var(--tx);font-size:.78rem}.wfrep .tw{overflow-x:auto;margin:8px 0}.wfrep table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:.74rem}.wfrep caption{text-align:left;font-weight:700;color:var(--acc)}.wfrep th,.wfrep td{padding:3px 8px;border-bottom:1px solid rgba(127,127,127,.25);text-align:right}.wfrep th:first-child,.wfrep td:first-child{text-align:left}
+@media (max-width:700px){.ttl small{display:none}.top{gap:6px}#head{gap:5px}#head .pill{font-size:.66rem!important;padding:4px 8px!important}
+#views button,#acts button{height:28px;padding:0 10px;font-size:.7rem}.fab{width:38px;height:38px}
+.row.wf{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.row.wf button{flex:1 0 auto}.row button{padding:8px 6px;font-size:.82rem}}
+#rst{top:calc(158px + env(safe-area-inset-top,0px))}.ctl{top:calc(208px + env(safe-area-inset-top,0px))}
+#npcx{position:absolute;z-index:10;display:none;width:36px;height:36px;border-radius:50%;border:1px solid #6f8fe0;background:#1b2750;color:#fff;font-size:1rem;cursor:pointer}#npc>b:first-child{display:block;padding-right:42px}
 </style></head><body>
 <div class="ttl">🏢 Trading Office <span id="live" class="pill">connecting</span><small>Tap a person to talk · tap a desk for a task · 2 fingers to zoom and move</small></div>
 <div class="top"><span id="mood" class="pill calm">🙂</span><span id="week" class="pill"></span><span id="sess" class="pill" style="align-self:flex-start;font-size:.7rem;margin:0"></span><div id="views"></div><div id="acts"><button id="aArr">🚘 CEO arrival</button><button id="aSkip">⏭ Skip</button><button id="aBrk">💬 Break time</button><button id="aWork">💼 Back to work</button></div></div>
@@ -167,8 +172,8 @@ const marbleT=ctex(256,256,(x,w,h)=>{x.fillStyle="#d9dde6";x.fillRect(0,0,w,h);x
 const roadT=ctex(256,256,(x,w,h)=>{x.fillStyle="#30333b";x.fillRect(0,0,w,h);for(let i=0;i<900;i++){x.fillStyle="rgba(255,255,255,.05)";x.fillRect(Math.random()*w,Math.random()*h,2,2)}},[5,10]);
 floor(41,30,2.5,3,M(0xffffff,{map:woodT}));
 floor(16,32,-26,4,M(0xffffff,{map:roadT,roughness:.95}),-.12);
-const carpet=(w,d,x,z,c,y=.012)=>{const m=box(w,.012,d,c,x,y,z,null,{roughness:1});m.castShadow=false;return m};
-const marble=new T.Mesh(new T.PlaneGeometry(8,11),M(0xffffff,{map:marbleT}));marble.rotation.x=-Math.PI/2;marble.position.set(-14,.014,2.5);marble.receiveShadow=true;S.add(marble);
+const carpet=(w,d,x,z,c,y=.012)=>{const m=box(w,.012,d,c,x,y,z,null,{roughness:1});m.castShadow=false;m.material=m.material.clone();Object.assign(m.material,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});return m};
+const marble=new T.Mesh(new T.PlaneGeometry(8,11),M(0xffffff,{map:marbleT}));Object.assign(marble.material,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});marble.rotation.x=-Math.PI/2;marble.position.set(-14,.014,2.5);marble.receiveShadow=true;S.add(marble);
 /* rugs: [width, depth, centre x, centre z, colour] */
 [[18.6,16.4,0,-3.8,0x1b2a52],[7.8,7.8,-14,-8,0x3d2a55],[18,6,-.6,7.6,0x12334a],[13.6,6.2,3,14.75,0x4a3a26],[5.8,6.2,-7,14.75,0x26365c],
  [5.4,5.8,12.85,-9,0x3b3050],[7.1,5.8,19.3,-9,0x3a2430],[6.2,5.3,13.25,-1.25,0x173c46],[6.2,5.3,19.75,-1.25,0x1f4650],
@@ -630,7 +635,7 @@ function upd(c,dt,t){const g=c.g,u=g.userData;if(!g.visible)return;let mv=false;
  u.shades.visible=c.role==="boss"&&(arriving||view==="Entry");
  const face=c.role==="boss"?"😎":c.role==="guard"||c.role==="driver"?"":c.calm>0?"😌":mood==="bull"?"😎":mood==="bear"?"😰":"";
  const txt=(c.role==="boss"?"CEO":c.n)+(face?" "+face:"")+(PERSONA[c.n]?" "+PERSONA[c.n].i:"")+(c.notice?" 📄 notice":"");if(c.nm.textContent!==txt)c.nm.textContent=txt}
-function size(){R.setSize(VW(),innerHeight);C.aspect=VW()/innerHeight;C.updateProjectionMatrix();if(ctx.sym)showChart(ctx.sym,ctx.levels)}
+function size(){R.setSize(VW(),innerHeight);C.aspect=VW()/innerHeight;C.updateProjectionMatrix();R.render(S,C);if(ctx.sym)showChart(ctx.sym,ctx.levels)}
 function scrn(x,y,z){V.set(x,y,z).project(C);return[(V.x*.5+.5)*VW(),(-V.y*.5+.5)*innerHeight,V.z<1&&Math.abs(V.x)<1.1&&Math.abs(V.y)<1.1]}
 function place(d,p){const k=p[2]?(p[0]|0)+","+(p[1]|0):"";if(d._k===k)return;d._k=k;d.style.display=p[2]?"block":"none";if(p[2]){d.style.left=(p[0]|0)+"px";d.style.top=(p[1]|0)+"px"}}
 function step(dt,t){P.forEach(c=>{if(c.gone)c.g.visible=false;upd(c,dt,t)});life(dt);office(dt);visits(dt);tea(dt);upkeep(dt);ride(dt);reading(dt);smoking(dt,t);doorsAndGreet(dt);
@@ -647,6 +652,7 @@ function loop(now){requestAnimationFrame(loop);if(now-lastF<(lite?1000/30:1000/6
  if(view==="Follow"&&followTarget){goal.x=followTarget.position.x;goal.z=followTarget.position.z}
  const k=Math.min(1,dt*2.5);tg.x+=(goal.x-tg.x)*k;tg.z+=(goal.z-tg.z)*k;if(goal.d){dist+=(goal.d-dist)*k}
  C.position.set(tg.x+dist*Math.cos(el)*Math.sin(az),tg.y+dist*Math.sin(el),tg.z+dist*Math.cos(el)*Math.cos(az));C.lookAt(tg);
+ const nz=Math.max(1.5,dist*.2);if(Math.abs(C.near-nz)>.2){C.near=nz;C.updateProjectionMatrix()}
  const near=dist<(portrait()?38:30);P.forEach(c=>{const p=scrn(c.g.position.x,2.15*c.g.scale.y,c.g.position.z);p[2]=p[2]&&c.g.visible&&(near||c.role==="boss");place(c.nm,p)});
  LB.forEach(z=>{const p=scrn(z[1],z[2],z[3]);if(!z[0].classList.contains("zone"))p[2]=p[2]&&near;place(z[0],p)});
  const at=cur&&ST[ctx.stationNow];if(at){lamp.position.set(at.x,1.8,at.z);lamp.color.set(at.c)}lamp.intensity+=((at?1.8:0)-lamp.intensity)*dt*4;
@@ -931,8 +937,9 @@ const EARLY=[HR,RC,TB,CL1,CL2,CK,SV];
 const banner=document.createElement("div");banner.style.cssText="position:absolute;left:50%;transform:translateX(-50%);bottom:110px;z-index:4;background:#0b1020ee;color:#fff;padding:8px 14px;border-radius:12px;font-size:.8rem;width:max-content;max-width:calc(100% - 24px);text-align:center;display:none;pointer-events:none";document.body.appendChild(banner);
 /* keep the stage label above whichever bottom panel is open */
 {const panels=["hud","npc"].map(id=>document.getElementById(id)).filter(Boolean);
-const place=()=>{const tops=panels.filter(e=>e.offsetHeight).map(e=>e.getBoundingClientRect().top);banner.style.bottom=(tops.length?innerHeight-Math.min(...tops)+8:110)+"px"};
-const ro=new ResizeObserver(place);panels.forEach(e=>ro.observe(e));addEventListener("resize",place)}
+const place=()=>{const tops=panels.filter(e=>e.offsetHeight).map(e=>e.getBoundingClientRect().top),low=tops.length?document.body.clientHeight-Math.min(...tops)+8:110,g=document.getElementById("gate");
+banner.style.bottom=low+"px";g.style.top="auto";g.style.bottom=low+(banner.offsetHeight?banner.offsetHeight+6:0)+"px"};
+const ro=new ResizeObserver(place);panels.forEach(e=>ro.observe(e));addEventListener("resize",place);new ResizeObserver(place).observe(banner);place()}
 const stageText=t=>{banner.textContent=t||"";banner.style.display=t?"block":"none"};
 async function walkTo(c,x,z,face,n){return await go(c,x,z,face,false)&&c.seq===n}
 /* one person arrives by their own transport; "after" runs once inside */
@@ -1078,7 +1085,15 @@ const dialog0=dialog;dialog=function(c,text,opts){addLog(c,text);dialog0(c,text,
 function setChat(on,keep){document.body.classList.toggle("chat",on);if(keep)pref("to_chatopen",on?"1":"0");size();setView(view);if(on)list.scrollTop=list.scrollHeight}
 chatB.onclick=()=>setChat(!document.body.classList.contains("chat"),true);$("hide").onclick=()=>setChat(false,true);
 $("clr").onclick=()=>{if(!confirm("Delete all saved chat lines?"))return;LOG=[];list.textContent="";count();save()};
-eye.onclick=()=>{document.body.classList.toggle("clean");size()};
+eye.onclick=()=>{document.body.classList.toggle("clean");size();if(portrait())resetView()};
+function resetView(){az=.55;el=.72;selA=null;setView("All")}
+{const r=document.createElement("button");r.className="fab";r.id="rst";r.textContent="⟲";r.title="Reset view";r.setAttribute("aria-label","Reset view");r.onclick=resetView;document.body.appendChild(r);
+cv.addEventListener("dblclick",e=>{ndc.set(e.clientX/VW()*2-1,-(e.clientY/innerHeight)*2+1);rc.setFromCamera(ndc,C);const h=rc.intersectObjects(floors,false)[0];if(!h){resetView();return}
+ setView("Follow");followTarget=null;view="Free";goal.x=h.point.x;goal.z=h.point.z;goal.d=Math.min(dist,portrait()?34:24)});
+const x=document.createElement("button");x.id="npcx";x.textContent="✕";x.setAttribute("aria-label","Close");document.body.appendChild(x);
+const n=$("npc"),at=()=>{const on=n.style.display&&n.style.display!=="none";x.style.display=on?"block":"none";if(on){const b=n.getBoundingClientRect();x.style.left=b.right-44+"px";x.style.top=b.top+8+"px"}};
+x.onclick=()=>closeTalk();addEventListener("keydown",e=>{if(e.key==="Escape"&&x.style.display==="block")closeTalk()});
+new MutationObserver(at).observe(n,{attributes:true,childList:true,attributeFilter:["style"]});new ResizeObserver(at).observe(n);addEventListener("resize",at)}
 LOG.forEach(row);count();setChat(pref("to_chatopen")?pref("to_chatopen")==="1":innerWidth>700);
 /* ---------- desktop zoom buttons ---------- */
 {const z=document.createElement("div");z.className="zoom";[["+","Zoom in",()=>dist*=.8],["−","Zoom out",()=>dist*=1.25],["⌂","Reset view",()=>{az=.55;el=.72;setView("All")}]].forEach(([t,l,fn])=>{const b=document.createElement("button");b.textContent=t;b.title=l;b.setAttribute("aria-label",l);b.onclick=()=>{if(t!=="⌂")goal.d=0;fn();dist=Math.max(7,Math.min(95,dist))};z.appendChild(b)});document.body.appendChild(z)}
