@@ -2,7 +2,7 @@
 Run:  pip install -r requirements.txt && python server.py   ->  http://localhost:5000
 NSE live data via NseKit, charts via yfinance. If a source fails, the API returns
 clearly flagged DEMO data so the office still runs (UI shows LIVE / DEMO)."""
-import os, re, time, math, random, datetime as dt, functools
+import os, re, time, math, random, json, threading, datetime as dt, functools
 import pandas as pd
 from flask import Flask, jsonify, request, send_from_directory, has_request_context
 
@@ -888,7 +888,44 @@ REPORTS = {"underlying": rp_underlying, "contracts": rp_contracts, "partvol": rp
            "sentiment": rp_sentiment, "tradeplan": rp_tradeplan, "counter": rp_counter,
            "opportunities": rp_opportunities, "closing": rp_closing, "cas": rp_cas, "plan": rp_plan}
 
+# Pre-open and CAS exist only in short windows, so the last good copy is kept for later.
+KEEP = ("preopen", "cas")
+SAVED_FILE = os.path.join(HERE, "saved_reports.json")
+
+def load_saved():
+    try:
+        with open(SAVED_FILE, encoding="utf-8") as fh: return json.load(fh)
+    except (OSError, ValueError): return {}
+
 def report(kind, sym):
+    r = build_report(kind, sym)
+    if kind not in KEEP: return r
+    saved = load_saved()
+    if r["ok"]:
+        saved[kind] = r
+        try:
+            with open(SAVED_FILE, "w", encoding="utf-8") as fh: json.dump(saved, fh)
+        except OSError as e: print("save report:", e)
+    elif kind in saved:
+        old = saved[kind]
+        return dict(old, lines=[f"SAVED COPY from {old['asof']} (not live now)."] + old["lines"], phase=phase())
+    elif kind == "cas":
+        c = build_report("closing", sym)
+        note = ["No CAS result saved yet. Keep server.py running during 3:30-3:40 PM and it saves by itself."]
+        if c["ok"]: r = dict(c, kind=kind, title="CAS not saved yet: market summary", lines=note + c["lines"][:2])
+        else: r["lines"] = note + r["lines"]
+    return r
+
+def capture_loop():
+    """Save pre-open and CAS results on trading days, even if nobody asks."""
+    while True:
+        try:
+            n = now_ist(); m = n.hour * 60 + n.minute
+            if phase() != "after" and (548 <= m < 555 or 936 <= m < 950): report("preopen" if m < 600 else "cas", "")
+        except Exception as e: print("capture:", e)
+        time.sleep(60)
+
+def build_report(kind, sym):
     try:
         title, lines, tables = REPORTS[kind](sym)
         ok = True
@@ -910,4 +947,5 @@ def r_report():
     return jsonify(report(kind, sym))
 
 if __name__ == "__main__":
+    threading.Thread(target=capture_loop, daemon=True).start()
     print("Open http://localhost:5000"); app.run(host="127.0.0.1", port=5000, debug=False)

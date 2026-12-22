@@ -73,7 +73,7 @@ body.clean{--cw:0px}body.clean #log{display:none}
 #npc{max-height:62vh;max-width:760px;background:#0e1528f7;color:#eaf0ff;--tx:#eaf0ff}body.talking #hud,body.talking #gate{display:none}
 #npc .tw{overflow-x:auto;margin:8px 0}#npc table{border-collapse:collapse;width:100%;font-size:.74rem;white-space:nowrap}#npc caption{text-align:left;font-weight:700;color:#7fb0ff;padding:2px 0}
 #npc th,#npc td{padding:3px 8px;border-bottom:1px solid #26345c;text-align:right}#npc th{color:#8fa3cc;font-weight:600}#npc th:first-child,#npc td:first-child{text-align:left}
-#npc input.askq{width:min(260px,62%);text-transform:none}#npc input{width:170px;margin-right:4px;text-transform:uppercase}#npc .grp{display:block;margin-top:8px;font-size:.66rem;font-weight:700;color:#8fa3cc;letter-spacing:.06em}
+#npc input.askq{width:min(260px,62%);text-transform:none}#npc input.askq.line{display:block;width:100%;box-sizing:border-box;margin:5px 0}#npc input{width:170px;margin-right:4px;text-transform:uppercase}#npc .grp{display:block;margin-top:8px;font-size:.66rem;font-weight:700;color:#8fa3cc;letter-spacing:.06em}
 .zoom{position:absolute;right:calc(12px + var(--cw));bottom:120px;z-index:6;display:grid;gap:6px}.zoom button{width:40px;height:40px;border-radius:12px;border:1px solid #3a4a7a;background:#101830ee;color:#eaf0ff;font-size:1.25rem}
 body.clean .zoom{display:none}@media (pointer:coarse){.zoom{display:none}}
 .ttl{display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;column-gap:8px}.ttl small{grid-column:1/-1}.ttl #live{justify-self:start;line-height:1.2;white-space:nowrap;text-shadow:none}
@@ -1173,4 +1173,109 @@ async function analystWalk(){const c=pick(ANL.filter(q=>q.inside&&!q.gone&&q.act
  if(await join(c,g,spot[0],spot[1],spot[2],"guide")){c.talk=true;say(B2,c,deskNews.length&&Math.random()<.5?pick(deskNews):pick(IDLE[c.style]),3400);await sleep(3800);c.talk=false}
  groups=groups.filter(k=>k!==g);if(c.group===g)work(c)}
 const step0=step;step=function(dt,t){step0(dt,t);if(arriving||running)return;walkT-=dt;if(walkT<=0){walkT=9;analystWalk()}};
+/* ---------- right person for each report ---------- */
+const OWNER={sentiment:"Aarav",gap:"Aarav",basis:"Aarav",breadth:"Aarav",vix:"Aarav",sectors:"Rohan",preopen:"Sana",opportunities:"Sana",active:"Sana",tradeplan:"Kabir",counter:"Kabir",
+ ban:"Meera",mwpl:"Meera",indexfut:"Dev",chain:"Dev",extremes:"Dev",underlying:"Dev",contracts:"Dev",fiidii:"Neha",events:"Neha",partvol:"Neha",smc:"Arjun",vwap:"Arjun",stock:"Arjun",cas:"Zoya",closing:"Isha",plan:"Isha"};
+const free_=q=>q&&!q.gone&&!q.leaving&&q.mode!=="leave";
+const ownerOf=k=>P.find(q=>q.n===OWNER[k]&&free_(q))||P.find(q=>q.n==="Priya"&&free_(q));
+const ask0=ask;ask=function(c,kind,back){const o=ownerOf(kind);if(!o||o===c)return ask0(c,kind,back);
+ const sym=talkSym;say(B2,c,o.n+" handles "+RL[kind]+". Passing it on.",3000);closeTalk();if(arriving)skipArrival();talk(o);talkSym=sym;setView("Follow");followTarget=o.g;return ask0(o,kind,()=>menu(o))};
+/* ---------- work questions per person ---------- */
+const WORK={
+ Aarav:[["What is the market mood now?","sentiment"],["Gap up or gap down?","gap"],["How is market breadth?","breadth"],["What is VIX telling us?","vix"],["Spot vs future?","basis"]],
+ Rohan:[["Which sector is strong or weak?","sectors"]],
+ Sana:[["What does pre-open show?","preopen"],["Which F&O stocks can we trade?","opportunities"],["What is most active?","active"]],
+ Kabir:[["What is today's trade plan?","tradeplan"],["Is there a counter trade?","counter"]],
+ Meera:[["What is in F&O ban?","ban"],["Show the position limit (MWPL)","mwpl"]],
+ Dev:[["How are Nifty futures?","indexfut"],["Read the option chain","chain"],["52-week and block deals?","extremes"],["Which contracts are active?","contracts"],["Active underlyings?","underlying"]],
+ Neha:[["What did FII and DII do?","fiidii"],["Any events today?","events"],["Participant-wise volume?","partvol"]],
+ Arjun:[["VWAP, profile and SMC levels?","smc"],["Which stocks are near VWAP?","vwap"],["Analyse one stock","stock"]],
+ Zoya:[["How is the closing auction (CAS)?","cas"]],
+ Isha:[["How did today close?","closing"],["What is tomorrow's plan?","plan"]],
+ Priya:[["Team view: market mood?","sentiment"],["Team trade plan?","tradeplan"],["Tomorrow's plan?","plan"]],
+ Rajesh:[["Tomorrow's plan for review?","plan"],["Closing summary?","closing"]],
+ Sunita:[["Money flow: FII and DII?","fiidii"]],
+ "Mr. Mehta":[["One-line market view?","sentiment"],["What is the plan for tomorrow?","plan"]]};
+/* ---------- life stories (fiction): story, today, dream, advice ---------- */
+const LIFE={
+ Aarav:["Grew up in Madurai reading share prices aloud to his grandfather. Lost his first savings on a tip and started studying charts.","I open the day with global cues.","To write a simple market book in Tamil.","Read the market before you have an opinion."],
+ Rohan:["A railway clerk's son from Nagpur who memorised timetables. Now he memorises sectors.","Banks and IT fought all morning.","To take his parents on a long train trip.","Strong sector first, stock second."],
+ Sana:["Raised in Hyderabad above her mother's tailoring shop. Spotting one wrong stitch trained her eye for patterns.","My scanner list was long, my shortlist short.","To buy her mother a bigger shop.","Scan many, choose few."],
+ Meera:["A nurse's daughter from Kochi. She saw a relative lose a house to leverage and chose risk work.","I said no twice before lunch.","To teach money safety in schools.","Decide the stop before the entry."],
+ Kabir:["Played cricket for his college in Indore until a knee injury. He found the same nerves at the trading desk.","Waiting is the hardest part today.","To coach children's cricket on weekends.","A missed trade costs nothing."],
+ Isha:["Kept diaries since she was eight in Pune. Her trading journal is just the newest one.","Three entries so far, all honest.","To publish her diaries one day.","Write why you entered, not only what."],
+ Dev:["Helped at his family's grain trade in Rajkot, where prices changed by the hour.","Option chain open since morning.","To open a small office in his home town.","Watch open interest along with price."],
+ Neha:["A Lucknow theatre kid who took commerce on a dare and stayed for the research.","One headline nearly made me faint.","To act in a play again.","Check the source before you react."],
+ Arjun:["Built a radio from scrap in Coimbatore. He still likes knowing how things work inside.","Testing a level on old data.","To build his own research tool.","Test an idea before you trust it."],
+ Zoya:["A lawyer's daughter from Bhopal who argued every rule until she understood why it existed.","Checked the call records this morning.","To run a compliance team.","If you must hide a trade, do not take it."],
+ Priya:["Started on a support desk in Chennai and learned every job on the floor before leading it.","My team is on time, mostly.","To mentor first-time women traders.","Ask early. A small doubt is cheap."],
+ "Mr. Mehta":["Came to Mumbai with one suitcase and a clerk's job. A bad year taught him to protect capital first.","Three meetings and one good cup of tea.","To leave a firm that runs well without him.","Survive first. Profit comes to those still here."],
+ Rajesh:["An accountant from Jaipur who moved into managing people after years of closing books.","Collecting reports.","To finish his half-marathon.","Numbers first, then opinions."],
+ Sunita:["Grew up in Patna running her family's household budget at sixteen.","Reconciling capital.","To fund a scholarship.","Know where every rupee is."],
+ Anil:["Ran a hotel kitchen in Goa before operations. He likes things working on time.","Checked power backup and pantry.","To open a seaside cafe.","Fix small problems while they are small."],
+ Vikram:["The joker of a big Jalandhar family who turned out to be quick with intraday numbers.","Two snacks and one setup.","To host a food show.","Set a daily loss limit and obey it."],
+ Tara:["Grew up in Shillong, calm in storms. Friends call her the brake.","Keeping the chai gang in line.","To trek in Ladakh.","Do not trade when you are upset."],
+ Nikhil:["A wedding singer from Surat who discovered swing charts between functions.","Smiling at a good daily close.","To record one song properly.","Let the trend do the work."],
+ Ananya:["Modelled in Kolkata to pay for her finance course, and finished top of her batch.","Cleaned my watchlist.","To start a finance channel.","Confidence comes from homework."],
+ Harish:["A retired bank officer's son from Mysuru who bought his first share at eighteen and still holds it.","Reading an annual report.","A quiet farm and good books.","Time in a good business beats hurry."],
+ Divya:["From Vizag, she saved coins in tins as a child and sorted them by year.","Comparing two balance sheets.","To retire her parents early.","Start small and stay regular."],
+ Kavya:["Once failed five interviews in a row in Trichy. Now she makes interviews kinder.","One candidate to meet.","To write a guide for freshers.","Say what you do not know."],
+ Riya:["Grew up in Delhi in a house that always had guests, so welcoming people is natural.","Many visitors and one lost umbrella.","To learn French.","A kind greeting fixes half the day."],
+ Gopal:["Ran a tea stall near a station for ten years. He knows everyone's cup.","Twelve chais so far.","His daughter's college degree.","Drink water too, not only tea."],
+ Ramu:["An army cook's son from Nashik who likes order and early mornings.","Gate is quiet.","A small house in his village.","Lock up and check twice."],
+ Suresh:["Drove lorries across India before city driving. He has a story for every highway.","Car washed and ready.","To own two taxis.","Leave early and drive calm."],
+ Lakshmi:["Raised two sons in Vellore on her own and is proud of both.","Floors shining since seven.","To see her younger son become an engineer.","Keep your place clean and your head clears."],
+ Raju:["Came from a farming village near Warangal and sends money home each month.","Cleaning the cafeteria side.","To buy back his father's field.","Do the small job well."],
+ Mohan:["Worked in a post office and can find any file in the dark.","Sorting contract notes.","A trip to Kashi with his wife.","Put it back where you found it."],
+ Imran:["Repaired neighbours' computers in Aurangabad as a teenager.","Backups ran fine.","To run a repair training centre.","A backup you never tested is only a hope."],
+ Ravi:["A fresher from Salem who learned English from market news.","Still learning the screens.","To become an analyst.","I ask before I click."],
+ Pooja:["A maths tutor from Nashik who switched careers.","Practising position sizing.","To lead a research desk.","Show your working."],
+ Sameer:["Helped run a mobile shop in Meerut and liked the accounts most.","Reading the rule book.","His own desk and a good chair.","Learn the rules first."],
+ Nisha:["A chess player from Guwahati who thinks two moves ahead.","Shadowing the trading desk.","To play a rated tournament again.","Know your exit before you move."],
+ Farhan:["Studied by night in Kanpur while working days.","Taking notes all morning.","To make his mother proud.","Slow learning still counts."],
+ Ritu:["Grew up in Shimla and came south for her first job.","Finding the cafeteria.","To see snow with her new friends.","New place, small steps."],
+ Aditya:["A college quiz winner from Raipur who loves market history.","Reading about old crashes.","To write market quizzes.","Old mistakes come back in new clothes."],
+ Simran:["From Amritsar, she managed festival accounts for her community kitchen.","Checking entries twice.","To manage a fund one day.","Honest books, easy sleep."],
+ Candidate:["Took two buses to reach the interview and has revised stop-losses all week.","A little nervous.","To get this job.","Arrive early."],
+ Vivek:["Runs a hardware shop and visits to learn about saving.","Waiting with a magazine.","To retire without loans.","Ask what it costs before you buy."],
+ Farah:["A school teacher planning for her daughter's studies.","Came with a list of questions.","A library in her street.","Read before you sign."],
+ Joseph:["A retired ship engineer who now has time for the newspaper.","Doing the crossword.","One more voyage, as a passenger.","Patience is a tool."]};
+const lifeOf=c=>LIFE[c.n]||["Keeps a quiet life and works hard.","A normal day.","To do well here.","Stay steady."];
+/* ---------- conversations: built in, plus lines you write ---------- */
+let CONVO={};try{CONVO=JSON.parse(pref("to_convo")||"{}")||{}}catch(e){}
+const mine=c=>CONVO[c.n]||(CONVO[c.n]=[]);
+const saveConvo=()=>pref("to_convo",JSON.stringify(CONVO));
+const reply=(c,text,next,back)=>talkPanel(c,text,(next||[]).concat([["← Back",back]]),false);
+function chat(c){const L=lifeOf(c),home=()=>menu(c),again=()=>chat(c),to=(label,text,next)=>[label,()=>reply(c,text,next,again)];
+ const me=PERSONA[c.n];const o=[
+  to("How are you today?",L[1],[to("Sounds busy.","It is, but I like it. How is your day?",[to("Good.","Glad to hear it."),to("Not great.","Sorry to hear that. Take a short break, and talk to someone you trust if it stays heavy.")])]),
+  to("Tell me your story",L[0]+(me?"\n"+me.i+" "+me.b:""),[to("What is your dream?",L[2],[to("I hope you get there.","Thank you. That means a lot.")])]),
+  to("Any advice for me?",L[3],[to("Thank you.","Any time.")])];
+ mine(c).forEach(([q,a])=>o.push(to(q,a)));
+ o.push(["🛠 Build conversation",()=>builder(c)],["← Back",home]);talkPanel(c,"Sure, let's talk.",o,false)}
+function builder(c){const lines=mine(c),o=lines.map(([q],i)=>["✕ "+q,()=>{lines.splice(i,1);saveConvo();builder(c)}]);
+ const a=document.createElement("input"),b=document.createElement("input");
+ o.unshift(["＋ Add line",()=>{const q=a.value.trim(),r=b.value.trim();if(!q||!r)return;lines.push([q.slice(0,80),r.slice(0,300)]);saveConvo();builder(c)}]);
+ o.push(["▶ Try it",()=>chat(c)],["← Back",()=>menu(c)]);
+ dialog(c,"Teach "+c.n+" a line. Write what you say and what "+c.n+" replies. Saved in this browser. Tap ✕ to delete a line.",o);
+ const d=$("npc"),first=d.querySelector(":scope>button");[[a,"You say…"],[b,c.n+" replies…"]].forEach(([el,p])=>{el.className="askq line";el.placeholder=p;el.setAttribute("aria-label",p);d.insertBefore(el,first)})}
+/* ---------- menu: each person offers their own work ---------- */
+const menu0=menu;menu=function(c,all){if(all)return menu0(c,true);const show=()=>menu(c),o=[];
+ (WORK[c.n]||[]).forEach(([q,k])=>o.push([q,()=>ask(c,k,show)]));
+ if(c.style)o.push(["My "+c.style.toLowerCase()+" view on the stock",()=>answer(c,[["← Back",show]],c.style)]);
+ duties(c,o,show);
+ o.push(["💬 Talk",()=>chat(c)],["📖 Life story",()=>reply(c,lifeOf(c)[0]+"\nDream: "+lifeOf(c)[2],[],show)],["🛠 Build conversation",()=>builder(c)]);
+ if(c!==CD)o.push(["📊 All reports",()=>menu0(c,true)]);
+ if(c!==CD&&c.role!=="visitor")o.push(["Go where I tap",()=>{selA=c;closeTalk(false);say(B2,c,"Sure. Tap the floor.",2500)}]);
+ talkPanel(c,who(c),o,c!==CD&&c.role!=="visitor")};
+/* typed words: your own lines first, then small talk, then reports */
+P.concat(Object.keys(LIFE).map(n=>({n}))).forEach(c=>c.n.toUpperCase().split(/[^A-Z]+/).forEach(w=>SKIP.add(w)));
+const runAsk0=runAsk;runAsk=function(c,q){const low=q.trim().toLowerCase(),back=()=>menu(c),hit=mine(c).find(([k])=>k.toLowerCase()===low);
+ if(hit)return reply(c,hit[1],[],back);
+ if(/story|about (you|your)|your life/.test(low))return reply(c,lifeOf(c)[0],[],back);
+ if(/^(hi|hello|hey|vanakkam|good (morning|evening))\b|how are you/.test(low))return reply(c,"Hello! "+lifeOf(c)[1],[["💬 Talk",()=>chat(c)]],back);
+ if(/advice/.test(low))return reply(c,lifeOf(c)[3],[],back);
+ runAsk0(c,q)};
+/* talk to anyone, any time */
+const tap0=tapPerson;tapPerson=function(c){if(c.role==="visitor"){closeTalk();menu(c);return}if(arriving)skipArrival();tap0(c)};
 </script></body></html>
