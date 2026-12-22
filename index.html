@@ -1017,7 +1017,7 @@ const MNG=exec("Rajesh","Manager",28,0xc99470,0x2a2a30,false,0x2b2d33,MGR_SEAT);
 const CFO=exec("Sunita","CFO",29,0xe0b08c,0x1c1210,true,0x14532d,{x:EXECX.cfo,z:-10.7,face:0});
 const COO=exec("Anil","COO",30,0xb87a56,0x15110e,false,0x1e3a8a,{x:EXECX.coo,z:-2.5,face:0});
 const EXEC=[MNG,CFO,COO];
-EXEC.forEach(c=>{const m=PC[cars++];S.add(m);veh[c.n]={m,x:-29.4,z:m.position.z,ry:Math.PI/2,car:true};park(veh[c.n])});EARLY.push(...EXEC);
+EXEC.forEach(c=>{const m=PC[cars++];S.add(m);veh[c.n]={m,x:-29.4,z:m.position.z,ry:Math.PI/2,car:true};park(veh[c.n]);if(arriving){m.visible=false;cancel(c);c.g.visible=false;c.inside=false;c.mode="arrive"}});EARLY.push(...EXEC);
 const boss_=c=>c===BS?null:c===MG?MNG:EXEC.includes(c)?BS:c===HR||c===RC||c===GD||c===DR||["cleaner","clerk","tech","helper"].includes(c.role)?COO:c===CD?HR:MG;
 let reporting=false,repN=0,repT=200;
 const guide0=guideTrip;guideTrip=async function(l){if(!reporting)return guide0(l)};
