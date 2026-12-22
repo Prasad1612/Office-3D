@@ -105,6 +105,7 @@ body.clean .zoom{display:none}@media (pointer:coarse){.zoom{display:none}}
 #padb{top:calc(208px + env(safe-area-inset-top,0px))}.ctl{top:calc(258px + env(safe-area-inset-top,0px));max-height:calc(100% - 270px)}
 #pad{position:absolute;right:calc(58px + var(--cw));top:calc(158px + env(safe-area-inset-top,0px));z-index:6;display:grid;grid-template-columns:repeat(3,38px);gap:4px;padding:6px;border-radius:14px;background:#0e1528e6}#pad[hidden]{display:none}
 #pad button{height:38px;padding:0;border:1px solid #3a4a7a;border-radius:10px;background:#18213d;color:#eaf0ff;font-size:.95rem;touch-action:none;user-select:none;-webkit-user-select:none}
+#heads{display:flex;flex-wrap:nowrap;align-self:center;gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:none;pointer-events:auto}#heads button[aria-pressed=true]{background:#f6c445;color:#111;border-color:#f6c445}#heads button{cursor:pointer;font-family:inherit;margin:0;flex:none;white-space:nowrap;font-size:.66rem;padding:4px 7px;border-radius:99px;background:#1b2750;color:#eaf0ff;border:1px solid #33457a}
 </style></head><body>
 <div class="ttl">🏢 Trading Office <span id="live" class="pill">connecting</span><small>Tap a person to talk · tap a desk for a task · 2 fingers to zoom and move</small></div>
 <div class="top"><span id="mood" class="pill calm">🙂</span><span id="week" class="pill"></span><span id="sess" class="pill" style="align-self:flex-start;font-size:.7rem;margin:0"></span><div id="views"></div><div id="acts"><button id="aArr">🚘 CEO arrival</button><button id="aSkip">⏭ Skip</button><button id="aBrk">💬 Break time</button><button id="aWork">💼 Back to work</button></div></div>
@@ -681,14 +682,37 @@ const WEEK=40,QA=[["What is a stop-loss?","An exit order that caps the loss on a
 const NEW=[["Ravi",0],["Pooja",1],["Sameer",0],["Nisha",1],["Farhan",0],["Ritu",1],["Aditya",0],["Simran",1]];
 let week=0,wt=WEEK-8,hireN=0,itv=false,funT=12;
 const team=()=>EMP.slice(6);
-function calendar(){$("week").textContent="Month "+(1+(Math.max(1,week)-1)/4|0)+" · Week "+((Math.max(1,week)-1)%4+1)+" · Staff "+(EMP.filter(c=>!c.gone).length+ANL.length+1)}
-async function leave(c){const my=cancel(c);c.mode="leave";say(B2,c,"My last day. Bye, everyone! 👋",3000);await go(c,-20,4.2,null);if(c.seq!==my){c.leaving=false;return}c.gone=true;c.notice=0;calendar()}
+/* staff = everyone on the rolls (a day's leave still counts, a resignation does not); here = people you can see now */
+const onRolls=()=>P.filter(c=>c!==CD&&c.role!=="visitor"&&!c.resigned);
+function calendar(){const t="Month "+(1+(Math.max(1,week)-1)/4|0)+" · Week "+((Math.max(1,week)-1)%4+1)+" · Staff "+onRolls().length+" · Here now "+P.filter(c=>c.g.visible).length;if($("week").textContent!==t)$("week").textContent=t}
+/* headcount by type; the types add up to Staff, visitors and applicants are shown apart */
+const TYPES=[["👔 Heads",c=>c.role==="boss"||c.role==="mgr"],["💼 Staff",c=>c.role==="emp"&&c.n!=="Kavya"],["🤝 HR & reception",c=>c.n==="Kavya"||c.role==="reception"],["🧹 Support",c=>["helper","cleaner","clerk","driver"].includes(c.role)],["🔧 Technician",c=>c.role==="tech"],["🛡 Security",c=>c.role==="guard"]];
+function heads(){let h=$("heads");if(!h){h=document.createElement("div");h.id="heads";$("week").parentNode.appendChild(h)}
+ const all=onRolls(),list=TYPES.map(([t,fn])=>t+" "+all.filter(fn).length);list.push("🪪 Visitors "+P.filter(c=>c.role==="visitor"&&c.g.visible).length);
+ if(!CD.gone)list.push("📝 Applicant 1");
+ const key=list.join("|");if(h.dataset.k===key)return;h.dataset.k=key;h.textContent="";list.forEach(t=>{const e=h.appendChild(document.createElement("button")),name=t.replace(/ \d+$/,"");e.textContent=t;e.setAttribute("aria-pressed",name===picked);e.onclick=()=>showType(name)})}
+setInterval(()=>{calendar();heads()},1000);
+/* tap a headcount chip: ring those people and list them; tap a name to jump to that person */
+let picked="",rings=[];
+function membersOf(name){if(name.includes("Visitors"))return P.filter(c=>c.role==="visitor"&&c.g.visible);if(name.includes("Applicant"))return CD.gone?[]:[CD];const t=TYPES.find(x=>x[0]===name);return t?onRolls().filter(t[1]):[]}
+function clearPick(){picked="";rings.forEach(r=>S.remove(r.m));rings=[];document.querySelectorAll("#heads button").forEach(b=>b.setAttribute("aria-pressed",false))}
+function ring(c){const m=new T.Mesh(new T.RingGeometry(.5,.75,28),new T.MeshBasicMaterial({color:0xf6c445,side:T.DoubleSide,depthTest:false,transparent:true}));m.rotation.x=-Math.PI/2;m.renderOrder=9;S.add(m);rings.push({m,c})}
+(function follow(){rings.forEach(({m,c})=>{m.visible=c.g.visible;m.position.set(c.g.position.x,.08,c.g.position.z)});
+ if(picked&&($("npc").style.display==="none"||(!rings.one&&$("npc").className!=="pick")))clearPick();requestAnimationFrame(follow)})();
+function showType(name){const again=picked===name;closeTalk();clearPick();$("npc").style.display="none";if(again)return;
+ const l=membersOf(name);picked=name;l.forEach(ring);document.querySelectorAll("#heads button").forEach(b=>b.setAttribute("aria-pressed",b.textContent.startsWith(name+" ")));setView("All");
+ const d=$("npc");d.style.display="block";d.className="pick";d.textContent="";d.appendChild(document.createElement("b")).textContent=name+" · "+l.length;
+ const box=d.appendChild(document.createElement("div"));box.className="people";
+ l.forEach(c=>{const b=box.appendChild(document.createElement("button"));b.appendChild(document.createElement("strong")).textContent=c.n;b.appendChild(document.createElement("small")).textContent=c.r+(c.g.visible?"":" · not in office");b.disabled=!c.g.visible;
+  b.onclick=()=>{if(arriving)skipArrival();tapPerson(c);clearPick();picked=name;ring(c);rings.one=true;setView("Follow");followTarget=c.g}});
+ const x=d.appendChild(document.createElement("button"));x.textContent="Close";x.onclick=()=>{clearPick();d.style.display="none"}}
+async function leave(c){const my=cancel(c);c.mode="leave";say(B2,c,"My last day. Bye, everyone! 👋",3000);await go(c,-20,4.2,null);if(c.seq!==my){c.leaving=false;return}c.gone=true;c.resigned=true;c.notice=0;calendar()}
 async function interview(){const slot=team().find(c=>c.gone);if(itv)return;itv=true;
  const nm=NEW[hireN%NEW.length];CD.n=nm[0];CD.fem=!!nm[1];build(CD);CD.gone=false;CD.g.visible=true;CD.g.position.set(-17,0,4.2);
  const my=cancel(CD),hs=HR.seq;CD.mode="itv";const ok=()=>CD.seq===my&&HR.seq===hs;
  if(await go(CD,-14,7.8,0,true)&&ok()){for(const q of pick([[0,1],[2,3],[4,5]]).map(i=>QA[i])){if(!ok())break;HR.talk=true;say(B2,HR,q[0],3500);await sleep(3800);HR.talk=false;if(!ok())break;CD.talk=true;say(B2,CD,q[1],3500);await sleep(3800);CD.talk=false}
   if(ok()){say(B2,HR,slot?"Selected. Welcome to the team! 🎉":"Good answers. No seat free, so you're on our waitlist.",3200);await sleep(3200);
-   if(slot&&ok()){hireN++;slot.n=CD.n;slot.fem=CD.fem;slot.r="New joinee";build(slot);slot.gone=false;slot.leaving=false;slot.inside=true;slot.g.visible=true;slot.g.position.set(-14,0,7.8);CD.gone=true;work(slot);calendar()}}}
+   if(slot&&ok()){hireN++;slot.n=CD.n;slot.fem=CD.fem;slot.r="New joinee";build(slot);slot.gone=false;slot.resigned=false;slot.leaving=false;slot.inside=true;slot.g.visible=true;slot.g.position.set(-14,0,7.8);CD.gone=true;work(slot);calendar()}}}
  if(!CD.gone){await go(CD,-20,4.2,null);CD.gone=true}
  HR.talk=false;itv=false}
 function newWeek(){week++;calendar();team().forEach(c=>{if(c.notice&&!c.gone&&--c.notice===0){c.notice=0;c.leaving=true}});
@@ -1146,7 +1170,7 @@ function duties(c,o,show){const back=()=>show();const tell=t=>dialog(c,t,[["← 
  if(c.role==="guard")o.push(["Gate report",()=>tell("Entry is by fingerprint and face ID. "+P.filter(q=>q.inside&&!q.gone&&q.role!=="visitor").length+" people are inside.")]);
  if(c.role==="driver")o.push(["Car status",()=>tell("Sir's car is in bay 2, ready whenever needed.")]);
  if(c.role==="reception")o.push(["Who sits where?",()=>tell("Centre: trading floor and analysts.\nEast: CFO and CEO cabins, then Manager and COO, then board and training rooms.\nSouth: call room, cafeteria, games, gym, server room.\nWest: lounge, reception, HR, first aid, washroom.")]);
- if(c===HR)o.push(["Headcount",()=>tell(P.filter(q=>!q.gone&&q!==CD&&q.role!=="visitor").length+" people on the rolls today. "+EMP.filter(q=>q.notice).length+" serving notice.")],["Ask me an interview question",()=>{const q=pick(QA);dialog(c,q[0],[["Show answer",()=>dialog(c,q[0]+"\n"+q[1],[["← Back",back]])],["← Back",back]])}]);
+ if(c===HR)o.push(["Headcount",()=>tell(onRolls().length+" people on the rolls today. "+EMP.filter(q=>q.notice).length+" serving notice.")],["Ask me an interview question",()=>{const q=pick(QA);dialog(c,q[0],[["Show answer",()=>dialog(c,q[0]+"\n"+q[1],[["← Back",back]])],["← Back",back]])}]);
  if(c===CD)o.push(["Tell me about yourself",()=>tell("I'm applying for a desk here. I know stop-losses and position sizing.")]);
  if(c.n==="Sunita")o.push(["Capital and risk",()=>{const cap=+$("cCap").value||0,r=+$("cRisk").value||0;tell("Capital ₹"+f(cap,0)+". Risk per trade "+f(r)+"% = ₹"+f(cap*r/100,0)+". Suggested daily loss stop: 3 trades = ₹"+f(3*cap*r/100,0)+". Paper trading only.")}]);
  if(c.role==="mgr"&&c.n!=="Sunita")o.push(["Office status",()=>tell(P.filter(q=>q.inside&&!q.gone&&q.role!=="visitor").length+" people in. "+EMP.filter(q=>q.act==="type").length+" working at desks, "+groups.reduce((n,g)=>n+g.ms.length,0)+" away in groups.")])}
