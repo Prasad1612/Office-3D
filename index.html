@@ -96,6 +96,7 @@ body.clean .zoom{display:none}@media (pointer:coarse){.zoom{display:none}}
 .viz .stack{display:flex;height:20px;border-radius:6px;overflow:hidden}.viz .stack i{font-style:normal;font-size:.66rem;line-height:20px;text-align:center;color:#fff;white-space:nowrap;overflow:hidden}
 .viz .oi{display:grid;grid-template-columns:1fr 64px 1fr;gap:6px;align-items:center;text-align:center;font-size:.7rem;margin:2px 0}.viz .oi .tr{display:flex}.viz .oi .l{justify-content:flex-end}.viz .oi i{border-radius:3px}
 .viz .gauge{position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,#1fae7c 0 43%,#c99a2e 43% 60%,#d9505a 60%)}.viz .gauge i{position:absolute;top:-4px;width:4px;height:20px;margin-left:-2px;background:#eaf0ff;border-radius:2px}
+.row.wf{flex-wrap:wrap;gap:5px}.row.wf button{flex:1 0 auto;padding:6px 9px;font-size:.72rem}.wfm #tabs,.wfm #ch{display:none}.wfrep{font-size:.78rem;margin:6px 0}.wfrep p{margin:3px 0;color:var(--tx);font-size:.78rem}.wfrep .tw{overflow-x:auto;margin:8px 0}.wfrep table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:.74rem}.wfrep caption{text-align:left;font-weight:700;color:var(--acc)}.wfrep th,.wfrep td{padding:3px 8px;border-bottom:1px solid rgba(127,127,127,.25);text-align:right}.wfrep th:first-child,.wfrep td:first-child{text-align:left}
 </style></head><body>
 <div class="ttl">🏢 Trading Office <span id="live" class="pill">connecting</span><small>Tap a person to talk · tap a desk for a task · 2 fingers to zoom and move</small></div>
 <div class="top"><span id="mood" class="pill calm">🙂</span><span id="week" class="pill"></span><span id="sess" class="pill" style="align-self:flex-start;font-size:.7rem;margin:0"></span><div id="views"></div><div id="acts"><button id="aArr">🚘 CEO arrival</button><button id="aSkip">⏭ Skip</button><button id="aBrk">💬 Break time</button><button id="aWork">💼 Back to work</button></div></div>
@@ -927,7 +928,11 @@ const CL1=support("Lakshmi","Cleaning staff",24,true,"cleaner",-9.5,3,0),CL2=sup
 const CK=support("Mohan","Office clerk",26,false,"clerk",-8.6,-10.4,0),SV=support("Imran","Server technician",27,false,"tech",21,15,Math.PI/2);
 const cones=[-7.5,-4.5,-1.5,1.5,4.5].map(z=>{const m=cyl(.03,.18,.45,0xf97316,-26.9,.28,z);m.visible=false;return m});
 const EARLY=[HR,RC,TB,CL1,CL2,CK,SV];
-const banner=document.createElement("div");banner.style.cssText="position:absolute;left:50%;transform:translateX(-50%);bottom:110px;z-index:4;background:#0b1020ee;color:#fff;padding:8px 14px;border-radius:12px;font-size:.8rem;white-space:nowrap;display:none;pointer-events:none";document.body.appendChild(banner);
+const banner=document.createElement("div");banner.style.cssText="position:absolute;left:50%;transform:translateX(-50%);bottom:110px;z-index:4;background:#0b1020ee;color:#fff;padding:8px 14px;border-radius:12px;font-size:.8rem;width:max-content;max-width:calc(100% - 24px);text-align:center;display:none;pointer-events:none";document.body.appendChild(banner);
+/* keep the stage label above whichever bottom panel is open */
+{const panels=["hud","npc"].map(id=>document.getElementById(id)).filter(Boolean);
+const place=()=>{const tops=panels.filter(e=>e.offsetHeight).map(e=>e.getBoundingClientRect().top);banner.style.bottom=(tops.length?innerHeight-Math.min(...tops)+8:110)+"px"};
+const ro=new ResizeObserver(place);panels.forEach(e=>ro.observe(e));addEventListener("resize",place)}
 const stageText=t=>{banner.textContent=t||"";banner.style.display=t?"block":"none"};
 async function walkTo(c,x,z,face,n){return await go(c,x,z,face,false)&&c.seq===n}
 /* one person arrives by their own transport; "after" runs once inside */
@@ -1178,7 +1183,9 @@ const step0=step;step=function(dt,t){step0(dt,t);if(arriving||running)return;wal
 const OWNER={sentiment:"Aarav",gap:"Aarav",basis:"Aarav",breadth:"Aarav",vix:"Aarav",sectors:"Rohan",preopen:"Sana",opportunities:"Sana",active:"Sana",tradeplan:"Kabir",counter:"Kabir",
  backtest:"Meera",ban:"Meera",mwpl:"Meera",indexfut:"Dev",chain:"Dev",extremes:"Dev",underlying:"Dev",contracts:"Dev",fiidii:"Neha",events:"Neha",partvol:"Neha",smc:"Arjun",vwap:"Arjun",stock:"Arjun",cas:"Zoya",closing:"Isha",plan:"Isha"};
 const free_=q=>q&&!q.gone&&!q.leaving&&q.mode!=="leave";
-const ownerOf=k=>P.find(q=>q.n===OWNER[k]&&free_(q))||P.find(q=>q.n==="Priya"&&free_(q));
+/* a job stays with the desk: a new joinee inherits it */
+P.forEach(c=>c.job=c.n);
+const ownerOf=k=>P.find(q=>q.job===OWNER[k]&&free_(q))||P.find(q=>q.n==="Priya"&&free_(q));
 const ask0=ask;ask=function(c,kind,back){const o=ownerOf(kind);if(!o||o===c)return ask0(c,kind,back);
  const sym=talkSym;say(B2,c,o.n+" handles "+RL[kind]+". Passing it on.",3000);closeTalk();if(arriving)skipArrival();talk(o);talkSym=sym;setView("Follow");followTarget=o.g;return ask0(o,kind,()=>menu(o))};
 /* ---------- work questions per person ---------- */
@@ -1262,7 +1269,7 @@ function builder(c){const lines=mine(c),o=lines.map(([q],i)=>["✕ "+q,()=>{line
  const d=$("npc"),first=d.querySelector(":scope>button");[[a,"You say…"],[b,c.n+" replies…"]].forEach(([el,p])=>{el.className="askq line";el.placeholder=p;el.setAttribute("aria-label",p);d.insertBefore(el,first)})}
 /* ---------- menu: each person offers their own work ---------- */
 const menu0=menu;menu=function(c,all){if(all)return menu0(c,true);const show=()=>menu(c),o=[];
- (WORK[c.n]||[]).forEach(([q,k])=>o.push([q,()=>ask(c,k,show)]));
+ (WORK[c.job]||[]).forEach(([q,k])=>o.push([q,()=>ask(c,k,show)]));
  if(c.style)o.push(["My "+c.style.toLowerCase()+" view on the stock",()=>answer(c,[["← Back",show]],c.style)]);
  duties(c,o,show);
  o.push(["💬 Talk",()=>chat(c)],["📖 Life story",()=>reply(c,lifeOf(c)[0]+"\nDream: "+lifeOf(c)[2],[],show)],["🛠 Build conversation",()=>builder(c)]);
@@ -1279,4 +1286,42 @@ const runAsk0=runAsk;runAsk=function(c,q){const low=q.trim().toLowerCase(),back=
  runAsk0(c,q)};
 /* talk to anyone, any time */
 const tap0=tapPerson;tapPerson=function(c){if(c.role==="visitor"){closeTalk();menu(c);return}if(arriving)skipArrival();tap0(c)};
+/* ---------- session workflows: pick one, the right people run it in order ---------- */
+const FLOWS={preopen:["Pre-open",[["Aarav","gap"],["Neha","fiidii"],["Sana","preopen"],["Meera","ban"],["Aarav","sentiment"],["Kabir","tradeplan"]]],
+ market:["Market hours",[["Aarav","sentiment"],["Rohan","sectors"],["Sana","opportunities"],["Meera","ban"],["Kabir","tradeplan"],["Kabir","counter"]]],
+ cas:["CAS",[["Zoya","cas"],["Isha","closing"],["Neha","fiidii"],["Meera","ban"]]],
+ plan:["Tomorrow plan",[["Isha","closing"],["Neha","fiidii"],["Rohan","sectors"],["Neha","events"],["Meera","ban"],["Isha","plan"],["Kabir","tradeplan"]]]};
+const autoFlow=()=>({before:"preopen",preopen:"preopen",market:"market",close:"market",cas:"cas",after:"plan"})[phaseNow()];
+let wfPick="auto",WFR=[],wfI=0,wfName="";
+const wfBar=document.createElement("div");wfBar.className="row wf";wfBar.setAttribute("role","group");wfBar.setAttribute("aria-label","Workflow type");
+[["auto","Auto"],["preopen","Pre-open"],["market","Market hours"],["cas","CAS"],["plan","Tomorrow plan"],["desk","Desk steps"]].forEach(([k,t])=>{const b=wfBar.appendChild(document.createElement("button"));b.textContent=t;b.dataset.k=k;b.onclick=()=>pickFlow(k,true)});
+$("run").parentNode.before(wfBar);
+const runLabel=()=>{if(running)return;const k=wfPick==="auto"?autoFlow():wfPick;$("run").textContent="▶ "+(k==="desk"?"Workflow":FLOWS[k][0])};
+function pickFlow(k,start){wfPick=k;[...wfBar.children].forEach(b=>b.classList.toggle("p",b.dataset.k===k));runLabel();if(start){flow++;running=false;tok++;setRun();startFlow()}}
+const setRun0=setRun;setRun=function(){setRun0();runLabel()};
+function deskMode(){if(!$("hud").classList.contains("wfm"))return;$("hud").classList.remove("wfm");$("rows").className="rows";$("dots").innerHTML=ST.map(()=>"<i></i>").join("");WFR=[];navState()}
+function paint(i){const r=WFR[i];if(!r)return;wfI=i;$("ht").textContent=wfName+" · "+(r.who?(i+1)+" of "+r.n+" · "+r.who:"Summary");
+ [...$("dots").children].forEach((d,k)=>d.className=k<i?"on":k===i?"cur":"");$("hp").textContent=r.title+(r.asof?" · "+r.asof:"");$("chips").innerHTML="";const box=$("rows");box.textContent="";box.className="wfrep";
+ r.lines.forEach(t=>box.appendChild(mkEl("p","",t)));
+ (r.tables||[]).forEach(t=>{if(!t.rows.length)return;const w=box.appendChild(mkEl("div","tw")),tb=w.appendChild(document.createElement("table"));tb.appendChild(mkEl("caption","",t.title));
+  [t.cols,...t.rows].forEach((row,ri)=>{const tr=tb.insertRow();row.forEach(v=>tr.appendChild(mkEl(ri?"td":"th","",v)))})});
+ $("body").parentNode.scrollTop=0;$("prevA").disabled=i<=0;$("nextA").disabled=i>=WFR.length-1}
+$("prevA").onclick=()=>WFR.length?paint(wfI-1):review(viewI-1);$("nextA").onclick=()=>WFR.length?paint(wfI+1):review(viewI+1);
+async function runSession(key){const[name,steps]=FLOWS[key],id=++flow;closeTalk(false);openHud();if(arriving)skipArrival();everyoneWork();running=true;setRun();lastI=null;wfName=name;WFR=[];
+ $("hud").classList.add("wfm");$("dots").innerHTML=steps.map(()=>"<i></i>").join("")+"<i></i>";$("rows").textContent="";$("chips").innerHTML="";$("prevA").disabled=$("nextA").disabled=true;
+ const live=()=>id===flow&&running,end=()=>{if(id===flow){running=false;setRun();ST.forEach(q=>q.ring.visible=false)}};
+ for(let i=0;i<steps.length;i++){const[who_,kind]=steps[i],c=P.find(q=>q.job===who_&&free_(q))||ownerOf(kind),my=++tok,station=ST.findIndex(q=>P[q.w]===c);
+  cur=c;ST.forEach((q,j)=>q.ring.visible=j===station);$("ht").textContent=name+" · "+(i+1)+" of "+steps.length+" · "+c.n;$("hp").textContent=c.n+" is working on "+RL[kind]+"…";
+  const sq=cancel(c);c.mode="work";c.inside=true;c.g.visible=true;c.speed=2.6;setView("Follow");followTarget=c.g;
+  const ok=await go(c,c.home.x,c.home.z,c.home.face,true);if(!live())return;if(!ok||c.seq!==sq){$("hp").textContent="Workflow paused because "+c.n+" was called away. Press Run to start again.";return end()}
+  c.act="type";let r;
+  try{r=await api("/api/report?kind="+kind+"&symbol=&cap="+encodeURIComponent($("cCap").value)+"&risk="+encodeURIComponent($("cRisk").value))}
+  catch(e){r={ok:false,title:RL[kind],lines:[/HTTP 404/.test(e.message)?"Old server.py is running. Restart with the new file.":"Data server not reachable. Run python server.py."],tables:[]}}
+  if(!live())return;WFR.push({...r,title:r.ok===false?RL[kind]:r.title,who:c.n,n:steps.length});paint(WFR.length-1);emote(c,r.ok===false?"shake":"nod",2);
+  await speak(c,r.lines[0]||r.title,my);if(!live())return;await sleep(1200);B.style.opacity=0;if(!live())return}
+ WFR.push({title:name+" summary",lines:WFR.map(r=>r.who+" · "+r.title+": "+(r.lines.find(t=>/^(Expected|Sentiment:|In F&O|Candidates|Nothing)/.test(t))||r.lines[0]||"-")),tables:[]});paint(WFR.length-1);
+ const lead=P.find(q=>q.n==="Priya"&&free_(q));if(lead)say(B2,lead,name+" workflow done. Check the summary.",4000);cur=null;setView("All");end()}
+function startFlow(){const k=wfPick==="auto"?autoFlow():wfPick;if(running)return;if(k==="desk"){deskMode();return runFlow()}runSession(k)}
+const visit0=visit;visit=function(i,wf){deskMode();return visit0(i,wf)};
+$("run").onclick=startFlow;pickFlow("auto",false);setInterval(runLabel,30000);
 </script></body></html>
