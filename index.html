@@ -692,6 +692,8 @@ function heads(){let h=$("heads");if(!h){h=document.createElement("div");h.id="h
  if(!CD.gone)list.push("📝 Applicant 1");
  const key=list.join("|");if(h.dataset.k===key)return;h.dataset.k=key;h.textContent="";list.forEach(t=>{const e=h.appendChild(document.createElement("button")),name=t.replace(/ \d+$/,"");e.textContent=t;e.setAttribute("aria-pressed",name===picked);e.onclick=()=>showType(name)})}
 setInterval(()=>{calendar();heads()},1000);
+/* market status pill goes first in the top row */
+setTimeout(()=>$("mood").before($("sess")),0);
 /* tap a headcount chip: ring those people and list them; tap a name to jump to that person */
 let picked="",rings=[];
 function membersOf(name){if(name.includes("Visitors"))return P.filter(c=>c.role==="visitor"&&c.g.visible);if(name.includes("Applicant"))return CD.gone?[]:[CD];const t=TYPES.find(x=>x[0]===name);return t?onRolls().filter(t[1]):[]}
