@@ -561,10 +561,13 @@ async function runFlow(){if(running)return;const id=++flow;openHud();everyoneWor
 function setRun(){$("run").textContent=running?"… running":"▶ Workflow";$("run").disabled=running}
 async function meeting(){if(arriving)skipArrival();running=false;setRun();const my=++tok;B.style.opacity=B2.style.opacity=0;cur=null;setView("Meeting");
  const g={kind:"meet",ms:STAFF.slice(),until:Date.now()+90000};groups=[g];$("ht").textContent="🤝 Team meeting";
- const r=await Promise.all(STAFF.map((c,i)=>{const s=c===BS?SEATS[11]:c===MG?SEATS[10]:SEATS[i];return sleep(i*180).then(()=>join(c,g,s.x,s.z,s.face,"meet",true))}));
- if(my!==tok||!r.every(Boolean))return;const rk=ctx.risk;
+ const ms=g.ms=STAFF.filter(c=>!c.gone);let sat=0;
+ const all=Promise.all(ms.map((c,i)=>{const s=c===BS?SEATS[11]:c===MG?SEATS[10]:SEATS[STAFF.indexOf(c)];return sleep(i*180).then(()=>my===tok&&join(c,g,s.x,s.z,s.face,"meet",true)).then(ok=>{if(ok)sat++})}));
+ while(my===tok&&sat<ms.length*.75)await sleep(250);
+ if(my!==tok)return;if(sat<ms.length){$("ht").textContent="⏳ Waiting 5 sec for remaining seats";await Promise.race([all,sleep(5000)])}
+ if(my!==tok)return;$("ht").textContent="🤝 Team meeting";const rk=ctx.risk;
  const L=[[MG,`Quick review. Sentiment ${ctx.sent&&ctx.sent.live?ctx.sent.label:"not available"}. Index ${ctx.index}, pick ${ctx.pick?ctx.pick.symbol:"none"}, risk ${rk?(rk.ok?"approved":"rejected"):"not run yet"}.`],[BS,mood==="bear"?"Stay calm, everyone. Protect capital first. We never chase a loss.":mood==="bull"?"Good market. Enjoy it, but size stays the same.":"Sideways day. Wait for your level."],[P[3],rk&&!rk.ok?"A risk rule failed, so I rejected it.":"Risk limits are in place."],[P[4],"Paper orders only, stops placed with entries."],[BS,"Good. Keep the discipline, team."]];
- for(const e of L){if(my!==tok||e[0].group!==g)break;await speak(e[0],e[1],my);g.ms.forEach(q=>{if(q!==e[0]&&Math.random()<.5)emote(q,"nod",1.2)});await sleep(700)}
+ for(const e of L){if(my!==tok)break;if(e[0].group!==g)continue;await speak(e[0],e[1],my);g.ms.forEach(q=>{if(q!==e[0]&&Math.random()<.5)emote(q,"nod",1.2)});await sleep(700)}
  if(my===tok){B.style.opacity=0;if(groups.includes(g))disband(g);setView("All")}}
 /* ---------- camera ---------- */
 const VIEWS={All:[0,3,66],Floor:[0,-3,26],Entry:[-21,4,19],CEO:[19.75,-9,13],Meeting:[13.5,6.5,13],Games:[13,14.5,12],"Café":[3,14.5,14],Follow:[0,0,17],Parking:[-28,0,21],Reception:[-13,0,13],Lounge:[-14,-8,13],Washroom:[-14,15.8,11],HR:[-14,9,11],Smoking:[-30.8,15.8,11],Analysts:[-1.5,8,16]};
@@ -1361,4 +1364,59 @@ async function runSession(key){const[name,steps]=FLOWS[key],id=++flow;closeTalk(
 function startFlow(){const k=wfPick==="auto"?autoFlow():wfPick;if(running)return;if(k==="desk"){deskMode();return runFlow()}runSession(k)}
 const visit0=visit;visit=function(i,wf){deskMode();return visit0(i,wf)};
 $("run").onclick=startFlow;pickFlow("auto",false);setInterval(runLabel,30000);
-</script></body></html>
+</script><script>
+/* ===== office extras ===== */
+{const free=c=>c&&!c.gone&&c.inside&&c.mode==="work"&&c!==cur&&c!==talking;
+const idle=()=>!arriving&&!running&&!groups.some(g=>g.kind==="meet")&&sim==null;
+const at=async(c,x,z,n,face=0)=>await go(c,x,z,face)&&c.seq===n;
+/* gym, call room, first aid */
+const ACT=[[[17,13.5],[19,13.5],"cheer","Quick workout, then back to charts. 🏋"],[[-7.6,13.8],[-6.4,13.8],"nod","Yes sir, calling the client now. 📞"],[[-14,12.2],[-13,12.2],"shake","Small headache. Taking first aid. ⛑"]];
+let turn=0;
+async function activity(){const list=P.filter(c=>free(c)&&["emp","mgr","boss"].includes(c.role)||free(c)&&c.exec);if(!list.length)return;const c=pick(list),k=turn++%3,a=ACT[k],n=cancel(c);c.mode="break";
+ if(!await at(c,...a[turn%2],n))return;say(B2,c,a[3],2600);for(let i=0;i<4;i++){emote(c,a[2],1.5);await sleep(2000);if(c.seq!==n)return}work(c)}
+/* CEO goes out by car and returns */
+let out=false;
+async function ceoTrip(){if(out||!idle()||!free(BS))return;out=true;const aid=arrivalId,n=cancel(BS),ok=()=>aid===arrivalId&&BS.seq===n;BS.mode="out";
+ try{say(B2,BS,"Client visit. I will be back soon.",3000);if(!await at(BS,-16.5,4.2,n)||!await at(BS,-20,4.2,n))return;BS.g.visible=false;BS.inside=false;DR.g.visible=false;followTarget=bossCar;setView("Follow");
+ await drive([[-29.4,-6],[-23.5,-6],[-21.3,3.6],[-23.5,9],[-23.5,19]],5);await sleep(6000);if(!ok())return;
+ await drive([[-23.5,19],[-23.5,9],[-21.3,3.6]],5);if(!ok())return;BS.g.visible=true;BS.g.position.set(-20,0,4.2);say(B,BS,"Back. Good meeting outside.",3000);await enter(BS,n,aid);setView("All");
+ await drive([[-21.3,3.6],[-23.5,-6],[-29.4,-6]],4);if(aid===arrivalId)show(DR,-26.5,-7.6,Math.PI/2)}finally{out=false}}
+/* permission and leave, with a colleague covering */
+async function absent(full){const l=EMP.filter(free);if(l.length<3)return;const c=pick(l),h=pick(l.filter(x=>x!==c)),n=cancel(c),aid=arrivalId;
+ say(B,c,full?"I am on leave. My work is handed over.":"Permission for one hour, please.",3000);say(B2,h,"No problem, I will cover "+c.n+"'s work.",3000);c.mode="leave";c.gone=true;
+ if(await at(c,-16.5,4.2,n)&&await at(c,-20,8,n)){c.g.visible=false;c.inside=false}
+ await sleep(full?90000:30000);c.gone=false;if(aid!==arrivalId||c.seq!==n)return;c.g.visible=true;c.inside=true;work(c)}
+/* server down: Imran repairs */
+let down=false;
+async function serverDown(){if(down||SV.gone||!SV.inside||arriving)return;down=true;const n=cancel(SV);SV.mode="fix";
+ if(await at(SV,21,15,n,Math.PI/2)){say(B2,SV,"Server not connecting! 😰 Checking cables…",3500);for(let i=0;i<5&&SV.seq===n;i++){emote(SV,i<3?"shake":"nod",1.8);SV.act=i<3?null:"scan";await sleep(2000)}
+ if(SV.seq===n){const up=await api("/api/status").then(()=>true,()=>false);say(B2,SV,up?"Server repaired. ✅":"Still down. I will keep trying. 😓",3500);SV.act=null;home(SV)}}
+ down=false}
+setInterval(()=>api("/api/status").catch(serverDown),20000);
+/* office closing */
+const NG=person("Velu","Night security",40,0x9a6440,0x0f0c0a,false,"guard",{x:-19.6,z:1.9,face:-Math.PI/2});NG.g.visible=false;
+const lights=on=>R.domElement.style.filter=on?"":"brightness(.18)";
+async function closeOffice(){const aid=++arrivalId,live=()=>aid===arrivalId;closeTalk(false);arriving=true;running=false;flow++;tok++;setRun();groups=[];driving=null;rides.length=0;cur=null;B.style.opacity=B2.style.opacity=0;setView("All");
+ const leave=async c=>{if(!c.g.visible)return;const n=cancel(c);c.mode="exit";c.speed=3.2;if(await at(c,-16.5,4.2,n)&&await at(c,-19,5,n)&&await at(c,-21,9,n)){c.g.visible=false;c.inside=false}};
+ const CFO=EXEC[1],COO=EXEC[2],core=[BS,CFO,COO,MNG,MG],last=[HR,RC,TB,CL1,CL2,CK,SV];
+ const staff=P.filter(c=>c.g.visible&&!core.includes(c)&&!last.includes(c)&&![GD,NG,DR].includes(c)&&c.role!=="visitor");
+ const steps=[["CEO",[BS]],["CFO",[CFO]],["COO",[COO]],["Manager",[MNG]],["Team Manager",[MG]],["Staff",staff],["HR",[HR]],["Receptionist",[RC]],["Cleaning and helping staff",[TB,CL1,CL2,CK,SV]]];
+ P.filter(c=>c.role==="visitor").forEach(c=>c.g.visible=false);
+ for(const [name,list] of steps){if(!live())return;stageText("Closing: "+name+" leaving");await Promise.all(list.map((c,i)=>sleep(i*350).then(()=>live()&&leave(c))));}
+ if(!live())return;DR.g.visible=false;stageText("Night security arrives");show(NG,-21,9,Math.PI);let n=cancel(NG);if(!await at(NG,-19.6,3,n))return;say(B,NG,"Good evening. I am taking over.",2500);say(B2,GD,"All staff have left. Keys are yours.",2500);await sleep(2800);if(!live())return;
+ stageText("Day security leaving");await leave(GD);if(!live())return;await at(NG,-19.6,1.9,n,-Math.PI/2);lights(false);stageText("Office closed. Lights off. 🌙")}
+const reopen=()=>{lights(true);NG.g.visible=false;GD.g.visible=true;GD.inside=true;GD.g.position.set(-19.6,0,1.9);GD.face=GD.ty=-Math.PI/2};
+const arr0=arrival;arrival=function(){reopen();return arr0()};const skip1=skipArrival;skipArrival=function(){reopen();skip1()};
+/* stories */
+const ST2=[["💔 The love cheater","Vikram was quick with trades and quicker with promises. He told Tara he stayed late for swing charts. He told a friend from another firm the same thing. For three months both believed him. Then one lunch, Tara saw his phone light up with a heart and a name that was not hers. She did not shout. She asked one question, listened to the long answer, and said, “A stop-loss exists for this.” She moved her chair, kept her work clean and never covered for him again. Vikram learned that trust, once it gaps down, does not recover on apology alone."],
+["🌧 The breakup guy","Rohan arrived with red eyes on a Monday. Five years had ended with one short message. He missed two sector moves and stared at the same candle for an hour. Meera noticed and cut his position limit, not to punish him but to protect him. Aarav brought tea and said nothing clever. Isha told him to write it in a notebook instead of checking her profile. Weeks passed. One evening Rohan stayed for table tennis and laughed at a bad serve. It was not a cure. It was a start, and he took it."],
+["🔥 The motivation guy","Farhan joined as a fresher who was afraid to ask questions. His first week, he mixed up two order types and wanted to resign. Kabir showed him his own old journal, full of mistakes underlined in red. “Everyone here has a page like this,” he said. Farhan started arriving early, noted one lesson a day and read it before the bell. By the next quarter he was the one telling new joinees that a bad day is data, not a verdict. Imran now quotes him when the server fails."]];
+const box=document.createElement("div");box.style.cssText="position:fixed;inset:8% 8%;z-index:20;overflow:auto;padding:20px;border-radius:14px;background:#0b1020f7;color:#fff;line-height:1.6;display:none";
+box.innerHTML="<button>Close</button>"+ST2.map(s=>"<h3>"+s[0]+"</h3><p>"+s[1]+"</p>").join("");document.body.appendChild(box);box.firstChild.onclick=()=>box.style.display="none";
+/* buttons and timers */
+const bar=document.createElement("div");bar.className="row";bar.style.flexWrap="wrap";
+[["🏋 Activity",activity],["🚘 CEO trip",ceoTrip],["🕐 Permission",()=>absent(false)],["🌴 Leave",()=>absent(true)],["🖥 Server issue",serverDown],["🌙 Close office",closeOffice],["📖 Stories",()=>box.style.display="block"]].forEach(([t,f])=>{const b=bar.appendChild(document.createElement("button"));b.textContent=t;b.onclick=f});
+$("run").parentNode.after(bar);
+setInterval(()=>idle()&&activity(),12000);setInterval(()=>idle()&&ceoTrip(),150000);setInterval(()=>idle()&&absent(Math.random()<.3),80000)}
+</script>
+</body></html>
