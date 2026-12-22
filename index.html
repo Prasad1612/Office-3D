@@ -101,7 +101,10 @@ body.clean .zoom{display:none}@media (pointer:coarse){.zoom{display:none}}
 #views button,#acts button{height:28px;padding:0 10px;font-size:.7rem}.fab{width:38px;height:38px}
 .row.wf{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.row.wf button{flex:1 0 auto}.row button{padding:8px 6px;font-size:.82rem}}
 #rst{top:calc(158px + env(safe-area-inset-top,0px))}.ctl{top:calc(208px + env(safe-area-inset-top,0px))}
-#npcx{position:absolute;z-index:10;display:none;width:36px;height:36px;border-radius:50%;border:1px solid #6f8fe0;background:#1b2750;color:#fff;font-size:1rem;cursor:pointer}#npc>b:first-child{display:block;padding-right:42px}
+#npcx{position:absolute;z-index:10;display:none;width:26px;height:26px;padding:0;border-radius:50%;border:1px solid #6f8fe0;background:#1b2750;color:#fff;font-size:.75rem;cursor:pointer}#npc>b:first-child{display:block;padding-right:30px}
+#padb{top:calc(208px + env(safe-area-inset-top,0px))}.ctl{top:calc(258px + env(safe-area-inset-top,0px));max-height:calc(100% - 270px)}
+#pad{position:absolute;right:calc(58px + var(--cw));top:calc(158px + env(safe-area-inset-top,0px));z-index:6;display:grid;grid-template-columns:repeat(3,38px);gap:4px;padding:6px;border-radius:14px;background:#0e1528e6}#pad[hidden]{display:none}
+#pad button{height:38px;padding:0;border:1px solid #3a4a7a;border-radius:10px;background:#18213d;color:#eaf0ff;font-size:.95rem;touch-action:none;user-select:none;-webkit-user-select:none}
 </style></head><body>
 <div class="ttl">🏢 Trading Office <span id="live" class="pill">connecting</span><small>Tap a person to talk · tap a desk for a task · 2 fingers to zoom and move</small></div>
 <div class="top"><span id="mood" class="pill calm">🙂</span><span id="week" class="pill"></span><span id="sess" class="pill" style="align-self:flex-start;font-size:.7rem;margin:0"></span><div id="views"></div><div id="acts"><button id="aArr">🚘 CEO arrival</button><button id="aSkip">⏭ Skip</button><button id="aBrk">💬 Break time</button><button id="aWork">💼 Back to work</button></div></div>
@@ -567,17 +570,20 @@ async function meeting(){if(arriving)skipArrival();running=false;setRun();const 
 const VIEWS={All:[0,3,66],Floor:[0,-3,26],Entry:[-21,4,19],CEO:[19.75,-9,13],Meeting:[13.5,6.5,13],Games:[13,14.5,12],"Café":[3,14.5,14],Follow:[0,0,17],Parking:[-28,0,21],Reception:[-13,0,13],Lounge:[-14,-8,13],Washroom:[-14,15.8,11],HR:[-14,9,11],Smoking:[-30.8,15.8,11],Analysts:[-1.5,8,16]};
 const VW=()=>innerWidth-(innerWidth>700&&document.body.classList.contains("chat")&&!document.body.classList.contains("clean")?320:0);
 const portrait=()=>VW()<innerHeight;
-let az=.55,el=.72,dist=50,view="All",followTarget=null;const tg=new T.Vector3(-6,.8,0),goal={x:-6,z:0,d:0};
-function setView(n){view=n;goal.x=VIEWS[n][0];goal.z=VIEWS[n][1];goal.d=VIEWS[n][2]*(portrait()?1.55:1);if(n!=="Follow")followTarget=null;[...$("views").children].forEach(b=>b.classList.toggle("on",b.textContent===n))}
+let az=innerWidth<innerHeight?.25:.55,el=innerWidth<innerHeight?.85:.72,dist=50,view="All",followTarget=null;const tg=new T.Vector3(-6,.8,0),goal={x:-6,z:0,d:0};
+function fitDist(){const c=new T.PerspectiveCamera(42,VW()/innerHeight,1,500),v=new T.Vector3(),maxY=document.body.classList.contains("clean")?.9:.62;
+ for(let d=30;d<140;d+=2){c.position.set(2.5+d*Math.cos(el)*Math.sin(az),.8+d*Math.sin(el),3+d*Math.cos(el)*Math.cos(az));c.lookAt(2.5,.8,3);c.updateMatrixWorld();
+  if([-18,23].every(x=>[-12,18].every(z=>{v.set(x,0,z).project(c);return Math.abs(v.x)<.9&&Math.abs(v.y)<maxY})))return d}return 140}
+function setView(n){view=n;goal.x=VIEWS[n][0];goal.z=VIEWS[n][1];goal.d=VIEWS[n][2]*(portrait()?1.55:1);if(n!=="Follow")followTarget=null;if(n==="All"){goal.x=2.5;goal.d=fitDist()}[...$("views").children].forEach(b=>b.classList.toggle("on",b.textContent===n))}
 Object.keys(VIEWS).forEach(n=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>setView(n);$("views").appendChild(b)});
 /* ---------- input ---------- */
 const ptr=new Map(),V=new T.Vector3(),rc=new T.Raycaster(),ndc=new T.Vector2();let down=null,selA=null;
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);down={x:e.clientX,y:e.clientY,t:Date.now(),n:ptr.size}};
 function manual(){goal.d=0;followTarget=null}
 cv.onpointermove=e=>{if(!ptr.has(e.pointerId))return;const o=ptr.get(e.pointerId),dx=e.clientX-o[0],dy=e.clientY-o[1];
- if(ptr.size===1){az-=dx*.006;el=Math.max(.3,Math.min(1.3,el+dy*.004))}else{const q=[...ptr.entries()].find(a=>a[0]!==e.pointerId)[1],d0=Math.hypot(o[0]-q[0],o[1]-q[1]),d1=Math.hypot(e.clientX-q[0],e.clientY-q[1]);if(Math.hypot(dx,dy)>0){const k=dist*.0007;goal.x=tg.x-(Math.cos(az)*dx+Math.sin(az)*dy)*k;goal.z=tg.z-(-Math.sin(az)*dx+Math.cos(az)*dy)*k;tg.x=goal.x;tg.z=goal.z;manual()}if(d1>10)dist=Math.max(7,Math.min(95,dist*d0/d1))}ptr.set(e.pointerId,[e.clientX,e.clientY])};
+ if(ptr.size===1){az-=dx*.006;el=Math.max(.3,Math.min(1.3,el+dy*.004))}else{const q=[...ptr.entries()].find(a=>a[0]!==e.pointerId)[1],d0=Math.hypot(o[0]-q[0],o[1]-q[1]),d1=Math.hypot(e.clientX-q[0],e.clientY-q[1]);if(Math.hypot(dx,dy)>0){const k=dist*.0007;goal.x=tg.x-(Math.cos(az)*dx+Math.sin(az)*dy)*k;goal.z=tg.z-(-Math.sin(az)*dx+Math.cos(az)*dy)*k;tg.x=goal.x;tg.z=goal.z;manual()}if(d1>10)dist=Math.max(7,Math.min(140,dist*d0/d1))}ptr.set(e.pointerId,[e.clientX,e.clientY])};
 cv.onpointerup=e=>{ptr.delete(e.pointerId);if(down&&down.n===1&&Date.now()-down.t<450&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<8)tap(e.clientX,e.clientY);down=null};cv.onpointercancel=e=>ptr.delete(e.pointerId);
-cv.onwheel=e=>{goal.d=0;dist=Math.max(7,Math.min(95,dist+e.deltaY*.02))};
+cv.onwheel=e=>{goal.d=0;dist=Math.max(7,Math.min(140,dist+e.deltaY*.02))};
 function tapPerson(c){if(c.role==="visitor"){say(B2,c,"Just reading while I wait. 📰",2500);return}if(!arriving){talk(c);return}selA=c;if(c===GD){emote(c,"salute",2);say(B2,c,"All clear, sir. Gate is secure.");return}if(c===DR){say(B2,c,"Car is ready whenever sir needs it.");return}
  if(arriving){say(B2,c,"On my way in, sir!");return}
  if(c.group){disband(c.group,"Sure sir, getting back to work. 👍");return}
@@ -635,7 +641,7 @@ function upd(c,dt,t){const g=c.g,u=g.userData;if(!g.visible)return;let mv=false;
  u.shades.visible=c.role==="boss"&&(arriving||view==="Entry");
  const face=c.role==="boss"?"😎":c.role==="guard"||c.role==="driver"?"":c.calm>0?"😌":mood==="bull"?"😎":mood==="bear"?"😰":"";
  const txt=(c.role==="boss"?"CEO":c.n)+(face?" "+face:"")+(PERSONA[c.n]?" "+PERSONA[c.n].i:"")+(c.notice?" 📄 notice":"");if(c.nm.textContent!==txt)c.nm.textContent=txt}
-function size(){R.setSize(VW(),innerHeight);C.aspect=VW()/innerHeight;C.updateProjectionMatrix();R.render(S,C);if(ctx.sym)showChart(ctx.sym,ctx.levels)}
+function size(){R.setSize(VW(),innerHeight);C.aspect=VW()/innerHeight;C.updateProjectionMatrix();if(view==="All"&&goal.d)setView("All");R.render(S,C);if(ctx.sym)showChart(ctx.sym,ctx.levels)}
 function scrn(x,y,z){V.set(x,y,z).project(C);return[(V.x*.5+.5)*VW(),(-V.y*.5+.5)*innerHeight,V.z<1&&Math.abs(V.x)<1.1&&Math.abs(V.y)<1.1]}
 function place(d,p){const k=p[2]?(p[0]|0)+","+(p[1]|0):"";if(d._k===k)return;d._k=k;d.style.display=p[2]?"block":"none";if(p[2]){d.style.left=(p[0]|0)+"px";d.style.top=(p[1]|0)+"px"}}
 function step(dt,t){P.forEach(c=>{if(c.gone)c.g.visible=false;upd(c,dt,t)});life(dt);office(dt);visits(dt);tea(dt);upkeep(dt);ride(dt);reading(dt);smoking(dt,t);doorsAndGreet(dt);
@@ -1086,18 +1092,34 @@ function setChat(on,keep){document.body.classList.toggle("chat",on);if(keep)pref
 chatB.onclick=()=>setChat(!document.body.classList.contains("chat"),true);$("hide").onclick=()=>setChat(false,true);
 $("clr").onclick=()=>{if(!confirm("Delete all saved chat lines?"))return;LOG=[];list.textContent="";count();save()};
 eye.onclick=()=>{document.body.classList.toggle("clean");size();if(portrait())resetView()};
-function resetView(){az=.55;el=.72;selA=null;setView("All")}
+function resetView(){az=portrait()?.25:.55;el=portrait()?.85:.72;selA=null;setView("All")}
+function turn(a,b){az+=a;el=Math.max(.3,Math.min(1.3,el+b))}
+function zoomBy(k){goal.d=0;dist=Math.max(7,Math.min(140,dist*k))}
+function pan(dx,dy){const k=dist*.0014;goal.x=Math.max(-34,Math.min(24,tg.x-(Math.cos(az)*dx+Math.sin(az)*dy)*k));goal.z=Math.max(-14,Math.min(20,tg.z-(-Math.sin(az)*dx+Math.cos(az)*dy)*k));tg.x=goal.x;tg.z=goal.z;manual()}
+{const pad=document.createElement("div");pad.id="pad";pad.hidden=true;
+[["↺","Rotate left",()=>turn(-.08,0)],["▲","Move up",()=>pan(0,30)],["↻","Rotate right",()=>turn(.08,0)],
+ ["◀","Move left",()=>pan(30,0)],["⊙","Show whole office",()=>resetView()],["▶","Move right",()=>pan(-30,0)],
+ ["＋","Zoom in",()=>zoomBy(.92)],["▼","Move down",()=>pan(0,-30)],["－","Zoom out",()=>zoomBy(1.08)],
+ ["⤒","Top view",()=>turn(0,.07)],["2D","Look straight down",()=>{az=0;el=1.3}],["⤓","Side view",()=>turn(0,-.07)]].forEach(([t,l,fn])=>{const b=pad.appendChild(document.createElement("button"));b.textContent=t;b.title=l;b.setAttribute("aria-label",l);let h;
+  const stop=()=>clearInterval(h);b.onpointerdown=e=>{e.preventDefault();stop();b.setPointerCapture(e.pointerId);fn();h=setInterval(fn,70)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=stop;b.onclick=e=>{if(!e.detail)fn()}});
+const m=document.createElement("button");m.className="fab";m.id="padb";m.textContent="✥";m.title="View controls";m.setAttribute("aria-label","View controls");m.onclick=()=>pad.hidden=!pad.hidden;document.body.append(pad,m)}
+addEventListener("keydown",e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
+ const f={ArrowLeft:()=>turn(-.08,0),ArrowRight:()=>turn(.08,0),ArrowUp:()=>turn(0,.06),ArrowDown:()=>turn(0,-.06),w:()=>pan(0,30),s:()=>pan(0,-30),a:()=>pan(30,0),d:()=>pan(-30,0),"+":()=>zoomBy(.9),"=":()=>zoomBy(.9),"-":()=>zoomBy(1.1),"0":resetView}[e.key.length>1?e.key:e.key.toLowerCase()];if(f){e.preventDefault();f()}});
+cv.oncontextmenu=e=>e.preventDefault();
+{let last=null;cv.addEventListener("pointerdown",e=>{if(e.button===2||e.shiftKey){e.stopImmediatePropagation();cv.setPointerCapture(e.pointerId);last=[e.clientX,e.clientY]}},true);
+cv.addEventListener("pointermove",e=>{if(last){pan(e.clientX-last[0],e.clientY-last[1]);last=[e.clientX,e.clientY]}});
+["pointerup","pointercancel"].forEach(t=>cv.addEventListener(t,()=>last=null))}
 {const r=document.createElement("button");r.className="fab";r.id="rst";r.textContent="⟲";r.title="Reset view";r.setAttribute("aria-label","Reset view");r.onclick=resetView;document.body.appendChild(r);
 cv.addEventListener("dblclick",e=>{ndc.set(e.clientX/VW()*2-1,-(e.clientY/innerHeight)*2+1);rc.setFromCamera(ndc,C);const h=rc.intersectObjects(floors,false)[0];if(!h){resetView();return}
  setView("Follow");followTarget=null;view="Free";goal.x=h.point.x;goal.z=h.point.z;goal.d=Math.min(dist,portrait()?34:24)});
 const x=document.createElement("button");x.id="npcx";x.textContent="✕";x.setAttribute("aria-label","Close");document.body.appendChild(x);
-const n=$("npc"),at=()=>{const on=n.style.display&&n.style.display!=="none";x.style.display=on?"block":"none";if(on){const b=n.getBoundingClientRect();x.style.left=b.right-44+"px";x.style.top=b.top+8+"px"}};
+const n=$("npc"),at=()=>{const on=n.style.display&&n.style.display!=="none";x.style.display=on?"block":"none";if(on){const b=n.getBoundingClientRect();x.style.left=b.right-33+"px";x.style.top=b.top+7+"px"}};
 x.onclick=()=>closeTalk();addEventListener("keydown",e=>{if(e.key==="Escape"&&x.style.display==="block")closeTalk()});
 new MutationObserver(at).observe(n,{attributes:true,childList:true,attributeFilter:["style"]});new ResizeObserver(at).observe(n);addEventListener("resize",at)}
 LOG.forEach(row);count();setChat(pref("to_chatopen")?pref("to_chatopen")==="1":innerWidth>700);
 /* ---------- desktop zoom buttons ---------- */
-{const z=document.createElement("div");z.className="zoom";[["+","Zoom in",()=>dist*=.8],["−","Zoom out",()=>dist*=1.25],["⌂","Reset view",()=>{az=.55;el=.72;setView("All")}]].forEach(([t,l,fn])=>{const b=document.createElement("button");b.textContent=t;b.title=l;b.setAttribute("aria-label",l);b.onclick=()=>{if(t!=="⌂")goal.d=0;fn();dist=Math.max(7,Math.min(95,dist))};z.appendChild(b)});document.body.appendChild(z)}
-addEventListener("keydown",e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==="+"||e.key==="="){goal.d=0;dist=Math.max(7,dist*.85)}if(e.key==="-"){goal.d=0;dist=Math.min(95,dist*1.18)}});
+{const z=document.createElement("div");z.className="zoom";[["+","Zoom in",()=>dist*=.8],["−","Zoom out",()=>dist*=1.25],["⌂","Reset view",()=>{az=.55;el=.72;setView("All")}]].forEach(([t,l,fn])=>{const b=document.createElement("button");b.textContent=t;b.title=l;b.setAttribute("aria-label",l);b.onclick=()=>{if(t!=="⌂")goal.d=0;fn();dist=Math.max(7,Math.min(140,dist))};z.appendChild(b)});document.body.appendChild(z)}
+addEventListener("keydown",e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==="+"||e.key==="="){goal.d=0;dist=Math.max(7,dist*.85)}if(e.key==="-"){goal.d=0;dist=Math.min(140,dist*1.18)}});
 new MutationObserver(()=>document.body.classList.toggle("talking",$("npc").style.display==="block")).observe($("npc"),{attributes:true,attributeFilter:["style"]});
 /* ---------- position-based talk box ---------- */
 const RL={backtest:"Rule test",sentiment:"Market sentiment",tradeplan:"Trade plan",counter:"Counter trade",gap:"Gap up / down",basis:"Spot vs future",fiidii:"FII / DII",ban:"Ban & MWPL",events:"Events today",preopen:"Pre-open F&O",breadth:"Market stats",active:"Most active",extremes:"52W & block deals",
