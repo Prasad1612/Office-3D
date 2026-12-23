@@ -651,7 +651,9 @@ function place(d,p){const k=p[2]?(p[0]|0)+","+(p[1]|0):"";if(d._k===k)return;d._
 function step(dt,t){P.forEach(c=>{if(c.gone)c.g.visible=false;upd(c,dt,t)});life(dt);office(dt);visits(dt);tea(dt);upkeep(dt);ride(dt);reading(dt);smoking(dt,t);doorsAndGreet(dt);
  if(driving){const D=driving;D.d=Math.min(D.tot,D.d+D.v*dt);let r=D.d,i=0;while(i<D.lens.length-1&&r>D.lens[i]){r-=D.lens[i];i++}const a=D.pts[i],b=D.pts[i+1],k=D.lens[i]?r/D.lens[i]:1;bossCar.position.set(a[0]+(b[0]-a[0])*k,0,a[1]+(b[1]-a[1])*k);
   const want=Math.atan2(b[0]-a[0],b[1]-a[1]);bossCar.rotation.y+=(((want-bossCar.rotation.y+Math.PI*3)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI)*Math.min(1,dt*6);bossCar.userData.wheels.forEach(w=>w.rotation.x+=dt*D.v/.38);if(D.d>=D.tot){driving=null;D.res()}}
- const nearBar=Math.abs(bossCar.position.z-11.5)<5&&bossCar.position.x>-25.5;arm.rotation.z+=((nearBar?1.45:0)-arm.rotation.z)*Math.min(1,dt*3);
+ /* barrier: up while any car, bike or scooty is near the checkpoint, down after it passes */
+ const atBar=m=>m.visible&&Math.abs(m.position.z-11.5)<6&&m.position.x>-25.5&&m.position.x<-21;
+ const nearBar=atBar(bossCar)||Object.values(veh).some(v=>atBar(v.m));arm.rotation.z+=((nearBar?1.45:0)-arm.rotation.z)*Math.min(1,dt*5);
  const op=Date.now()<doorOpen;doors.forEach((m,i)=>{const q=i?1:-1;m.position.z+=(4.2+q*(op?1.75:.6)-m.position.z)*Math.min(1,dt*5)});
  if(beam.visible)beam.position.set(-19,1.5+Math.sin(t*9)*.2,5.2);
  const playing=P.filter(c=>c.act==="play");pball.visible=playing.length>1;if(pball.visible){const u=(Math.sin(t*4.5)+1)/2;pball.position.set(11.7+Math.sin(t*2.1)*.4,.98+Math.sin(u*Math.PI)*.35,13.5+u*2.6)}}
