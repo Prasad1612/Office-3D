@@ -1675,6 +1675,7 @@ every(()=>{if(idle()&&!playing)play(nextStory++%3)},110000);
   const done=play(i,true);if(!playing){k--;return}card.innerHTML="<b>"+ST2[i][0]+"</b><p>"+ST2[i][1]+"</p><button>Close</button>";card.style.display="block";card.querySelector("button").onclick=()=>card.style.display="none";done.then(()=>later(()=>{if(!playing)card.style.display="none"},8000))}}
 /* greetings, the CEO's morning speech, goodbyes */
 const turnTo=(a,b)=>{a.face=a.ty=Math.atan2(b.g.position.x-a.g.position.x,b.g.position.z-a.g.position.z)};
+const WISH=.25; /* share of staff who say good morning or bye: 0 = nobody, 1 = everyone */
 const HI=deck([["Good morning! 👋","Morning! Have a good day."],["Hello, how are you today?","All good. You?"],["Vanakkam! 🙏","Vanakkam, welcome."],["Morning! You are early.","Beat the traffic today."],["Good to see you.","Same here. Tea later?"],["Happy morning!","Happy morning to you too."]]);
 let spoke=0,lastIn=null;
 const verify0=verify;verify=async function(c,my,aid){const morning=arriving;await verify0(c,my,aid);const ok=()=>c.seq===my&&aid===arrivalId;
@@ -1682,9 +1683,9 @@ const verify0=verify;verify=async function(c,my,aid){const morning=arriving;awai
  if(c===BS){if(spoke===aid)return;spoke=aid;const team=P.filter(q=>q!==BS&&q.inside&&q.g.visible&&q.role!=="visitor");team.forEach(q=>turnTo(q,BS));turnTo(BS,RC);setView("Entry");
   for(const t of ["Good morning, team! Thank you for being here. 🙏","Yesterday is closed. Today we follow the plan and protect capital.","Help each other, ask questions, stay disciplined. Let us do great work! 💪"]){if(!ok())return;say(B,BS,t,3600);emote(BS,"wave",2);await sleep(3700)}
   team.forEach(q=>{emote(q,"cheer",1.5);q.face=q.ty=q.home.face});return}
- const p=[RC,HR,lastIn].find(q=>q&&q!==c&&q.inside&&q.g.visible);lastIn=c;if(!p)return;const[x,y]=HI();turnTo(c,p);turnTo(p,c);emote(c,"wave",1.2);say(B,c,x,1800);await sleep(900);if(!ok())return;emote(p,"nod",1.2);say(B2,p,y,1500);await sleep(900);p.face=p.ty=p.home.face};
+ const p=[RC,HR,lastIn].find(q=>q&&q!==c&&q.inside&&q.g.visible);lastIn=c;if(!p||Math.random()>=WISH)return;const[x,y]=HI();turnTo(c,p);turnTo(p,c);emote(c,"wave",1.2);say(B,c,x,1800);await sleep(900);if(!ok())return;emote(p,"nod",1.2);say(B2,p,y,1500);await sleep(900);p.face=p.ty=p.home.face};
 const BYE={bull:deck(["Green day! Good work, everyone. Bye! 📈","Nice market today. No overconfidence tomorrow. Bye!","Profits booked, heading home happy."]),bear:deck(["Tough red day. We kept our stops. Rest well. 📉","Market fell, we stayed calm. See you tomorrow.","Do not carry the loss home. Good night."]),calm:deck(["Quiet sideways day. Patience paid. Bye!","No big move today. Journal is done, see you.","Flat market, early dinner. Good night."])};
-async function goodbye(c){const l=P.filter(q=>q!==c&&q.g.visible&&q.mode!=="exit"&&q.role!=="visitor"),d=q=>Math.hypot(q.g.position.x-c.g.position.x,q.g.position.z-c.g.position.z),p=l.sort((a,b)=>d(a)-d(b))[0];
+async function goodbye(c){if(Math.random()>=WISH)return;const l=P.filter(q=>q!==c&&q.g.visible&&q.mode!=="exit"&&q.role!=="visitor"),d=q=>Math.hypot(q.g.position.x-c.g.position.x,q.g.position.z-c.g.position.z),p=l.sort((a,b)=>d(a)-d(b))[0];
  if(p){turnTo(c,p);turnTo(p,c)}emote(c,"wave",1.5);say(B,c,BYE[mood](),2000);await sleep(1100);if(p){emote(p,"wave",1.2);say(B2,p,pick(["Bye, take care! 👋","See you tomorrow.","Good night, drive safe."]),1500)}await sleep(900)}
 /* setting: market talk only */
 let only=false;try{only=localStorage.getItem("marketOnly")==="1"}catch(e){}
