@@ -102,7 +102,7 @@ body.clean .zoom{display:none}@media (pointer:coarse){.zoom{display:none}}
 .row.wf{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.row.wf button{flex:1 0 auto}.row button{padding:8px 6px;font-size:.82rem}}
 #rst{top:calc(158px + env(safe-area-inset-top,0px))}.ctl{top:calc(208px + env(safe-area-inset-top,0px))}
 #npcx{position:absolute;z-index:10;display:none;width:26px;height:26px;padding:0;border-radius:50%;border:1px solid #6f8fe0;background:#1b2750;color:#fff;font-size:.75rem;cursor:pointer}#npc>b:first-child{display:block;padding-right:30px}
-#padb{top:calc(208px + env(safe-area-inset-top,0px))}.ctl{top:calc(258px + env(safe-area-inset-top,0px));max-height:calc(100% - 270px)}
+#padb{top:calc(208px + env(safe-area-inset-top,0px))}#pz{top:calc(258px + env(safe-area-inset-top,0px))}#pz[aria-pressed=true]{background:#f6c445;color:#000}.ctl{top:calc(258px + env(safe-area-inset-top,0px));max-height:calc(100% - 270px)}
 #pad{position:absolute;right:calc(58px + var(--cw));top:calc(158px + env(safe-area-inset-top,0px));z-index:6;display:grid;grid-template-columns:repeat(3,38px);gap:4px;padding:6px;border-radius:14px;background:#0e1528e6}#pad[hidden]{display:none}
 #pad button{height:38px;padding:0;border:1px solid #3a4a7a;border-radius:10px;background:#18213d;color:#eaf0ff;font-size:.95rem;touch-action:none;user-select:none;-webkit-user-select:none}
 #heads{display:flex;flex-wrap:nowrap;align-self:center;gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:none;pointer-events:auto}#heads button[aria-pressed=true]{background:#f6c445;color:#111;border-color:#f6c445}#heads button{cursor:pointer;font-family:inherit;margin:0;flex:none;white-space:nowrap;font-size:.66rem;padding:4px 7px;border-radius:99px;background:#1b2750;color:#eaf0ff;border:1px solid #33457a}
@@ -129,7 +129,14 @@ body.clean .zoom{display:none}@media (pointer:coarse){.zoom{display:none}}
 <div class="row"><button class="p" id="run">▶ Workflow</button><button id="stop">■ Stop</button><button id="mt">📣 Meeting</button></div><label class="spd">⏩ Speed <input id="spd" type="range" min="1" max="2" step="0.25" value="1"><b id="spv">1x</b></label></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-const T=THREE,$=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms/SPD));let SPD=1;
+/* office clock: every office timer runs on this, so Pause can freeze all of them */
+let PAUSED=false,VT=Date.now(),TID=0,lastReal=performance.now();const TQ=new Map(),now0=()=>VT;
+function later(fn,ms,rep){const id=++TID;TQ.set(id,{fn,at:VT+(ms||0),ms:ms||0,rep});return id}
+function every(fn,ms){return later(fn,ms,true)}
+function cancelLater(id){TQ.delete(id)}
+setInterval(()=>{const r=performance.now(),d=r-lastReal;lastReal=r;if(PAUSED)return;VT+=d;
+ [...TQ].filter(e=>e[1].at<=VT).sort((a,b)=>a[1].at-b[1].at).forEach(([id,q])=>{if(PAUSED||!TQ.has(id))return;if(q.rep)q.at=VT+q.ms;else TQ.delete(id);try{q.fn()}catch(e){console.error(e)}})},16);
+const T=THREE,$=id=>document.getElementById(id),sleep=ms=>new Promise(r=>later(r,ms/SPD));let SPD=1;
 const f=(n,d=2)=>n==null||isNaN(n)?"–":(+n).toFixed(d),pct=n=>n==null?"–":(n>0?"+":"")+f(n)+"%";
 const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
 let lite=pref("to_lite")!=="0";
@@ -339,7 +346,7 @@ box(.4,.3,2.8,0x10162c,-18,2.85,4.2);sign("ENTRANCE · ID REQUIRED","#2fe0a0",-1
 box(.35,1.15,.28,0x39415c,-19,.58,5.8);const bio=scrMat();const bsc=new T.Mesh(new T.PlaneGeometry(.55,.4),bio.m);bsc.position.set(-19,1.42,5.64);bsc.rotation.y=Math.PI;S.add(bsc);box(.62,.46,.08,0x10162c,-19,1.42,5.7);
 const pad=box(.22,.03,.16,0,-19,1.12,5.62,null,{color:0x0a1020,emissive:0x2f6bff,emissiveIntensity:.8});block(-19.2,5.65,-18.8,5.95,.1);
 const beam=new T.Mesh(new T.PlaneGeometry(.55,.02),new T.MeshBasicMaterial({color:0x39ff9a,side:2,transparent:true,opacity:.85}));beam.visible=false;S.add(beam);
-function bioScreen(l1,l2,col){const x=bio.x;x.fillStyle="#05080f";x.fillRect(0,0,320,180);x.fillStyle=col||"#39d0ff";x.textAlign="center";x.font="bold 40px sans-serif";x.fillText(l1,160,80,300);x.font="30px sans-serif";x.fillText(l2||"",160,130,300);bio.t.needsUpdate=true;const t=$("gate");t.textContent=l2?l1+" · "+l2:"";t.style.opacity=l2?1:0;t.style.borderColor=col||"#39d0ff";clearTimeout(t._h);if(l2)t._h=setTimeout(()=>t.style.opacity=0,2600)}
+function bioScreen(l1,l2,col){const x=bio.x;x.fillStyle="#05080f";x.fillRect(0,0,320,180);x.fillStyle=col||"#39d0ff";x.textAlign="center";x.font="bold 40px sans-serif";x.fillText(l1,160,80,300);x.font="30px sans-serif";x.fillText(l2||"",160,130,300);bio.t.needsUpdate=true;const t=$("gate");t.textContent=l2?l1+" · "+l2:"";t.style.opacity=l2?1:0;t.style.borderColor=col||"#39d0ff";cancelLater(t._h);if(l2)t._h=later(()=>t.style.opacity=0,2600)}
 box(1.6,2.4,1.6,0x394a7a,-19.6,1.2,-.4,null,{roughness:.6});box(1.9,.14,1.9,0x10162c,-19.6,2.47,-.4);box(.05,.8,1,0x9fd4ff,-20.42,1.55,-.4);sign("SECURITY","#f6c445",-20.45,2.15,-.4,-Math.PI/2,1.4);block(-20.4,-1.2,-18.8,.4);
 /* parking */
 box(.3,1.1,.3,0xf6c445,-25.6,.55,11.5);const arm=new T.Group();arm.position.set(-25.6,1,11.5);S.add(arm);for(let i=0;i<8;i++)box(.5,.1,.1,i%2?0xffffff:0xd6303a,.25+i*.5,0,0,arm);
@@ -483,7 +490,7 @@ function showResult(i,res){HIST[i]=res;viewI=i;navState();$("hp").textContent=re
  scrSym[i]=res.sym||scrSym[i];if(res.sym&&chC[res.sym+"|15m"])pushScreens(res.sym,chC[res.sym+"|15m"].d);if(res.tk)setTicker(res.tk);hud(i,"done");showChart(res.sym||ctx.sym,(i>=3&&ctx.risk)?ctx.levels:[]);if(i<3)ctx.levels=[]}
 /* ---------- movement, speech ---------- */
 const B=$("bub"),B2=$("bub2");let bubA=null,bub2A=null,tok=0,running=false,cur=null,lastI=null,day=today();
-function say(el,c,txt,ms){el.innerHTML="<b>"+c.n+" · "+c.r+"</b><span></span>";el.lastChild.textContent=txt;el.style.opacity=1;if(el===B)bubA=c;else bub2A=c;c.talk=true;const stamp=el.stamp=(el.stamp||0)+1;setTimeout(()=>{c.talk=false;if(el.stamp===stamp)el.style.opacity=0},ms||3200)}
+function say(el,c,txt,ms){el.innerHTML="<b>"+c.n+" · "+c.r+"</b><span></span>";el.lastChild.textContent=txt;el.style.opacity=1;if(el===B)bubA=c;else bub2A=c;c.talk=true;const stamp=el.stamp=(el.stamp||0)+1;later(()=>{c.talk=false;if(el.stamp===stamp)el.style.opacity=0},ms||3200)}
 function walk(c,path,face,sit){c.seated=false;return new Promise(res=>{if(c.arr)c.arr(false);c.arr=v=>{if(v)c.seated=!!sit;res(v)};c.path=path;c.face=face})}
 const go=(c,x,z,face,sit)=>walk(c,findPath(c.g.position.x,c.g.position.z,x,z),face,sit);
 function stop(c){if(c.arr){const fn=c.arr;c.arr=null;fn(false)}c.path=[]}
@@ -496,7 +503,7 @@ let gate=Promise.resolve(),doorOpen=0,arriving=false,arrivalId=0,driving=null;
 function verify(c,my,aid){const run=async()=>{if(c.seq!==my||aid!==arrivalId)return;
  if(!await go(c,-19,5.0,0)||c.seq!==my)return;c.act="scan";bioScreen("👆 FINGERPRINT",c.n+" · scanning…","#39d0ff");pad.material.emissiveIntensity=2.5;await sleep(300);if(c.seq!==my)return;
  c.act="face";bioScreen("🙂 FACE ID",c.n+" · matching…","#f6c445");beam.visible=true;await sleep(300);beam.visible=false;pad.material.emissiveIntensity=.8;if(c.seq!==my)return;
- bioScreen("✓ VERIFIED",c.n+" · door open","#39ff9a");doorOpen=Date.now()+2600;c.pass=Date.now()+9000;emote(GD,c===BS?"salute":"nod",1.6);if(c===BS)say(B2,GD,"Good morning, sir! 🫡",2600);await sleep(150);c.act=null};
+ bioScreen("✓ VERIFIED",c.n+" · door open","#39ff9a");doorOpen=now0()+2600;c.pass=now0()+9000;emote(GD,c===BS?"salute":"nod",1.6);if(c===BS)say(B2,GD,"Good morning, sir! 🫡",2600);await sleep(150);c.act=null};
  return run().catch(()=>{})}
 async function enter(c,my,aid){await verify(c,my,aid);if(c.seq!==my)return;if(!await go(c,-16.5,4.2,Math.PI/2))return;c.inside=true;if(c.seq===my)work(c)}
 function drive(pts,sec){const id=arrivalId;return new Promise(res=>{const lens=[];let tot=0;for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);lens.push(l);tot+=l}driving={pts,lens,tot,d:0,v:tot/sec,res,id}})}
@@ -521,12 +528,12 @@ async function join(c,group,x,z,face,act,sit){const my=cancel(c);c.mode="break";
 const free4=()=>EMP.filter(c=>c.inside&&!c.gone&&c.mode==="work"&&c!==cur);
 const shuffle=a=>a.map(v=>[Math.random(),v]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
 let groupNo=0;
-function chatGroup(n=3){const ms=shuffle(free4()).slice(0,n);if(ms.length<2)return;const ci=groupNo++%3,o=CENTRES[ci],g={kind:"chat",lines:CHAT[ci],ms,until:Date.now()+28000};
+function chatGroup(n=3){const ms=shuffle(free4()).slice(0,n);if(ms.length<2)return;const ci=groupNo++%3,o=CENTRES[ci],g={kind:"chat",lines:CHAT[ci],ms,until:now0()+28000};
  ms.forEach((c,i)=>{const a=i/ms.length*6.283;join(c,g,o.x+Math.sin(a)*.85,o.z+Math.cos(a)*.85,a+Math.PI,"chat")});groups.push(g)}
-function gameGroup(){const f=shuffle(free4()),ms=f.slice(0,f.length<4?2:4);if(ms.length<2)return;const g={kind:"play",ms,until:Date.now()+30000};
+function gameGroup(){const f=shuffle(free4()),ms=f.slice(0,f.length<4?2:4);if(ms.length<2)return;const g={kind:"play",ms,until:now0()+30000};
  const sp=[[11.7,12.7,0,"play"],[11.7,16.9,Math.PI,"play"],[14.6,13.7,0,"foos"],[14.6,15.9,Math.PI,"foos"]];ms.forEach((c,i)=>join(c,g,...sp[i]));groups.push(g)}
 let groups=[];
-function disband(g,msg){groups=groups.filter(x=>x!==g);const ms=g.ms.filter(c=>c.group===g);ms.forEach((c,i)=>{const my=cancel(c);c.mode="work";emote(c,"wave",.9);c.ty=Math.atan2(C.position.x-c.g.position.x,C.position.z-c.g.position.z);c.face=c.ty;setTimeout(()=>{if(c.seq===my)work(c)},800+i*450)});
+function disband(g,msg){groups=groups.filter(x=>x!==g);const ms=g.ms.filter(c=>c.group===g);ms.forEach((c,i)=>{const my=cancel(c);c.mode="work";emote(c,"wave",.9);c.ty=Math.atan2(C.position.x-c.g.position.x,C.position.z-c.g.position.z);c.face=c.ty;later(()=>{if(c.seq===my)work(c)},800+i*450)});
  if(ms[0]&&msg)say(B2,ms[0],msg,2600)}
 function breakTime(){if(arriving)skipArrival();chatGroup(3);chatGroup(3);gameGroup();setView("All")}
 function everyoneWork(){running=false;setRun();tok++;B.style.opacity=B2.style.opacity=0;if(arriving){skipArrival();return}groups=[];STAFF.forEach((c,i)=>{if(!c.inside){c.inside=true;c.g.visible=true}work(c,i*120)})}
@@ -542,7 +549,7 @@ async function guideTrip(leader){const targets=EMP.filter(c=>c.act==="type"&&c.c
  const side=t.home.x>4?-1.1:1.1;if(!await go(leader,t.home.x+side,t.home.z+.2,null)||leader.seq!==my)return;leader.face=Math.atan2(t.g.position.x-leader.g.position.x,t.g.position.z-leader.g.position.z);
  leader.act="guide";say(B,leader,t.n+", "+pick(GUIDE[mood]).replace(/^./,m=>m.toLowerCase()),4200);await sleep(2600);if(leader.seq!==my)return;t.calm=30;emote(t,"nod",1.8);say(B2,t,mood==="bear"?"Thank you sir, feeling better.":"Yes, will do!",2200);await sleep(2400);if(leader.seq===my)work(leader)}
 let thinkT=4,guideT=7,lifeT=18,cycle=0;
-function life(dt){if(arriving)return;const now=Date.now();groups.slice().forEach(g=>{g.ms=g.ms.filter(c=>c.group===g);if(!g.ms.length)groups=groups.filter(x=>x!==g);else if(now>g.until)disband(g,"Break over. Back to the desks!");else if(g.kind==="chat"&&!running&&Math.random()<dt*.35){const c=pick(g.ms);if(c.act==="chat")0}});
+function life(dt){if(arriving)return;const now=now0();groups.slice().forEach(g=>{g.ms=g.ms.filter(c=>c.group===g);if(!g.ms.length)groups=groups.filter(x=>x!==g);else if(now>g.until)disband(g,"Break over. Back to the desks!");else if(g.kind==="chat"&&!running&&Math.random()<dt*.35){const c=pick(g.ms);if(c.act==="chat")0}});
  EMP.forEach(c=>{if(c.calm>0)c.calm-=dt});
  thinkT-=dt;if(thinkT<=0){thinkT=7+Math.random()*5;const c=pick(EMP.filter(c=>c.act==="type"&&c.calm<=0));if(c&&!running&&!B2.matches("[style*='opacity: 1']"))0}
  if(running)return;guideT-=dt;if(guideT<=0){guideT=mood==="bear"?13:24;guideTrip(Math.random()<.7?BS:MG)}
@@ -561,7 +568,7 @@ function userVisit(i){openHud();running=false;setRun();visit(i,false)}
 async function runFlow(){if(running)return;const id=++flow;openHud();everyoneWork();running=true;setRun();ctx.note="";HIST.length=0;let all=true;for(let i=0;i<ST.length&&running&&id===flow;i++){if(!await visit(i,true)){all=false;break}await sleep(1500)}if(id!==flow)return;const fin=all&&running;running=false;setRun();if(fin){await sleep(1200);meeting()}}
 function setRun(){$("run").textContent=running?"… running":"▶ Workflow";$("run").disabled=running}
 async function meeting(){if(arriving)skipArrival();running=false;setRun();const my=++tok;B.style.opacity=B2.style.opacity=0;cur=null;setView("Meeting");
- const g={kind:"meet",ms:STAFF.slice(),until:Date.now()+90000};groups=[g];$("ht").textContent="🤝 Team meeting";
+ const g={kind:"meet",ms:STAFF.slice(),until:now0()+90000};groups=[g];$("ht").textContent="🤝 Team meeting";
  const ms=g.ms=STAFF.filter(c=>!c.gone);let sat=0;
  const all=Promise.all(ms.map((c,i)=>{const s=c===BS?SEATS[11]:c===MG?SEATS[10]:SEATS[STAFF.indexOf(c)];return sleep(i*180).then(()=>my===tok&&join(c,g,s.x,s.z,s.face,"meet",true)).then(ok=>{if(ok)sat++})}));
  while(my===tok&&sat<ms.length*.75)await sleep(250);
@@ -654,12 +661,12 @@ function step(dt,t){P.forEach(c=>{if(c.gone)c.g.visible=false;upd(c,dt,t)});life
  /* barrier: up while any car, bike or scooty is near the checkpoint, down after it passes */
  const atBar=m=>m.visible&&Math.abs(m.position.z-11.5)<6&&m.position.x>-25.5&&m.position.x<-21;
  const nearBar=atBar(bossCar)||Object.values(veh).some(v=>atBar(v.m));arm.rotation.z+=((nearBar?1.45:0)-arm.rotation.z)*Math.min(1,dt*5);
- const op=Date.now()<doorOpen;doors.forEach((m,i)=>{const q=i?1:-1;m.position.z+=(4.2+q*(op?1.75:.6)-m.position.z)*Math.min(1,dt*5)});
+ const op=now0()<doorOpen;doors.forEach((m,i)=>{const q=i?1:-1;m.position.z+=(4.2+q*(op?1.75:.6)-m.position.z)*Math.min(1,dt*5)});
  if(beam.visible)beam.position.set(-19,1.5+Math.sin(t*9)*.2,5.2);
  const playing=P.filter(c=>c.act==="play");pball.visible=playing.length>1;if(pball.visible){const u=(Math.sin(t*4.5)+1)/2;pball.position.set(11.7+Math.sin(t*2.1)*.4,.98+Math.sin(u*Math.PI)*.35,13.5+u*2.6)}}
 const clk=new T.Clock();
-let lastF=0;
-function loop(now){requestAnimationFrame(loop);if(now-lastF<(lite?1000/30:1000/60)-3)return;lastF=now||0;const dt=Math.min(clk.getDelta(),.05)*SPD,t=clk.elapsedTime;step(dt,t);
+let lastF=0,officeT=0;
+function loop(now){requestAnimationFrame(loop);if(now-lastF<(lite?1000/30:1000/60)-3)return;lastF=now||0;const raw=Math.min(clk.getDelta(),.05),dt=raw*SPD;if(!PAUSED){officeT+=raw;step(dt,officeT)}
  if(today()!==day){day=today();P.forEach(build)}
  if(view==="Follow"&&followTarget){goal.x=followTarget.position.x;goal.z=followTarget.position.z}
  const k=Math.min(1,dt*2.5);tg.x+=(goal.x-tg.x)*k;tg.z+=(goal.z-tg.z)*k;if(goal.d){dist+=(goal.d-dist)*k}
@@ -695,7 +702,7 @@ function heads(){let h=$("heads");if(!h){h=document.createElement("div");h.id="h
  const key=list.join("|");if(h.dataset.k===key)return;h.dataset.k=key;h.textContent="";list.forEach(t=>{const e=h.appendChild(document.createElement("button")),name=t.replace(/ \d+$/,"");e.textContent=t;e.setAttribute("aria-pressed",name===picked);e.onclick=()=>showType(name)})}
 setInterval(()=>{calendar();heads()},1000);
 /* market status pill goes first in the top row */
-setTimeout(()=>$("mood").before($("sess")),0);
+later(()=>$("mood").before($("sess")),0);
 /* tap a headcount chip: ring those people and list them; tap a name to jump to that person */
 let picked="",rings=[];
 function membersOf(name){if(name.includes("Visitors"))return P.filter(c=>c.role==="visitor"&&c.g.visible);if(name.includes("Applicant"))return CD.gone?[]:[CD];const t=TYPES.find(x=>x[0]===name);return t?onRolls().filter(t[1]):[]}
@@ -724,8 +731,8 @@ function newWeek(){week++;calendar();team().forEach(c=>{if(c.notice&&!c.gone&&--
  else interview()}
 /* break-time life: notice-period slacking, makeup, friendly flirting */
 function scene(kind){const f=free4().filter(c=>!c.notice);
- if(kind){const g={kind:"makeup",ms:shuffle(f.filter(c=>c.fem)).slice(0,2),until:Date.now()+18000};g.ms.forEach((c,i)=>join(c,g,-16.2+i*1.3,14.7,Math.PI,"makeup"));if(g.ms.length)groups.push(g);return}
- const b=pick(f.filter(c=>!c.fem)),w=pick(f.filter(c=>c.fem));if(!b||!w)return;const g={kind:"flirt",ms:[b,w],until:Date.now()+17000};groups.push(g);join(w,g,8.9,16,-Math.PI/2,"chat");
+ if(kind){const g={kind:"makeup",ms:shuffle(f.filter(c=>c.fem)).slice(0,2),until:now0()+18000};g.ms.forEach((c,i)=>join(c,g,-16.2+i*1.3,14.7,Math.PI,"makeup"));if(g.ms.length)groups.push(g);return}
+ const b=pick(f.filter(c=>!c.fem)),w=pick(f.filter(c=>c.fem));if(!b||!w)return;const g={kind:"flirt",ms:[b,w],until:now0()+17000};groups.push(g);join(w,g,8.9,16,-Math.PI/2,"chat");
  join(b,g,5.9,15.7,Math.PI/2,"chat").then(async ok=>{if(!ok)return;const yes=Math.random()<.6;say(B2,b,pick(["You look lovely today. Coffee after close? ☕","Your chart reading impressed me. Lunch together?"]),3200);await sleep(3600);if(w.group===g)say(B2,w,yes?"Sweet of you 😊 Sure, after market close.":"Thanks, but no. Let's keep it to work.",3200)})}
 let sc=0;
 function office(dt){if(arriving)return;wt+=dt;if(wt>=WEEK){wt=0;newWeek()}
@@ -758,8 +765,8 @@ const RC=person("Riya","Receptionist",22,0xf0c4a0,0x2a140c,true,"reception",{x:-
 box(.5,.35,.06,0x111522,-12.5,1.35,-.5);box(.18,.08,.3,0xc0392b,-12.5,1.21,.9);
 /* music: soft generated tune */
 let au=null,tune=0,ni=0;const mb=document.createElement("button");mb.textContent="🎵 Music";$("acts").appendChild(mb);
-mb.onclick=()=>{if(tune){clearInterval(tune);tune=0;mb.textContent="🎵 Music";return}au=au||new(window.AudioContext||window.webkitAudioContext)();au.resume();mb.textContent="🔇 Music off";
- tune=setInterval(()=>{const o=au.createOscillator(),g=au.createGain(),t=au.currentTime;o.frequency.value=[262,330,392,440,392,330,294,349][ni++%8];g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+.9);o.connect(g);g.connect(au.destination);o.start(t);o.stop(t+1)},480)};
+mb.onclick=()=>{if(tune){cancelLater(tune);tune=0;mb.textContent="🎵 Music";return}au=au||new(window.AudioContext||window.webkitAudioContext)();au.resume();mb.textContent="🔇 Music off";
+ tune=every(()=>{const o=au.createOscillator(),g=au.createGain(),t=au.currentTime;o.frequency.value=[262,330,392,440,392,330,294,349][ni++%8];g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+.9);o.connect(g);g.connect(au.destination);o.start(t);o.stop(t+1)},480)};
 /* waiting visitors: read and discuss */
 const RSEAT=[[-17.45,-.4,Math.PI/2],[-17.45,.8,Math.PI/2],[-14.9,-3.3,0],[-17.45,-1.6,Math.PI/2],[-16,-3.3,0]].map(([x,z,face])=>({x,z,face}));
 const VIS=[["Vivek",false,0xc68e6a],["Farah",true,0xe5b08a],["Joseph",false,0xa86f48]].map((a,i)=>{const s=RSEAT[i],c=person(a[0],"Visitor",24+i,a[2],0x1a120c,a[1],"visitor",s);c.g.visible=false;c.g.position.set(-18.5,0,4.2);c.seat=s;return c});
@@ -772,8 +779,8 @@ let vT=6,vI=0;
 const TALKS=[["This magazine says patient investors sleep better.","True. Did you read the page on stop-losses?"],["The paper has a big story on banking stocks.","I saw it. Check the numbers before believing the headline."],["There is an article on saving for retirement.","Pass it to me after you finish."],["Crossword, five letters: money you owe?","Debts. Easy one!"]];
 let readT=6,readN=0;
 function reading(dt){if(arriving)return;vT-=dt;if(vT<=0){vT=8;const v=VIS[vI++%3];if(!v.busy&&RC.g.visible)visitorTrip(v)}readT-=dt;if(readT>0||VIS.filter(v=>v.act==="read").length<2)return;readT=12;const n=readN++,[q,r]=TALKS[n%TALKS.length];
- if(n%3===2&&!running&&!strict()){const c=pick(free4());if(c){const g={kind:"read",ms:[c],until:Date.now()+22000},p=RSEAT[3+(n%2)];groups.push(g);join(c,g,p.x,p.z,p.face,"read",true).then(ok=>{if(!ok||c.group!==g)return;say(B,c,"Anything good in the news today?",3000);setTimeout(()=>say(B2,pick(VIS.filter(v=>v.act==="read")),q,3500),3200)});return}}
- const R_=VIS.filter(v=>v.act==="read"),a=R_[n%R_.length],b=R_[(n+1)%R_.length];if(!a||!b)return;say(B,a,q,3500);setTimeout(()=>say(B2,b,r,3500),3600)}
+ if(n%3===2&&!running&&!strict()){const c=pick(free4());if(c){const g={kind:"read",ms:[c],until:now0()+22000},p=RSEAT[3+(n%2)];groups.push(g);join(c,g,p.x,p.z,p.face,"read",true).then(ok=>{if(!ok||c.group!==g)return;say(B,c,"Anything good in the news today?",3000);later(()=>say(B2,pick(VIS.filter(v=>v.act==="read")),q,3500),3200)});return}}
+ const R_=VIS.filter(v=>v.act==="read"),a=R_[n%R_.length],b=R_[(n+1)%R_.length];if(!a||!b)return;say(B,a,q,3500);later(()=>say(B2,b,r,3500),3600)}
 /* smoke break in the outdoor lounge */
 const SMOKE=[{x:-31.75,z:17.45,face:Math.PI,sit:true},{x:-29.7,z:15.3,face:-Math.PI/2},{x:-30.6,z:14.4,face:0}];
 const PUFF=Array.from({length:9},()=>{const m=new T.Mesh(new T.SphereGeometry(.08,8,6),new T.MeshBasicMaterial({color:0xdfe6f0,transparent:true,opacity:.35,depthWrite:false}));m.visible=false;S.add(m);return m});
@@ -781,7 +788,7 @@ let smT=8;
 function smoking(dt,t){const sm=P.filter(c=>c.act==="smoke"&&c.g.visible&&!c.path.length).slice(0,3);
  PUFF.forEach((m,i)=>{const c=sm[i/3|0];m.visible=!!c;if(!c)return;const u=(t*.45+(i%3)/3+c.idx*.17)%1,a=c.g.rotation.y,fw=c.seated?.55:.3;m.position.set(c.g.position.x+Math.sin(a)*fw+u*.2,(c.seated?1.3:1.7)+u*.9,c.g.position.z+Math.cos(a)*fw);m.scale.setScalar(.5+u*1.8)});
  if(arriving||running||strict())return;smT-=dt;if(smT>0||groups.some(g=>g.kind==="smoke"))return;smT=40;const ms=shuffle(free4().filter(c=>!c.notice)).slice(0,3);if(!ms.length)return;
- const g={kind:"smoke",ms,until:Date.now()+40000/SPD};groups.push(g);ms.forEach((c,i)=>{const p=SMOKE[i];join(c,g,p.x,p.z,p.face,"smoke",!!p.sit)});say(B2,ms[0],"Quick smoke break. Back soon.",2500)}
+ const g={kind:"smoke",ms,until:now0()+40000/SPD};groups.push(g);ms.forEach((c,i)=>{const p=SMOKE[i];join(c,g,p.x,p.z,p.face,"smoke",!!p.sit)});say(B2,ms[0],"Quick smoke break. Back soon.",2500)}
 /* visits: washroom, nap, reception greeting */
 let visitT=9,vn=0;
 async function toilet(c){const i=Math.random()*3|0,man=!c.fem&&Math.random()<.6;if(!await join(c,null,man?-17:-15.4+i*1.4,man?(i%2?16.9:15.4):16.7,man?-Math.PI/2:0,null))return;const n=c.seq;
@@ -800,7 +807,7 @@ DOORS.forEach(d=>{const open=P.some(c=>c.g.visible&&Math.hypot(c.g.position.x-d.
  const b=BS.g.position,at=BS.g.visible&&b.x>-18.5&&b.x<-12&&b.z>1.5&&b.z<7;
  if(b.x<-21)greeted=false;
  if(at&&!greeted){greeted=true;if(talking===RC)closeTalk(false);const n=cancel(RC);RC.mode="idle";RC.seated=false;RC.face=RC.ty=Math.atan2(b.x-RC.g.position.x,b.z-RC.g.position.z);emote(RC,"wave",3);say(B2,RC,"Good morning, sir! Welcome. 🙏",3500);
-  setTimeout(()=>{if(RC.seq===n){RC.face=RC.ty=RC.home.face;RC.seated=true}},6000)}}
+  later(()=>{if(RC.seq===n){RC.face=RC.ty=RC.home.face;RC.seated=true}},6000)}}
 /* ---------- NSE session clock (IST), timings in force from 7 Dec 2026 ---------- */
 const HOLIDAYS=["2026-12-25"];
 let sim=null;
@@ -814,7 +821,7 @@ api("/api/holidays").then(a=>a.forEach(d=>HOLIDAYS.includes(d)||HOLIDAYS.push(d)
 const strict=()=>$("cStrict").checked&&/open till|auction/.test(session()[0]);
 let lastSess="";
 function tickSession(){const [txt,cls]=session(),el=$("sess");el.textContent="🔔 "+txt;el.className="pill "+cls;if(lastSess&&lastSess!==txt)say(B2,MG,"Team, update: "+txt+".",4000);lastSess=txt}
-tickSession();setInterval(tickSession,15000);
+tickSession();every(tickSession,15000);
 /* ---------- staff finder ---------- */
 function staffList(){closeTalk();const d=$("npc");d.style.display="block";d.className="staff";d.innerHTML="<b>Who do you want to find?</b><p></p>";
  const G=[["Leadership",c=>c.role==="boss"||c.role==="mgr"],["Trading desk",c=>c.role==="emp"&&!c.style&&!/^HR|Applicant/.test(c.r)],["Analysts",c=>c.style],["HR and reception",c=>/^HR|Applicant|Receptionist/.test(c.r)],["Support staff",c=>["guard","driver","helper","cleaner","clerk","tech"].includes(c.role)],["Visitors",c=>c.role==="visitor"]];
@@ -841,16 +848,16 @@ const DAY=[[525,550,"Morning huddle: global cues, GIFT Nifty, levels and risk li
 let did="";
 function schedule(){const m=nowMin(),i=DAY.findIndex(e=>m>=e[0]&&m<e[1]);if(sim==null&&/Weekend|holiday/.test(session()[0]))return;if(i<0){did="";return}if(did===i||arriving||running)return;did=i;
  const [,end,msg,who,spots]=DAY[i];say(B2,who,msg,4500);if(!spots)return;
- const g={kind:"sched",ms:shuffle(free4().filter(c=>!c.notice)).slice(0,spots.length),until:Date.now()+(sim!=null?(end-m)*400:(end-m)*60000)};
+ const g={kind:"sched",ms:shuffle(free4().filter(c=>!c.notice)).slice(0,spots.length),until:now0()+(sim!=null?(end-m)*400:(end-m)*60000)};
  g.ms.forEach((c,j)=>join(c,g,spots[j].x,spots[j].z,spots[j].face,spots===SEATS?"meet":i===2?"eat":"chat",spots===SEATS||!!spots[j].sit));if(g.ms.length)groups.push(g)}
-function lunch(){if(arriving)skipArrival();const spots=LUNCH,g={kind:"sched",ms:shuffle(free4()).slice(0,spots.length),until:Date.now()+45000};
+function lunch(){if(arriving)skipArrival();const spots=LUNCH,g={kind:"sched",ms:shuffle(free4()).slice(0,spots.length),until:now0()+45000};
  g.ms.forEach((c,j)=>join(c,g,spots[j].x,spots[j].z,spots[j].face,"eat",!!spots[j].sit));if(g.ms.length){groups.push(g);say(B2,g.ms[0],"Lunch time! 🍱",3000)}setView("Café")}
 {const b=document.createElement("button");b.textContent="🍱 Lunch";b.onclick=lunch;$("acts").appendChild(b)}
 const db=document.createElement("button");db.textContent="🕘 Play a day";$("acts").appendChild(db);
 function endDay(){sim=null;did="";db.textContent="🕘 Play a day";groups.filter(g=>g.kind==="sched").forEach(g=>disband(g));tickSession()}
 db.onclick=()=>{if(sim!=null){endDay();return}if(arriving)skipArrival();sim=515;did="";db.textContent="⏹ Stop day";setView("All")};
 let tickN=0;
-setInterval(()=>{if(sim!=null){sim+=2.5*SPD;if(sim>1100){endDay();return}tickSession()}
+every(()=>{if(sim!=null){sim+=2.5*SPD;if(sim>1100){endDay();return}tickSession()}
  if(tickN++%4===0){drawClock()}
  schedule()},1000);
 drawClock();
@@ -871,7 +878,7 @@ parkAll();
 function commute(aid){const list=STAFF.filter(c=>c!==BS).concat(ANL).filter(c=>!c.gone);
  Object.values(veh).forEach(v=>v.m.visible=false);
  list.forEach((c,i)=>{const my=c.seq,v=veh[c.n],ok=()=>c.seq===my&&aid===arrivalId;
-  setTimeout(()=>{if(!ok())return;
+  later(()=>{if(!ok())return;
    if(!v){show(c,-20.5,17,Math.PI);say(B2,c,"Walking in today 🚶",2000);enter(c,my,aid);return}
    v.m.visible=true;v.m.position.set(-23.5,0,19);if(!v.car){show(c,-23.5,19,Math.PI);c.seated=true;c.sit=1}
    rides.push({c,v,my,aid,pts:[[-23.5,19],[-23.5,v.z],[v.x,v.z]],i:1,speed:v.car?7:6})},(2500+i*1100)/SPD)});}
@@ -928,12 +935,12 @@ const SCENES=[
 const SPOTS=[[5,12.4],[6.4,12.4],[5.7,13]];let sn=0;
 const ready=c=>c&&c.inside&&!c.gone&&!c.notice&&c.mode==="work"&&c!==cur;
 function play(){if(arriving||running||groups.some(g=>g.kind==="story"))return;sn++;
- if(sn%4===0){const q=EMP.find(c=>c.n==="Isha");if(ready(q)){const g={kind:"makeup",ms:[q],until:Date.now()+15000};groups.push(g);join(q,g,-16.2,14.7,Math.PI,"makeup").then(ok=>{if(ok)say(B2,q,"Lipstick check. The market can wait. 💄",3000)})}return}
+ if(sn%4===0){const q=EMP.find(c=>c.n==="Isha");if(ready(q)){const g={kind:"makeup",ms:[q],until:now0()+15000};groups.push(g);join(q,g,-16.2,14.7,Math.PI,"makeup").then(ok=>{if(ok)say(B2,q,"Lipstick check. The market can wait. 💄",3000)})}return}
  for(let t=0;t<SCENES.length;t++){const [names,lines]=SCENES[(sn+t)%SCENES.length],ms=names.map(n=>EMP.concat(ANL).find(c=>c.n===n));
-  if(!ms.every(ready))continue;const g={kind:"story",ms:[...ms],until:Date.now()+26000};groups.push(g);
+  if(!ms.every(ready))continue;const g={kind:"story",ms:[...ms],until:now0()+26000};groups.push(g);
   Promise.all(ms.map((c,i)=>join(c,g,SPOTS[i][0],SPOTS[i][1],Math.atan2(5.7-SPOTS[i][0],12.6-SPOTS[i][1]),"chat"))).then(async ok=>{if(!ok.every(Boolean))return;for(const [w,txt] of lines){if(ms[w].group!==g)return;ms[w].talk=true;say(B2,ms[w],txt,3200);await sleep(3400);ms[w].talk=false}});return}}
 const pb=document.createElement("button");pb.textContent="💞 Office stories";$("acts").prepend(pb);
-pb.onclick=()=>{if(arriving)skipArrival();groups.filter(g=>g.kind==="story").forEach(g=>disband(g));setView("Stories");setTimeout(play,100)};
+pb.onclick=()=>{if(arriving)skipArrival();groups.filter(g=>g.kind==="story").forEach(g=>disband(g));setView("Stories");later(play,100)};
 VIEWS.Stories=[5.7,12.7,11];
 /* ---------- lived-in details, pantry, tea service, clean view ---------- */
 EMP.concat(ANL).forEach((c,i)=>{const d=c.home,z=d.z+(d.face?-1.2:1.3),m=[0xef4444,0x2f6bff,0xfacc15,0x12b886][i%4];
@@ -959,7 +966,7 @@ const trees=new T.Group();S.add(trees);
 /* IT server room */
 const leds=[];
 [13.2,15,16.8].forEach(z=>{box(.8,2.2,1.3,0x14171f,22.4,1.1,z);for(let i=0;i<8;i++){const l=box(.04,.06,.9,0,21.98,.35+i*.23,z,null,{color:0x103020,emissive:i%2?0x2fe0a0:0x2fe0a1});l.castShadow=false;if(!leds.includes(l.material))leds.push(l.material)}block(22,z-.65,22.8,z+.65)});
-setInterval(()=>leds.forEach(l=>l.emissiveIntensity=Math.random()<.3?.15:1.2),700);
+every(()=>leds.forEach(l=>l.emissiveIntensity=Math.random()<.3?.15:1.2),700);
 
 /* ---------- support staff + ordered morning arrival ---------- */
 const UNI={cleaner:[0x0e9f8a,"Cleaning uniform"],clerk:[0x8a6d3b,"Office clerk"],tech:[0x334155,"IT maintenance"]};
@@ -998,7 +1005,7 @@ arrival=async function(){const aid=++arrivalId,live=()=>aid===arrivalId,wait=asy
  Object.values(veh).forEach(v=>v.m.visible=false);cones.forEach(m=>m.visible=false);
  P.filter(c=>c!==GD&&c!==CD&&c.role!=="visitor").forEach(c=>{cancel(c);c.g.visible=false;c.inside=false;c.mode="arrive";c.path=[]});
  bossCar.position.set(-23.5,0,19);setView("All");
- const group=(list,gapS,after)=>list.forEach((c,i)=>setTimeout(()=>{if(live())bring(c,aid,after)},i*gapS*1000));
+ const group=(list,gapS,after)=>list.forEach((c,i)=>later(()=>{if(live())bring(c,aid,after)},i*gapS*1000));
  stageText("1 · Cleaning staff");group([CL1,CL2],1.5,(c,n)=>clean(c,ROUND[c===CL1?0:1],n));if(!await wait(12))return;
  stageText("2 · Office clerk: parking, then files");clerkJob(CK,aid);if(!await wait(11))return;
  stageText("3 · Helper, reception and server maintenance");group([TB,RC,SV],2,async(c,n)=>{await home(c);if(c===SV&&c.seq===n){c.act="scan";say(B2,c,"Server room check: cooling, power and backups. 🖥",3500)}});if(!await wait(10))return;
@@ -1022,13 +1029,13 @@ $("cMood").onchange=()=>{setMood();EMP.forEach(c=>c.calm=0);guideT=3;thinkT=1};$
 $("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;ctx.iv=b.dataset.i;[...$("tabs").children].forEach(k=>k.classList.toggle("on",k===b));showChart(ctx.sym,ctx.levels)};
 $("ctlb").onclick=()=>$("ctl").classList.toggle("hidden");$("mn").onclick=()=>{$("hud").classList.toggle("min");$("mn").textContent=$("hud").classList.contains("min")?"▴":"▾";showChart(ctx.sym,ctx.levels)};
 $("hud").classList.add("min");$("mn").textContent="▴";
-setInterval(async()=>{if(!$("cAuto").checked)return;pollMood();if(running||lastI==null)return;try{showResult(lastI,await H[lastI]())}catch(e){}},30000);
+every(async()=>{if(!$("cAuto").checked)return;pollMood();if(running||lastI==null)return;try{showResult(lastI,await H[lastI]())}catch(e){}},30000);
 addEventListener("resize",size);size();hud(-1);bioScreen("ID CHECK","");setMood();setView("All");loop();arrival();
 api("/api/status").then(()=>{$("live").textContent="server ok";getChart("NIFTY 50","15m").catch(()=>0);pollMood()}).catch(()=>{$("live").className="pill demo";$("live").textContent="server offline";$("hp").textContent="Start the Python server (python server.py), then open http://localhost:5000";moodSrc=" (no data)";setMood()});
 const LESSONS=["Risk first: decide the stop before the entry.","Position size comes from risk, not from confidence.","No setup, no trade.","Write every trade in the journal."];
 async function training(){if(arriving)skipArrival();if(groups.some(g=>g.kind==="class"))return;running=false;setRun();const my=++tok;B.style.opacity=B2.style.opacity=0;cur=null;closeTalk(false);
  groups.filter(g=>g.ms.includes(MG)).forEach(g=>disband(g));
- const ms=shuffle(free4().filter(c=>!c.notice)).slice(0,6),g={kind:"class",ms:[MG,...ms],until:Date.now()+90000};groups.push(g);setView("Training");
+ const ms=shuffle(free4().filter(c=>!c.notice)).slice(0,6),g={kind:"class",ms:[MG,...ms],until:now0()+90000};groups.push(g);setView("Training");
  const ok=await Promise.all(g.ms.map((c,i)=>i?join(c,g,CLASS[i-1].x,CLASS[i-1].z,CLASS[i-1].face,"meet",true):join(c,g,22,4.8,-.8,"guide")));
  if(ok.every(Boolean))for(const t of LESSONS){if(my!==tok||MG.group!==g)break;await speak(MG,t,my);await sleep(1400)}
  if(my===tok)B.style.opacity=0;if(groups.includes(g))disband(g,"Good session. Back to the desks.")}
@@ -1056,7 +1063,7 @@ function update(c){const p=ctx.pick,r=ctx.risk;
 async function reports(show){if(reporting||arriving||running||groups.some(g=>g.kind==="class"||g.kind==="meet"||g.kind==="sched"))return;reporting=true;const my=++tok;B.style.opacity=B2.style.opacity=0;cur=null;
  /* one visit: the junior walks over, speaks, hears the reply, walks back */
  const visit=async(from,to,x,z,face,text,reply)=>{if(my!==tok||from.gone||talking===from||talking===to)return;groups.filter(g=>g.ms.includes(from)||g.ms.includes(to)).forEach(g=>disband(g));
-  const g={kind:"report",ms:[from],until:Date.now()+300000};groups.push(g);if(to.act!=="type")work(to);if(show){setView("Follow");followTarget=from.g}
+  const g={kind:"report",ms:[from],until:now0()+300000};groups.push(g);if(to.act!=="type")work(to);if(show){setView("Follow");followTarget=from.g}
   if(await join(from,g,x,z,face,"guide")&&my===tok){await speak(from,to.n+", "+text,my);await sleep(900);if(my===tok){emote(to,"nod",1.5);await speak(to,reply,my);await sleep(900)}}
   if(my===tok)B.style.opacity=0;groups=groups.filter(k=>k!==g);if(from.group===g)work(from)};
  try{const team=EMP.concat(ANL).filter(c=>!c.gone&&c.inside&&!c.notice);
@@ -1066,7 +1073,7 @@ async function reports(show){if(reporting||arriving||running||groups.some(g=>g.k
   await visit(COO,BS,20.8,-7,Math.PI,"operations: "+P.filter(c=>c.inside&&!c.gone).length+" people in the office today.","Thank you. Keep it running smoothly.");
   await visit(MNG,BS,19.75,-6.8,Math.PI,"manager's summary: "+update({n:"Meera"}),"Noted. Good discipline, everyone.")}
  finally{reporting=false;if(show&&my===tok)setView("All")}}
-setInterval(()=>{if(!document.hidden&&--repT<=0){repT=240;reports(false)}},1000);
+every(()=>{if(!document.hidden&&--repT<=0){repT=240;reports(false)}},1000);
 {const b=document.createElement("button");b.textContent="📋 Reports";b.onclick=()=>{if(arriving)skipArrival();running=false;setRun();reports(true)};$("acts").appendChild(b)}
 sb.onclick=()=>{staffList();$("npc").children[1].textContent="Staff → Priya (Team Manager) → Rajesh (Manager) → Mr. Mehta (CEO)\nCFO and COO → CEO · HR and support staff → COO"};
 
@@ -1148,6 +1155,9 @@ const x=document.createElement("button");x.id="npcx";x.textContent="✕";x.setAt
 const n=$("npc"),at=()=>{const on=n.style.display&&n.style.display!=="none";x.style.display=on?"block":"none";if(on){const b=n.getBoundingClientRect();x.style.left=b.right-33+"px";x.style.top=b.top+7+"px"}};
 x.onclick=()=>closeTalk();addEventListener("keydown",e=>{if(e.key==="Escape"&&x.style.display==="block")closeTalk()});
 new MutationObserver(at).observe(n,{attributes:true,childList:true,attributeFilter:["style"]});new ResizeObserver(at).observe(n);addEventListener("resize",at)}
+{const b=document.createElement("button");b.className="fab";b.id="pz";b.type="button";
+const show=()=>{const t=PAUSED?"Resume office":"Pause office";b.textContent=PAUSED?"▶":"⏸";b.title=t;b.setAttribute("aria-label",t);b.setAttribute("aria-pressed",PAUSED)};
+b.onclick=()=>{PAUSED=!PAUSED;show()};show();document.body.appendChild(b)}
 LOG.forEach(row);count();setChat(pref("to_chatopen")?pref("to_chatopen")==="1":innerWidth>700);
 /* ---------- desktop zoom buttons ---------- */
 {const z=document.createElement("div");z.className="zoom";[["+","Zoom in",()=>dist*=.8],["−","Zoom out",()=>dist*=1.25],["⌂","Reset view",()=>{az=.55;el=.72;setView("All")}]].forEach(([t,l,fn])=>{const b=document.createElement("button");b.textContent=t;b.title=l;b.setAttribute("aria-label",l);b.onclick=()=>{if(t!=="⌂")goal.d=0;fn();dist=Math.max(7,Math.min(140,dist))};z.appendChild(b)});document.body.appendChild(z)}
@@ -1240,11 +1250,11 @@ const PHASEKIND={before:"gap",preopen:"preopen",market:"indexfut",close:"closing
 let lastPhase="",deskNews=[];
 async function announce(){const p=phaseNow();if(p===lastPhase||arriving)return;let r;try{r=await api("/api/report?kind="+PHASEKIND[p])}catch(e){return}
  if(!r.ok)return;lastPhase=p;deskNews=r.lines.slice(0,3);const c=P.find(q=>q.n==="Aarav"&&!q.gone)||MG;say(B2,c,r.title+": "+r.lines[0],6000)}
-setInterval(announce,30000);setTimeout(announce,8000);
+every(announce,30000);later(announce,8000);
 const IDLE={Intraday:["Price against VWAP — checking.","Watching volume at this level.","Marking the opening range."],Swing:["Checking the daily trend.","Sector strength first, then the stock.","Updating swing levels."],"Long-term":["Reading quarterly numbers.","Valuation check before adding.","Adding this to the watchlist."]};
 const POSTS=[[6,8.2,Math.PI/2],[6,7,Math.PI/2],[-3,-9.9,Math.PI],[3,-9.9,Math.PI]];let walkT=6;
 async function analystWalk(){const c=pick(ANL.filter(q=>q.inside&&!q.gone&&q.act==="type"&&q!==talking&&q.mode==="work"));if(!c)return;
- const mate=pick(ANL.filter(q=>q!==c&&!q.gone&&q.act==="type")),spot=mate&&Math.random()<.4?[mate.home.x+1.25,mate.home.z,-Math.PI/2]:pick(POSTS),g={kind:"walk",ms:[c],until:Date.now()+120000};groups.push(g);
+ const mate=pick(ANL.filter(q=>q!==c&&!q.gone&&q.act==="type")),spot=mate&&Math.random()<.4?[mate.home.x+1.25,mate.home.z,-Math.PI/2]:pick(POSTS),g={kind:"walk",ms:[c],until:now0()+120000};groups.push(g);
  if(await join(c,g,spot[0],spot[1],spot[2],"guide")){c.talk=true;say(B2,c,deskNews.length&&Math.random()<.5?pick(deskNews):pick(IDLE[c.style]),3400);await sleep(3800);c.talk=false}
  groups=groups.filter(k=>k!==g);if(c.group===g)work(c)}
 const step0=step;step=function(dt,t){step0(dt,t);if(arriving||running)return;walkT-=dt;if(walkT<=0){walkT=9;analystWalk()}};
@@ -1259,7 +1269,7 @@ const step1=step;step=function(dt,t){step1(dt,t);if(arriving||running)return;gam
   const b=!a.game.had&&!strict()&&pick(free4().filter(c=>c!==a&&!c.notice));
   if(!b){work(a);return}
   let g=a.group;if(!g||!groups.includes(g)){g={kind:"play",ms:[a],until:0};a.group=g;groups.push(g)}
-  g.until=Date.now()+30000;g.ms.push(b);join(b,g,...GAMESPOT[act][a.game.side===0?1:0],act);say(B2,b,"I'm in. Let's play! 🏓",2500)})};
+  g.until=now0()+30000;g.ms.push(b);join(b,g,...GAMESPOT[act][a.game.side===0?1:0],act);say(B2,b,"I'm in. Let's play! 🏓",2500)})};
 /* ---------- right person for each report ---------- */
 const OWNER={sentiment:"Aarav",gap:"Aarav",basis:"Aarav",breadth:"Aarav",vix:"Aarav",sectors:"Rohan",preopen:"Sana",opportunities:"Sana",active:"Sana",tradeplan:"Kabir",counter:"Kabir",
  backtest:"Meera",ban:"Meera",mwpl:"Meera",indexfut:"Dev",chain:"Dev",extremes:"Dev",underlying:"Dev",contracts:"Dev",fiidii:"Neha",events:"Neha",partvol:"Neha",smc:"Arjun",vwap:"Arjun",stock:"Arjun",cas:"Zoya",closing:"Isha",plan:"Isha"};
@@ -1431,7 +1441,7 @@ function showCast(){closeTalk();clearPick();const d=$("npc");d.style.display="bl
  const x=d.appendChild(document.createElement("button"));x.textContent="Close";x.onclick=()=>d.style.display="none"}
 {const b=document.createElement("button");b.textContent="💘 Characters";b.type="button";b.className=$("aArr").className;b.onclick=showCast;$("acts").appendChild(b);
  /* sit right after Office stories, once the toolbar has been arranged */
- setTimeout(()=>{const o=[...$("acts").querySelectorAll("button")].find(q=>/office stories/i.test(q.textContent));if(o)o.after(b)},100)}
+ later(()=>{const o=[...$("acts").querySelectorAll("button")].find(q=>/office stories/i.test(q.textContent));if(o)o.after(b)},100)}
 const whoIs=c=>WHO[c.n]||["Eager and careful.","Takes notes and asks before clicking.","I am new here. My first office story is still being written."];
 function chat(c){const L=lifeOf(c),home=()=>menu(c),again=()=>chat(c),to=(label,text,next)=>[label,()=>reply(c,text,next,again)];
  const me=PERSONA[c.n];const o=[
@@ -1510,7 +1520,7 @@ async function runSession(key){const[name,steps]=FLOWS[key],id=++flow;closeTalk(
  const lead=P.find(q=>q.n==="Priya"&&free_(q));if(lead)say(B2,lead,name+" workflow done. Check the summary.",4000);cur=null;setView("All");end()}
 function startFlow(){const k=wfPick==="auto"?autoFlow():wfPick;if(running)return;if(k==="desk"){deskMode();return runFlow()}runSession(k)}
 const visit0=visit;visit=function(i,wf){deskMode();return visit0(i,wf)};
-$("run").onclick=startFlow;pickFlow("auto",false);setInterval(runLabel,30000);
+$("run").onclick=startFlow;pickFlow("auto",false);every(runLabel,30000);
 </script><script>
 /* ===== office extras ===== */
 {const free=c=>c&&!c.gone&&c.inside&&c.mode==="work"&&c!==cur&&c!==talking;
@@ -1550,13 +1560,13 @@ const door=new T.Group();door.position.set(8.85,0,17.03);S.add(door);mesh(B3(.9,
 mesh(CY(.28,.6),0x2f855a,7.8,.3,17.3);
 mesh(B3(.55,.7,.45),0x3b3f4c,4.5,1.52,17.35);mesh(B3(.4,.08,.03),0x39ff9a,4.5,1.75,17.11);mesh(CY(.07,.14),0xffffff,4.5,1.24,17.05);
 let inUse=false;
-async function drink(hot){const c=shuffle(P.filter(q=>free(q)&&!busy(q)&&(q.role==="emp"||q.role==="mgr")))[0];if(!c||inUse)return;inUse=true;const n=cancel(c),ok=()=>c.seq===n,x=hot?4.5:9.3;let cup;hold(c);c.mode="break";setView("Café");
+async function drink(hot,show){const c=shuffle(P.filter(q=>free(q)&&!busy(q)&&(q.role==="emp"||q.role==="mgr")))[0];if(!c||inUse)return;inUse=true;const n=cancel(c),ok=()=>c.seq===n,x=hot?4.5:9.3;let cup;hold(c);c.mode="break";if(show)setView("Café");
  try{if(!await at(c,x,16.4,n))return;
  if(hot){talk([[c,pick(["One strong coffee, please, machine. ☕","Ginger tea break. ☕"])]]);await sleep(2500)}else{door.rotation.y=1.7;talk([[c,"Something cold from the fridge. 🥤"]]);await sleep(2000);door.rotation.y=0}
  if(!ok())return;cup=mesh(CY(.08,hot?.16:.3),hot?0xffffff:0xef4444,.25,1.15,.4,c.g);pose(c,"drink",c.g.position.x,c.g.position.z,0,x,16.4);await sleep(5000);if(!ok())return;c.pose=null;
  if(!await at(c,7.8,16.4,n))return;talk([[c,"Into the dustbin. 🗑"]]);S.attach(cup);const a=cup.position.clone();for(let i=1;i<=12;i++){const k=i/12;cup.position.set(a.x+(7.8-a.x)*k,a.y+(.4-a.y)*k+Math.sin(k*3.14)*.8,a.z+(17.3-a.z)*k);await sleep(40)}}
  finally{door.rotation.y=0;if(cup)cup.parent.remove(cup);if(ok())work(c);inUse=false}}
-setInterval(()=>idle()&&drink(Math.random()<.5),45000);
+every(()=>idle()&&drink(Math.random()<.5),45000);
 /* Imran: tool box, spanner, repair, celebration */
 const kit=new T.Group();kit.position.set(20.6,0,14.3);kit.visible=false;S.add(kit);mesh(B3(.6,.28,.32),0xd62828,0,.15,0,kit);mesh(B3(.3,.05,.05),0x222222,0,.36,0,kit);[-.15,.1].forEach(o=>mesh(B3(.06,.04,.4),0xc0c6d0,o,.31,0,kit));
 async function party(c,n){const fx=new T.Group();S.add(fx);for(let i=0;i<24;i++)mesh(new T.SphereGeometry(.07,6,6),[0xffd166,0x39ff9a,0x39d0ff,0xf472b6][i%4],0,0,0,fx);
@@ -1574,10 +1584,10 @@ const lampIn=new T.Mesh(new T.BoxGeometry(.5,.34,.03),new T.MeshBasicMaterial({c
 let scanning=false;
 async function scan(c,out){scanning=true;const who=c.n+(out?" · exit":" · entry"),light=col=>{if(out)lampIn.material.color.set(col)};
  try{light(0xf6c445);bioScreen("👆 FINGERPRINT",who,"#39d0ff");await sleep(350);bioScreen("🙂 FACE ID",who,"#f6c445");await sleep(350);
- c.pass=Date.now()+9000;doorOpen=Date.now()+2600;light(0x39ff9a);bioScreen("✓ VERIFIED",who,"#39ff9a");await sleep(200)}finally{scanning=false;setTimeout(()=>light(0x2f6bff),1200)}}
+ c.pass=now0()+9000;doorOpen=now0()+2600;light(0x39ff9a);bioScreen("✓ VERIFIED",who,"#39ff9a");await sleep(200)}finally{scanning=false;later(()=>light(0x2f6bff),1200)}}
 const upd1=upd;upd=function(c,dt,t){const g=c.g,side=Math.sign(g.position.x+18);let hold_=false;
  if(g.visible&&c.path.length&&Math.abs(g.position.x+18)<1.1&&Math.abs(g.position.z-4.2)<2.2&&c.path.some(p=>Math.sign(p.x+18)===-side)){
-  if(c.pass>Date.now()){doorOpen=Math.max(doorOpen,Date.now()+1200);hold_=doors[1].position.z<5.6}
+  if(c.pass>now0()){doorOpen=Math.max(doorOpen,now0()+1200);hold_=doors[1].position.z<5.6}
   else{hold_=true;if(!scanning)scan(c,side>0)}}
  if(!hold_)return upd1(c,dt,t);const s=c.speed;c.speed=0;upd1(c,dt,t);c.speed=s};
 /* conversations: each one is used once before any repeats */
@@ -1592,14 +1602,14 @@ async function flirt(){if(only||chatting||!idle())return;const fresh=EMP.slice(6
  const n=cancel(a),m=cancel(b);a.mode=b.mode="break";if(useCD){b.g.visible=true;b.g.position.set(-17,0,4.2)}
  const r=await Promise.all([at(a,x-.5,z,n,Math.PI/2),at(b,x+.5,z,m,-Math.PI/2)]);if(r[0]&&r[1])await talk(FLIRT().map((t,i)=>[i%2?b:a,t]));
  if(a.seq===n)work(a);if(b.seq===m){if(useCD){if(!itv)b.g.visible=false}else work(b)}chatting=false}
-setInterval(smallTalk,9000);setInterval(flirt,70000);
+every(smallTalk,9000);every(flirt,70000);
 /* CEO walks to the entrance, the car comes to him, he gets in */
 let out=false;
-async function ceoTrip(){if(out||!idle()||!free(BS))return;out=true;const aid_=arrivalId,n=cancel(BS),ok=()=>aid_===arrivalId&&BS.seq===n;BS.mode="out";
- try{talk([[BS,"Client visit. Please bring the car to the entrance."]]);if(!await at(BS,-16.5,4.2,n)||!await at(BS,-20,4.2,n))return;setView("Entry");DR.g.visible=false;
- await drive([[-29.4,-6],[-23.5,-6],[-21.3,-2],[-21.3,3.6]],5);if(!ok()||!await at(BS,-20.4,3.6,n,-Math.PI/2))return;await sleep(800);if(!ok())return;BS.g.visible=false;BS.inside=false;followTarget=bossCar;setView("Follow");
+async function ceoTrip(show){if(out||!idle()||!free(BS))return;out=true;const aid_=arrivalId,n=cancel(BS),ok=()=>aid_===arrivalId&&BS.seq===n;BS.mode="out";
+ try{talk([[BS,"Client visit. Please bring the car to the entrance."]]);if(!await at(BS,-16.5,4.2,n)||!await at(BS,-20,4.2,n))return;if(show)setView("Entry");DR.g.visible=false;
+ await drive([[-29.4,-6],[-23.5,-6],[-21.3,-2],[-21.3,3.6]],5);if(!ok()||!await at(BS,-20.4,3.6,n,-Math.PI/2))return;await sleep(800);if(!ok())return;BS.g.visible=false;BS.inside=false;if(show){followTarget=bossCar;setView("Follow")}
  await drive([[-21.3,3.6],[-23.5,9],[-23.5,19]],4);await sleep(6000);if(!ok())return;
- await drive([[-23.5,19],[-23.5,9],[-21.3,3.6]],5);if(!ok())return;BS.g.visible=true;BS.g.position.set(-20,0,4.2);await enter(BS,n,aid_);setView("All");
+ await drive([[-23.5,19],[-23.5,9],[-21.3,3.6]],5);if(!ok())return;BS.g.visible=true;BS.g.position.set(-20,0,4.2);await enter(BS,n,aid_);if(show)setView("All");
  await drive([[-21.3,3.6],[-23.5,-6],[-29.4,-6]],4);if(aid_===arrivalId)show(DR,-26.5,-7.6,Math.PI/2)}finally{out=false}}
 /* permission and leave, with a colleague covering */
 async function absent(full){const l=EMP.filter(free);if(l.length<3)return;const c=pick(l),h=pick(l.filter(x=>x!==c)),n=cancel(c),aid=arrivalId;
@@ -1623,7 +1633,7 @@ async function closeOffice(){const aid=++arrivalId,live=()=>aid===arrivalId;clos
   for(const [x,z] of [[-23.5,v.z],[-23.5,19]]){while(ok()){const dx=x-m.position.x,dz=z-m.position.z,d=Math.hypot(dx,dz),st=(v.car?7:6)*.03*SPD;
     if(d>.01){m.rotation.y=Math.atan2(dx,dz);const f=Math.min(1,st/d);m.position.x+=dx*f;m.position.z+=dz*f}
     if(!v.car){const a=m.rotation.y;c.g.position.set(m.position.x-Math.sin(a)*.55,.2,m.position.z-Math.cos(a)*.55);c.g.rotation.y=c.ty=a}
-    if(d<=st)break;await new Promise(r=>setTimeout(r,30))}}
+    if(d<=st)break;await new Promise(r=>later(r,30))}}
   if(ok()){m.visible=false;gone();c.seated=false;c.sit=0;c.g.position.y=0}};
  const CFO=EXEC[1],COO=EXEC[2],core=[BS,CFO,COO,MNG,MG],last=[HR,RC,TB,CL1,CL2,CK,SV];
  const staff=P.filter(c=>c.g.visible&&!core.includes(c)&&!last.includes(c)&&![GD,NG,DR].includes(c)&&c.role!=="visitor");
@@ -1642,27 +1652,27 @@ const panel=document.createElement("div");panel.style.cssText="position:fixed;in
 panel.innerHTML="<button>Close</button>"+ST2.map(s=>"<h3>"+s[0]+"</h3><p>"+s[1]+"</p>").join("");document.body.appendChild(panel);panel.firstChild.onclick=()=>panel.style.display="none";
 /* buttons and timers */
 const bar=$("aArr").parentNode;
-[["🏋 Activity",activity],["🚘 CEO trip",ceoTrip],["🕐 Permission",()=>absent(false)],["🌴 Leave",()=>absent(true)],["🖥 Server issue",serverDown],["🌙 Close office",closeOffice],["🥤 Cool drink",()=>drink(false)],["☕ Tea / coffee",()=>drink(true)]].forEach(([t,f])=>{const b=bar.appendChild(document.createElement("button"));b.className=$("aArr").className;b.type="button";b.textContent=t;b.onclick=f});
+[["🏋 Activity",activity],["🚘 CEO trip",ceoTrip],["🕐 Permission",()=>absent(false)],["🌴 Leave",()=>absent(true)],["🖥 Server issue",serverDown],["🌙 Close office",closeOffice],["🥤 Cool drink",()=>drink(false,true)],["☕ Tea / coffee",()=>drink(true,true)]].forEach(([t,f])=>{const b=bar.appendChild(document.createElement("button"));b.className=$("aArr").className;b.type="button";b.textContent=t;b.onclick=f});
 /* story characters act out their stories */
 const PLAY=[
 [["Vikram","Tara"],[[0,"Staying late for swing charts again, Tara.","nod"],[1,"Then whose heart is on your phone?","shake"],[0,"It is not what you think…","shake"],[1,"A stop-loss exists for this. Goodbye.","wave"]]],
 [["Rohan","Aarav","Meera"],[[0,"Five years, ended in one message.","shake"],[1,"Have some tea. I am here.","nod"],[2,"I have cut your position limit. Take it slow.","nod"],[0,"Thank you. Maybe one game of table tennis.","wave"]]],
 [["Arjun","Kabir"],[[0,"I mixed up two orders. Maybe I should resign.","shake"],[1,"Read my old journal. Full of red marks.","nod"],[0,"One lesson a day. I can do that.","nod"],[1,"A bad day is data, not a verdict.","cheer"]]]];
 let playing=false,nextStory=0;
-async function play(k){const [names,lines]=PLAY[k],c=names.map(n=>P.find(q=>q.n===n));
+async function play(k,show){const [names,lines]=PLAY[k],c=names.map(n=>P.find(q=>q.n===n));
  if(playing||!idle()||!c.every(free)){if(!playing)say(B2,GD,names.join(" and ")+" are busy. Try again shortly.",2500);return}
  playing=true;panel.style.display="none";const n=c.map(cancel),ok=()=>c.every((q,i)=>q.seq===n[i]);
- try{c.forEach(q=>q.mode="break");const spot=[[-2.4,12.7],[3,12.7],[8,12.7]][k];setView("Café");
+ try{c.forEach(q=>q.mode="break");const spot=[[-2.4,12.7],[3,12.7],[8,12.7]][k];if(show)setView("Café");
  const r=await Promise.all(c.map((q,i)=>at(q,spot[0]+i*1.1-1,spot[1],n[i],i?-Math.PI/2:Math.PI/2)));
  if(r.every(Boolean))for(const [i,t,e] of lines){if(!ok())break;say(B,c[i],t,3200);emote(c[i],e,2.5);await sleep(3600)}}
- finally{c.forEach((q,i)=>{if(q.seq===n[i])work(q)});playing=false;setView("All")}}
-panel.querySelectorAll("h3").forEach((t,k)=>{const b=document.createElement("button");b.textContent="▶ Act it out";b.style.marginLeft="10px";b.onclick=()=>play(k);t.appendChild(b)});
-setInterval(()=>{if(idle()&&!playing)play(nextStory++%3)},110000);
+ finally{c.forEach((q,i)=>{if(q.seq===n[i])work(q)});playing=false;if(show)setView("All")}}
+panel.querySelectorAll("h3").forEach((t,k)=>{const b=document.createElement("button");b.textContent="▶ Act it out";b.style.marginLeft="10px";b.onclick=()=>play(k,true);t.appendChild(b)});
+every(()=>{if(idle()&&!playing)play(nextStory++%3)},110000);
 /* one "Office stories" button: long stories (acted, with text) and short scenes in turn */
 {const b=[...$("acts").querySelectorAll("button")].find(x=>x.textContent.includes("Office stories")),short=b.onclick;let k=0;
  const card=document.createElement("div");card.style.cssText="position:fixed;left:12px;bottom:12px;z-index:6;width:min(340px,calc(100% - 24px));max-height:45%;overflow:auto;padding:12px 14px;border-radius:12px;background:#0b1020f2;color:#fff;font-size:.85rem;line-height:1.6;display:none";document.body.appendChild(card);
  b.onclick=()=>{if(playing)return;if(arriving)skipArrival();const i=k++%4;if(i===3){card.style.display="none";return short()}
-  const done=play(i);if(!playing){k--;return}card.innerHTML="<b>"+ST2[i][0]+"</b><p>"+ST2[i][1]+"</p><button>Close</button>";card.style.display="block";card.querySelector("button").onclick=()=>card.style.display="none";done.then(()=>setTimeout(()=>{if(!playing)card.style.display="none"},8000))}}
+  const done=play(i,true);if(!playing){k--;return}card.innerHTML="<b>"+ST2[i][0]+"</b><p>"+ST2[i][1]+"</p><button>Close</button>";card.style.display="block";card.querySelector("button").onclick=()=>card.style.display="none";done.then(()=>later(()=>{if(!playing)card.style.display="none"},8000))}}
 /* greetings, the CEO's morning speech, goodbyes */
 const turnTo=(a,b)=>{a.face=a.ty=Math.atan2(b.g.position.x-a.g.position.x,b.g.position.z-a.g.position.z)};
 const HI=deck([["Good morning! 👋","Morning! Have a good day."],["Hello, how are you today?","All good. You?"],["Vanakkam! 🙏","Vanakkam, welcome."],["Morning! You are early.","Beat the traffic today."],["Good to see you.","Same here. Tea later?"],["Happy morning!","Happy morning to you too."]]);
@@ -1683,14 +1693,14 @@ const MKD=deck(MK),known=[...MK.flat(),...Object.values(THINK).flat(),...Object.
 const isMarket=t=>/^➡|\bmarket\b|\bnifty\b|\bvix\b|stop[- ]?loss|\bstops\b|\btrad(e|es|ing)\b|\brisk\b|capital|sideways|profits|green day|red day|\bloss\b|journal/i.test(t)||known.some(k=>t.toLowerCase().includes(k));
 const say0=say;say=function(el,c,txt,ms){if(only&&!isMarket(txt))return;return say0(el,c,txt,ms)};
 async function marketTalk(){if(!only||chatting||!idle())return;const l=shuffle(EMP.filter(c=>free(c)&&c.act==="type"&&!busy(c)));if(l.length<2)return;chatting=true;await talk(MKD().map((t,i)=>[l[i],t]));chatting=false}
-setInterval(marketTalk,7000);
+every(marketTalk,7000);
 const mb=$("acts").appendChild(document.createElement("button")),label=()=>{mb.textContent="📈 Market talk only: "+(only?"on":"off");mb.setAttribute("aria-pressed",only)};label();
 mb.onclick=()=>{only=!only;label();try{localStorage.setItem("marketOnly",only?"1":"0")}catch(e){}if(only){B.style.opacity=B2.style.opacity=0}};
 /* button order, grouped by purpose */
 const order=(id,groups)=>{const el=$(id),all=[...el.querySelectorAll("button")],used=new Set;
  groups.forEach((g,gi)=>{let first=true;g.forEach(k=>{const b=all.find(x=>!used.has(x)&&x.textContent.toLowerCase().includes(k.toLowerCase()));if(!b)return;used.add(b);if(first&&gi)b.style.marginLeft="18px";first=false;b.parentNode.appendChild(b)})})};
-setTimeout(()=>{order("views",[["All","Floor","Follow"],["Parking","Entry","Reception","Lounge"],["CEO","Executive","Meeting","Training","Analysts"],["HR","Washroom","Café","Games","Gym","Smoking"]]);
+later(()=>{order("views",[["All","Floor","Follow"],["Parking","Entry","Reception","Lounge"],["CEO","Executive","Meeting","Training","Analysts"],["HR","Washroom","Café","Games","Gym","Smoking"]]);
 order("acts",[["arrival","Skip"," day","Back to work","Close office"],["Market desk","Reports","Class"],["Lunch","Break time","Activity","Cool drink","coffee","Permission","Leave","CEO trip"],["Staff","Office stories","Long stories","Server issue"],["Market talk","Music","trees","Lite"]])},0);
-setInterval(()=>idle()&&activity(),12000);setInterval(()=>idle()&&ceoTrip(),150000);setInterval(()=>idle()&&absent(Math.random()<.3),80000)}
+every(()=>idle()&&activity(),12000);every(()=>idle()&&ceoTrip(),150000);every(()=>idle()&&absent(Math.random()<.3),80000)}
 </script>
 </body></html>
