@@ -675,7 +675,7 @@ function loop(now){requestAnimationFrame(loop);if(now-lastF<(lite?1000/30:1000/6
  const near=dist<(portrait()?38:30);P.forEach(c=>{const p=scrn(c.g.position.x,2.15*c.g.scale.y,c.g.position.z);p[2]=p[2]&&c.g.visible&&(near||c.role==="boss");place(c.nm,p)});
  LB.forEach(z=>{const p=scrn(z[1],z[2],z[3]);if(!z[0].classList.contains("zone"))p[2]=p[2]&&near;place(z[0],p)});
  const at=cur&&ST[ctx.stationNow];if(at){lamp.position.set(at.x,1.8,at.z);lamp.color.set(at.c)}lamp.intensity+=((at?1.8:0)-lamp.intensity)*dt*4;
- ST.forEach(s=>{if(s.ring.visible)s.ring.scale.setScalar(1+Math.sin(t*4)*.1)});
+ ST.forEach(s=>{if(s.ring.visible)s.ring.scale.setScalar(1+Math.sin(officeT*4)*.1)});
  [[B,bubA],[B2,bub2A]].forEach(a=>{if(a[1]){const p=scrn(a[1].g.position.x,2.5,a[1].g.position.z);a[0].style.left=Math.max(125,Math.min(VW()-125,p[0]))+"px";a[0].style.top=Math.max(190,Math.min(innerHeight*.6,p[1]))+"px"}});
  R.render(S,C)}
 
