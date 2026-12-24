@@ -531,7 +531,7 @@ function skipArrival(){arrivalId++;arriving=false;driving=null;gate=Promise.reso
 const CHAT=[["Did you see the Bank Nifty move?","My stop-loss saved me yesterday.","Coffee first, charts later!"],["VIX is the thing to watch today.","I'm updating the journal tonight.","Who is up for table tennis?"],["Lunch at one?","Read the sector board before deciding.","Small size, clear plan."]];
 const CENTRES=[{x:-2.4,z:12.7},{x:3,z:12.7},{x:8,z:12.7}];
 async function join(c,group,x,z,face,act,sit){const my=cancel(c);c.mode="break";c.group=group;c.speed=1.9;if(await go(c,x,z,face,sit)&&c.seq===my){c.act=act;return true}return false}
-const free4=()=>EMP.filter(c=>c.inside&&!c.gone&&c.mode==="work"&&c!==cur);
+const free4=()=>EMP.filter(c=>c.inside&&!c.gone&&c.mode==="work"&&c!==cur&&!(c.held>now0()));
 const shuffle=a=>a.map(v=>[Math.random(),v]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
 let groupNo=0;
 function chatGroup(n=3){const ms=shuffle(free4()).slice(0,n);if(ms.length<2)return;const ci=groupNo++%3,o=CENTRES[ci],g={kind:"chat",lines:CHAT[ci],ms,until:now0()+28000};
@@ -552,7 +552,7 @@ const THINK={bull:["Momentum looks good 💪","Green everywhere!","Trail that st
 const GUIDE={bull:["Good energy. Book discipline, not excitement.","Nice work. Don't increase size just because it's green.","Trail your stops and stick to the plan."],bear:["Relax. Your stop-loss is there for exactly this.","Breathe. No revenge trades. We protect capital first.","It's one day. Follow the process, I'm with you.","Cut the size, stay calm. Cash is also a position."],calm:["No setup, no trade. Patience pays.","Keep the journal up to date."]};
 const pick=a=>a[Math.random()*a.length|0];
 async function guideTrip(leader){const targets=EMP.filter(c=>c.act==="type"&&c.calm<=0&&c!==cur);if(!targets.length||leader.mode!=="work"||!leader.inside||leader===cur)return;const t=pick(targets),my=cancel(leader);leader.mode="guide";leader.speed=1.8;
- const side=t.home.x>4?-1.1:1.1;if(!await go(leader,t.home.x+side,t.home.z+.2,null)||leader.seq!==my)return;leader.face=Math.atan2(t.g.position.x-leader.g.position.x,t.g.position.z-leader.g.position.z);
+ if(!await goNear(leader,t,my)){if(leader.seq===my)work(leader);return}
  leader.act="guide";say(B,leader,t.n+", "+pick(GUIDE[mood]).replace(/^./,m=>m.toLowerCase()),4200);await sleep(2600);if(leader.seq!==my)return;t.calm=30;emote(t,"nod",1.8);say(B2,t,mood==="bear"?"Thank you sir, feeling better.":"Yes, will do!",2200);await sleep(2400);if(leader.seq===my)work(leader)}
 let thinkT=4,guideT=7,lifeT=18,cycle=0;
 function life(dt){if(arriving)return;const now=now0();groups.slice().forEach(g=>{g.ms=g.ms.filter(c=>c.group===g);if(!g.ms.length)groups=groups.filter(x=>x!==g);else if(now>g.until)disband(g,"Break over. Back to the desks!");else if(g.kind==="chat"&&!running&&Math.random()<dt*.35){const c=pick(g.ms);if(c.act==="chat")0}});
@@ -564,7 +564,7 @@ function life(dt){if(arriving)return;const now=now0();groups.slice().forEach(g=>
 function showResultAndTalk(){}
 async function speak(c,txt,my){B.innerHTML="<b>"+c.n+" · "+c.r+"</b><span></span>";B.style.opacity=1;B.stamp=(B.stamp||0)+1;bubA=c;c.talk=true;for(let n=1;n<=txt.length;n++){if(my!==tok){c.talk=false;return}B.lastChild.textContent=txt.slice(0,n);await sleep(16)}c.talk=false}
 async function visit(i,wf){if(arriving)skipArrival();const my=++tok;B.style.opacity=B2.style.opacity=0;const s=ST[i],c=P[s.w],prev=cur;cur=c;ST.forEach((q,j)=>q.ring.visible=j===i);hud(i,"walking");setView("Follow");followTarget=c.g;
- if(wf&&prev&&prev!==c&&ctx.note){say(B2,prev,"➡ "+c.n+": "+ctx.note);emote(prev,"wave",2)}
+ if(wf&&prev&&prev!==c&&ctx.note){const n=cancel(prev);prev.mode="break";if(await goNear(prev,c,n)&&my===tok){say(B2,prev,"➡ "+c.n+": "+ctx.note);emote(prev,"wave",2);await sleep(2200)}if(prev.seq===n)work(prev);if(my!==tok)return false}
  const sq=cancel(c);c.mode="work";c.inside=true;c.g.visible=true;c.speed=2.6;const ok=await go(c,s.sx,s.sz,s.face,true);if(my!==tok||!ok||c.seq!==sq)return false;c.act="type";
  hud(i,"working");say(B,c,"Checking live data…");let res;
  try{res=await H[i]()}catch(e){res={say:"I can't reach the data server. Run  python server.py  and open http://localhost:5000",rows:[["Server",String(e.message||e),"bad"]],err:1}}
@@ -739,7 +739,7 @@ function newWeek(){week++;calendar();team().forEach(c=>{if(c.notice&&!c.gone&&--
 function scene(kind){const f=free4().filter(c=>!c.notice);
  if(kind){const g={kind:"makeup",ms:shuffle(f.filter(c=>c.fem)).slice(0,2),until:now0()+18000};g.ms.forEach((c,i)=>join(c,g,-16.2+i*1.3,14.7,Math.PI,"makeup"));if(g.ms.length)groups.push(g);return}
  const b=pick(f.filter(c=>!c.fem)),w=pick(f.filter(c=>c.fem));if(!b||!w)return;const g={kind:"flirt",ms:[b,w],until:now0()+17000};groups.push(g);join(w,g,8.9,16,-Math.PI/2,"chat");
- join(b,g,5.9,15.7,Math.PI/2,"chat").then(async ok=>{if(!ok)return;const yes=Math.random()<.6;say(B2,b,pick(["You look lovely today. Coffee after close? ☕","Your chart reading impressed me. Lunch together?"]),3200);await sleep(3600);if(w.group===g)say(B2,w,yes?"Sweet of you 😊 Sure, after market close.":"Thanks, but no. Let's keep it to work.",3200)})}
+ join(b,g,7.9,16,Math.PI/2,"chat").then(async ok=>{if(!ok)return;const yes=Math.random()<.6;say(B2,b,pick(["You look lovely today. Coffee after close? ☕","Your chart reading impressed me. Lunch together?"]),3200);await sleep(3600);if(w.group===g)say(B2,w,yes?"Sweet of you 😊 Sure, after market close.":"Thanks, but no. Let's keep it to work.",3200)})}
 let sc=0;
 function office(dt){if(arriving)return;wt+=dt;if(wt>=WEEK){wt=0;newWeek()}
  funT-=dt;if(funT>0)return;funT=14;if(running)return;if(!strict())play();
@@ -958,7 +958,7 @@ const build1=build;build=function(c){build1(c);if(c.role==="helper"){const b=c.g
 const TB=person("Gopal","Office assistant",23,0xb57c55,0x14100d,false,"helper",{x:3,z:15.8,face:Math.PI});TB.inside=true;TB.g.position.set(3,0,15.8);TB.face=TB.ty=Math.PI;
 let teaT=8;
 async function serve(){const t=pick(EMP.concat(ANL).filter(c=>c.act==="type"&&!c.gone));if(!t)return;const n=cancel(TB);TB.mode="serve";TB.speed=2.2;
- if(!await go(TB,t.home.x+1.2,t.home.z,null,false)||TB.seq!==n)return;TB.face=TB.ty=-Math.PI/2;say(B2,TB,"Chai for you, "+t.n+" ☕",2600);await sleep(2800);
+ if(!await goNear(TB,t,n)){if(TB.seq===n)home(TB);return}say(B2,TB,"Chai for you, "+t.n+" ☕",2600);await sleep(2800);
  if(TB.seq===n)go(TB,TB.home.x,TB.home.z,TB.home.face)}
 function tea(dt){if(arriving||running||talking===TB)return;teaT-=dt;if(teaT<=0){teaT=24;serve()}}
 const eye=document.createElement("button");eye.className="fab";eye.id="eye";eye.textContent="👁";eye.setAttribute("aria-label","Hide or show menus");eye.onclick=()=>document.body.classList.toggle("clean");document.body.appendChild(eye);
@@ -1070,7 +1070,7 @@ async function reports(show){if(reporting||arriving||running||groups.some(g=>g.k
  /* one visit: the junior walks over, speaks, hears the reply, walks back */
  const visit=async(from,to,x,z,face,text,reply)=>{if(my!==tok||from.gone||talking===from||talking===to)return;groups.filter(g=>g.ms.includes(from)||g.ms.includes(to)).forEach(g=>disband(g));
   const g={kind:"report",ms:[from],until:now0()+300000};groups.push(g);if(to.act!=="type")work(to);if(show){setView("Follow");followTarget=from.g}
-  if(await join(from,g,x,z,face,"guide")&&my===tok){await speak(from,to.n+", "+text,my);await sleep(900);if(my===tok){emote(to,"nod",1.5);await speak(to,reply,my);await sleep(900)}}
+  const n=cancel(from);from.mode="break";from.group=g;from.speed=1.9;if(await goNear(from,to,n)&&my===tok){from.act="guide";await speak(from,to.n+", "+text,my);await sleep(900);if(my===tok){emote(to,"nod",1.5);await speak(to,reply,my);await sleep(900)}}
   if(my===tok)B.style.opacity=0;groups=groups.filter(k=>k!==g);if(from.group===g)work(from)};
  try{const team=EMP.concat(ANL).filter(c=>!c.gone&&c.inside&&!c.notice);
   for(let i=0;i<2;i++){const c=team[repN++%team.length];await visit(c,MG,-8.7,-7,0,update(c),"Noted, "+c.n+". I'll add it to the team report.")}
@@ -1261,7 +1261,7 @@ const IDLE={Intraday:["Price against VWAP — checking.","Watching volume at thi
 const POSTS=[[6,8.2,Math.PI/2],[6,7,Math.PI/2],[-3,-9.9,Math.PI],[3,-9.9,Math.PI]];let walkT=6;
 async function analystWalk(){const c=pick(ANL.filter(q=>q.inside&&!q.gone&&q.act==="type"&&q!==talking&&q.mode==="work"));if(!c)return;
  const mate=pick(ANL.filter(q=>q!==c&&!q.gone&&q.act==="type")),spot=mate&&Math.random()<.4?[mate.home.x+1.25,mate.home.z,-Math.PI/2]:pick(POSTS),g={kind:"walk",ms:[c],until:now0()+120000};groups.push(g);
- if(await join(c,g,spot[0],spot[1],spot[2],"guide")){c.talk=true;say(B2,c,deskNews.length&&Math.random()<.5?pick(deskNews):pick(IDLE[c.style]),3400);await sleep(3800);c.talk=false}
+ const near=mate&&spot!==undefined&&spot[0]===mate.home.x+1.25;let there;if(near){const n=cancel(c);c.mode="break";c.group=g;c.speed=1.9;there=await goNear(c,mate,n);if(there)c.act="guide"}else there=await join(c,g,spot[0],spot[1],spot[2],"guide");if(there){c.talk=true;say(B2,c,deskNews.length&&Math.random()<.5?pick(deskNews):pick(IDLE[c.style]),3400);await sleep(3800);c.talk=false}
  groups=groups.filter(k=>k!==g);if(c.group===g)work(c)}
 const step0=step;step=function(dt,t){step0(dt,t);if(arriving||running)return;walkT-=dt;if(walkT<=0){walkT=9;analystWalk()}};
 /* ---------- games need two: a lone player gets a partner, or goes back to work ---------- */
@@ -1526,6 +1526,15 @@ async function runSession(key){const[name,steps]=FLOWS[key],id=++flow;closeTalk(
  const lead=P.find(q=>q.n==="Priya"&&free_(q));if(lead)say(B2,lead,name+" workflow done. Check the summary.",4000);cur=null;setView("All");end()}
 function startFlow(){const k=wfPick==="auto"?autoFlow():wfPick;if(running)return;if(k==="desk"){deskMode();return runFlow()}runSession(k)}
 const visit0=visit;visit=function(i,wf){deskMode();return visit0(i,wf)};
+/* ---------- talk face to face: walk to where the listener really is, not to their chair ---------- */
+async function goNear(a,b,n){for(let tries=0;tries<4;tries++){if(!b.g.visible||a.seq!==n)return false;
+  const q=goalOf(b),from=a.g.position;let best=null,bd=1e9;
+  for(const r of [.9,1.25])for(let i=0;i<12;i++){const t=i*Math.PI/6,x=q.x+Math.sin(t)*r,z=q.z+Math.cos(t)*r;if(!free(...cell(x,z))||crosses(q.x,q.z,x,z))continue;const d=Math.hypot(x-from.x,z-from.z)+r;if(d<bd){bd=d;best=[x,z]}}
+  if(!best||!await go(a,best[0],best[1],null)||a.seq!==n)return false;
+  const dx=b.g.position.x-a.g.position.x,dz=b.g.position.z-a.g.position.z;
+  if(b.g.visible&&!b.path.length&&Math.hypot(dx,dz)<2){a.face=a.ty=Math.atan2(dx,dz);if(!b.seated)b.face=b.ty=Math.atan2(-dx,-dz);b.held=now0()+9000;return true}
+  await sleep(700)}
+ return false}
 /* ---------- personal space: people on their feet never stand or walk inside each other ---------- */
 const SPACE=.6;
 function keepApart(dt){const l=P.filter(c=>c.g.visible&&!c.seated&&c.sit<.35&&!c.pose);
@@ -1538,7 +1547,7 @@ const stepApart=step;step=function(dt,t){stepApart(dt,t);keepApart(dt)};
 $("run").onclick=startFlow;pickFlow("auto",false);every(runLabel,30000);
 </script><script>
 /* ===== office extras ===== */
-{const free=c=>c&&!c.gone&&c.inside&&c.mode==="work"&&c!==cur&&c!==talking;
+{const free=c=>c&&!c.gone&&c.inside&&c.mode==="work"&&c!==cur&&c!==talking&&!(c.held>now0());
 const idle=()=>!arriving&&!running&&!groups.some(g=>g.kind==="meet")&&sim==null;
 const at=async(c,x,z,n,face=0)=>await go(c,x,z,face)&&c.seq===n;
 /* gym (max 4), one first-aid bed with one helper, call room */
@@ -1611,7 +1620,8 @@ async function talk(lines){for(const [c,t] of lines){const n=c.seq;say(B2,c,t,30
 const DESK=deck([["Did you eat?","Not yet. Ten more minutes."],["Can you check my numbers once?","Send it. Second row looks odd already.","Ha, you are right. Fixing."],["Who took my charger?","Check near the printer.","Found it. Sorry!"],["How was the weekend?","Cousin's wedding. I slept four hours.","Coffee is on me then."],["This mail is from the client?","Yes, reply before lunch."],["Traffic was terrible today.","Same. The signal near the flyover again."],["Are you free at three?","Till three thirty, yes.","Good, let us review the journal."],["My screen froze again.","Tell Imran before he goes for tea."],["Biryani or meals today?","Meals. I am being disciplined.","You said that yesterday!"],["Did the report go?","Sent, and copied you."],["I am nervous about the review.","Show what you learned. That is enough."],["It may rain this evening.","Then I am leaving on time."]]);
 const FLIRT=deck([["First week? You look less lost than I did.","Thanks. I am only pretending.","Pretend over coffee sometime? No pressure.","Maybe. After my training."],["That colour suits you.","Oh, thank you!","I will stop there before HR hears.","Good idea. She is right behind you."],["I can show you where the good tea is.","Is that your best line?","It is my only line.","Fine, one tea."],["Lunch today, if you like?","I have plans, sorry.","No problem at all. Welcome aboard."]]);
 let chatting=false,flirts=0;
-async function smallTalk(){if(only||chatting||!idle())return;const l=shuffle(EMP.filter(c=>free(c)&&c.act==="type"&&!busy(c)));if(l.length<2)return;chatting=true;await talk(DESK().map((t,i)=>[l[i%2],t]));chatting=false}
+async function smallTalk(){if(only||chatting||!idle())return;const l=shuffle(EMP.filter(c=>free(c)&&c.act==="type"&&!busy(c)));if(l.length<2)return;await visitTalk(l[0],l[1],DESK())}
+async function visitTalk(a,b,lines){chatting=true;const n=cancel(b);b.mode="break";try{if(await goNear(b,a,n)){b.act="chat";await talk(lines.map((t,i)=>[i%2?a:b,t]))}}finally{if(b.seq===n)work(b);chatting=false}}
 async function flirt(){if(only||chatting||!idle())return;const fresh=EMP.slice(6).filter(free),old=EMP.slice(0,6).filter(free);if(!old.length)return;
  const useCD=!itv&&(flirts%2===0||!fresh.length),b=useCD?CD:pick(fresh);if(!b)return;const a=pick(old),[x,z]=flirts++%2?[-30.8,15]:[-13,3];chatting=true;
  const n=cancel(a),m=cancel(b);a.mode=b.mode="break";if(useCD){b.g.visible=true;b.g.position.set(-17,0,4.2)}
@@ -1620,15 +1630,15 @@ async function flirt(){if(only||chatting||!idle())return;const fresh=EMP.slice(6
 every(smallTalk,9000);every(flirt,70000);
 /* CEO walks to the entrance, the car comes to him, he gets in */
 let out=false;
-async function ceoTrip(show){if(out||!idle()||!free(BS))return;out=true;const aid_=arrivalId,n=cancel(BS),ok=()=>aid_===arrivalId&&BS.seq===n;BS.mode="out";
- try{talk([[BS,"Client visit. Please bring the car to the entrance."]]);if(!await at(BS,-16.5,4.2,n)||!await at(BS,-20,4.2,n))return;if(show)setView("Entry");DR.g.visible=false;
- await drive([[-29.4,-6],[-23.5,-6],[-21.3,-2],[-21.3,3.6]],5);if(!ok()||!await at(BS,-20.4,3.6,n,-Math.PI/2))return;await sleep(800);if(!ok())return;BS.g.visible=false;BS.inside=false;if(show){followTarget=bossCar;setView("Follow")}
+async function ceoTrip(watch){if(out||!idle()||!free(BS))return;out=true;const aid_=arrivalId,n=cancel(BS),ok=()=>aid_===arrivalId&&BS.seq===n;BS.mode="out";
+ try{talk([[BS,"Client visit. Please bring the car to the entrance."]]);if(!await at(BS,-16.5,4.2,n)||!await at(BS,-20,4.2,n))return;if(watch)setView("Entry");DR.g.visible=false;
+ await drive([[-29.4,-6],[-23.5,-6],[-21.3,-2],[-21.3,3.6]],5);if(!ok()||!await at(BS,-20.4,3.6,n,-Math.PI/2))return;await sleep(800);if(!ok())return;BS.g.visible=false;BS.inside=false;if(watch){followTarget=bossCar;setView("Follow")}
  await drive([[-21.3,3.6],[-23.5,9],[-23.5,19]],4);await sleep(6000);if(!ok())return;
- await drive([[-23.5,19],[-23.5,9],[-21.3,3.6]],5);if(!ok())return;BS.g.visible=true;BS.g.position.set(-20,0,4.2);await enter(BS,n,aid_);if(show)setView("All");
+ await drive([[-23.5,19],[-23.5,9],[-21.3,3.6]],5);if(!ok())return;BS.g.visible=true;BS.g.position.set(-20,0,4.2);await enter(BS,n,aid_);if(watch)setView("All");
  await drive([[-21.3,3.6],[-23.5,-6],[-29.4,-6]],4);if(aid_===arrivalId)show(DR,-26.5,-7.6,Math.PI/2)}finally{out=false}}
 /* permission and leave, with a colleague covering */
-async function absent(full){const l=EMP.filter(free);if(l.length<3)return;const c=pick(l),h=pick(l.filter(x=>x!==c)),n=cancel(c),aid=arrivalId;
- say(B,c,full?"I am on leave. My work is handed over.":"Permission for one hour, please.",3000);say(B2,h,"No problem, I will cover "+c.n+"'s work.",3000);c.mode="leave";c.gone=true;
+async function absent(full){const l=EMP.filter(free);if(l.length<3)return;const c=pick(l),h=pick(l.filter(x=>x!==c)),n=cancel(c),aid=arrivalId;c.mode="leave";if(!await goNear(c,h,n)){if(c.seq===n)work(c);return}
+ say(B,c,full?"I am on leave. My work is handed over.":"Permission for one hour, please.",3000);say(B2,h,"No problem, I will cover "+c.n+"'s work.",3000);c.gone=true;await sleep(3200);
  if(await at(c,-16.5,4.2,n)&&await at(c,-20,8,n)){c.g.visible=false;c.inside=false}
  await sleep(full?90000:30000);c.gone=false;if(aid!==arrivalId||c.seq!==n)return;c.g.visible=true;c.inside=true;work(c)}
 setInterval(()=>api("/api/status").catch(serverDown),20000);
@@ -1698,17 +1708,17 @@ const verify0=verify;verify=async function(c,my,aid){const morning=arriving;awai
  if(c===BS){if(spoke===aid)return;spoke=aid;const team=P.filter(q=>q!==BS&&q.inside&&q.g.visible&&q.role!=="visitor");team.forEach(q=>turnTo(q,BS));turnTo(BS,RC);setView("Entry");
   for(const t of ["Good morning, team! Thank you for being here. 🙏","Yesterday is closed. Today we follow the plan and protect capital.","Help each other, ask questions, stay disciplined. Let us do great work! 💪"]){if(!ok())return;say(B,BS,t,3600);emote(BS,"wave",2);await sleep(3700)}
   team.forEach(q=>{emote(q,"cheer",1.5);q.face=q.ty=q.home.face});return}
- const p=[RC,HR,lastIn].find(q=>q&&q!==c&&q.inside&&q.g.visible);lastIn=c;if(!p||Math.random()>=WISH)return;const[x,y]=HI();turnTo(c,p);turnTo(p,c);emote(c,"wave",1.2);say(B,c,x,1800);await sleep(900);if(!ok())return;emote(p,"nod",1.2);say(B2,p,y,1500);await sleep(900);p.face=p.ty=p.home.face};
+ const p=[lastIn,RC].find(q=>q&&q!==c&&q.inside&&q.g.visible&&Math.hypot(q.g.position.x-c.g.position.x,q.g.position.z-c.g.position.z)<5.5);lastIn=c;if(!p||Math.random()>=WISH)return;const[x,y]=HI();turnTo(c,p);turnTo(p,c);emote(c,"wave",1.2);say(B,c,x,1800);await sleep(900);if(!ok())return;emote(p,"nod",1.2);say(B2,p,y,1500);await sleep(900);p.face=p.ty=p.home.face};
 const BYE={bull:deck(["Green day! Good work, everyone. Bye! 📈","Nice market today. No overconfidence tomorrow. Bye!","Profits booked, heading home happy."]),bear:deck(["Tough red day. We kept our stops. Rest well. 📉","Market fell, we stayed calm. See you tomorrow.","Do not carry the loss home. Good night."]),calm:deck(["Quiet sideways day. Patience paid. Bye!","No big move today. Journal is done, see you.","Flat market, early dinner. Good night."])};
 async function goodbye(c){if(Math.random()>=WISH)return;const l=P.filter(q=>q!==c&&q.g.visible&&q.mode!=="exit"&&q.role!=="visitor"),d=q=>Math.hypot(q.g.position.x-c.g.position.x,q.g.position.z-c.g.position.z),p=l.sort((a,b)=>d(a)-d(b))[0];
- if(p){turnTo(c,p);turnTo(p,c)}emote(c,"wave",1.5);say(B,c,BYE[mood](),2000);await sleep(1100);if(p){emote(p,"wave",1.2);say(B2,p,pick(["Bye, take care! 👋","See you tomorrow.","Good night, drive safe."]),1500)}await sleep(900)}
+ const near=p&&await goNear(c,p,c.seq);if(near)turnTo(c,p);emote(c,"wave",1.5);say(B,c,BYE[mood](),2000);await sleep(1100);if(near){emote(p,"wave",1.2);say(B2,p,pick(["Bye, take care! 👋","See you tomorrow.","Good night, drive safe."]),1500)}await sleep(900)}
 /* setting: market talk only */
 let only=false;try{only=localStorage.getItem("marketOnly")==="1"}catch(e){}
 const MK=[["Where is Nifty now?","Near the morning level. Waiting for a clear break."],["How is Bank Nifty looking?","Range-bound. No trade until it breaks."],["Did you check India VIX?","Yes, sizing my position to match it."],["Which sector is leading?","Check the sector board before you choose."],["Is your stop-loss placed?","Placed before the entry, always."],["Any F&O ban stocks today?","Verify the list before you plan the trade."],["Volume on that breakout?","Weak so far. I will wait for confirmation."],["What is the risk on this trade?","Within our limit. Journal is updated."]];
 const MKD=deck(MK),known=[...MK.flat(),...Object.values(THINK).flat(),...Object.values(GUIDE).flat()].map(t=>t.toLowerCase());
 const isMarket=t=>/^➡|\bmarket\b|\bnifty\b|\bvix\b|stop[- ]?loss|\bstops\b|\btrad(e|es|ing)\b|\brisk\b|capital|sideways|profits|green day|red day|\bloss\b|journal/i.test(t)||known.some(k=>t.toLowerCase().includes(k));
 const say0=say;say=function(el,c,txt,ms){if(only&&!isMarket(txt))return;return say0(el,c,txt,ms)};
-async function marketTalk(){if(!only||chatting||!idle())return;const l=shuffle(EMP.filter(c=>free(c)&&c.act==="type"&&!busy(c)));if(l.length<2)return;chatting=true;await talk(MKD().map((t,i)=>[l[i],t]));chatting=false}
+async function marketTalk(){if(!only||chatting||!idle())return;const l=shuffle(EMP.filter(c=>free(c)&&c.act==="type"&&!busy(c)));if(l.length<2)return;await visitTalk(l[0],l[1],MKD())}
 every(marketTalk,7000);
 const mb=$("acts").appendChild(document.createElement("button")),label=()=>{mb.textContent="📈 Market talk only: "+(only?"on":"off");mb.setAttribute("aria-pressed",only)};label();
 mb.onclick=()=>{only=!only;label();try{localStorage.setItem("marketOnly",only?"1":"0")}catch(e){}if(only){B.style.opacity=B2.style.opacity=0}};
