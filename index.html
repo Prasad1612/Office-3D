@@ -492,7 +492,13 @@ function showResult(i,res){HIST[i]=res;viewI=i;navState();$("hp").textContent=re
 const B=$("bub"),B2=$("bub2");let bubA=null,bub2A=null,tok=0,running=false,cur=null,lastI=null,day=today();
 function say(el,c,txt,ms){el.innerHTML="<b>"+c.n+" · "+c.r+"</b><span></span>";el.lastChild.textContent=txt;el.style.opacity=1;if(el===B)bubA=c;else bub2A=c;c.talk=true;const stamp=el.stamp=(el.stamp||0)+1;later(()=>{c.talk=false;if(el.stamp===stamp)el.style.opacity=0},ms||3200)}
 function walk(c,path,face,sit){c.seated=false;return new Promise(res=>{if(c.arr)c.arr(false);c.arr=v=>{if(v)c.seated=!!sit;res(v)};c.path=path;c.face=face})}
-const go=(c,x,z,face,sit)=>walk(c,findPath(c.g.position.x,c.g.position.z,x,z),face,sit);
+/* one person per standing spot: if someone is there (or heading there), stop beside them */
+const goalOf=o=>o.path.length?o.path[o.path.length-1]:o.g.position;
+function openSpot(c,x,z){const taken=(a,b)=>P.some(o=>{if(o===c||!o.g.visible)return false;const q=goalOf(o);return Math.hypot(q.x-a,q.z-b)<.65});
+ if(!taken(x,z))return[x,z];
+ for(const r of [.75,1.1,1.5])for(let i=0;i<8;i++){const t=(i+c.idx)*.785,a=x+Math.sin(t)*r,b=z+Math.cos(t)*r;if(free(...cell(a,b))&&!crosses(x,z,a,b)&&!taken(a,b))return[a,b]}
+ return[x,z]}
+const go=(c,x,z,face,sit)=>{if(!sit)[x,z]=openSpot(c,x,z);return walk(c,findPath(c.g.position.x,c.g.position.z,x,z),face,sit)};
 function stop(c){if(c.arr){const fn=c.arr;c.arr=null;fn(false)}c.path=[]}
 function emote(c,type,sec){c.em=type;c.emT=sec}
 function cancel(c){c.seq++;stop(c);c.act=null;c.group=null;c.talk=false;return c.seq}
@@ -1520,6 +1526,15 @@ async function runSession(key){const[name,steps]=FLOWS[key],id=++flow;closeTalk(
  const lead=P.find(q=>q.n==="Priya"&&free_(q));if(lead)say(B2,lead,name+" workflow done. Check the summary.",4000);cur=null;setView("All");end()}
 function startFlow(){const k=wfPick==="auto"?autoFlow():wfPick;if(running)return;if(k==="desk"){deskMode();return runFlow()}runSession(k)}
 const visit0=visit;visit=function(i,wf){deskMode();return visit0(i,wf)};
+/* ---------- personal space: people on their feet never stand or walk inside each other ---------- */
+const SPACE=.6;
+function keepApart(dt){const l=P.filter(c=>c.g.visible&&!c.seated&&c.sit<.35&&!c.pose);
+ const nudge=(c,dx,dz)=>{const p=c.g.position,x=p.x+dx,z=p.z+dz;if(free(...cell(x,z))&&!crosses(p.x,p.z,x,z)&&(p.x+18)*(x+18)>0){p.x=x;p.z=z}};
+ for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){const a=l[i],b=l[j];let dx=b.g.position.x-a.g.position.x,dz=b.g.position.z-a.g.position.z,d=Math.hypot(dx,dz);
+  if(d>=SPACE)continue;if(d<.01){dx=Math.sin(a.idx);dz=Math.cos(a.idx);d=0}else{dx/=d;dz/=d}
+  const k=Math.min((SPACE-d)/2,dt*1.6),side=(a.path.length||b.path.length)?k*.8:0;
+  nudge(a,-dx*k-dz*side,-dz*k+dx*side);nudge(b,dx*k+dz*side,dz*k-dx*side)}}
+const stepApart=step;step=function(dt,t){stepApart(dt,t);keepApart(dt)};
 $("run").onclick=startFlow;pickFlow("auto",false);every(runLabel,30000);
 </script><script>
 /* ===== office extras ===== */
