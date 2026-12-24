@@ -587,20 +587,32 @@ async function meeting(){if(arriving)skipArrival();running=false;setRun();const 
 const VIEWS={All:[0,3,66],Floor:[0,-3,26],Entry:[-21,4,19],CEO:[19.75,-9,13],Meeting:[13.5,6.5,13],Games:[13,14.5,12],"Café":[3,14.5,14],Follow:[0,0,17],Parking:[-28,0,21],Reception:[-13,0,13],Lounge:[-14,-8,13],Washroom:[-14,15.8,11],HR:[-14,9,11],Smoking:[-30.8,15.8,11],Analysts:[-1.5,8,16]};
 const VW=()=>innerWidth-(innerWidth>700&&document.body.classList.contains("chat")&&!document.body.classList.contains("clean")?320:0);
 const portrait=()=>VW()<innerHeight;
-let az=innerWidth<innerHeight?.25:.55,el=innerWidth<innerHeight?.85:.72,dist=50,view="All",followTarget=null;const tg=new T.Vector3(-6,.8,0),goal={x:-6,z:0,d:0};
+let az=.55,el=.72,dist=50,view="All",followTarget=null;const tg=new T.Vector3(-6,.8,0),goal={x:-6,z:0,d:0};
 function fitDist(){const c=new T.PerspectiveCamera(42,VW()/innerHeight,1,500),v=new T.Vector3(),maxY=document.body.classList.contains("clean")?.9:.62;
  for(let d=30;d<140;d+=2){c.position.set(2.5+d*Math.cos(el)*Math.sin(az),.8+d*Math.sin(el),3+d*Math.cos(el)*Math.cos(az));c.lookAt(2.5,.8,3);c.updateMatrixWorld();
   if([-18,23].every(x=>[-12,18].every(z=>{v.set(x,0,z).project(c);return Math.abs(v.x)<.9&&Math.abs(v.y)<maxY})))return d}return 140}
-function setView(n){view=n;goal.x=VIEWS[n][0];goal.z=VIEWS[n][1];goal.d=VIEWS[n][2]*(portrait()?1.55:1);if(n!=="Follow")followTarget=null;if(n==="All"){goal.x=2.5;goal.d=fitDist()}[...$("views").children].forEach(b=>b.classList.toggle("on",b.textContent===n))}
+/* phone: fit the whole office into the free space between the top buttons and the bottom panel */
+let held=false; /* true after Reset: the office stays put until you tap something else */
+function fitMobile(){const W=VW(),H=innerHeight,clean=document.body.classList.contains("clean"),hud=$("hud");
+ let top=8,bot=H-8;const left=4,right=W-4;
+ if(!clean){top=document.querySelector(".top").getBoundingClientRect().bottom+6;if(hud.offsetHeight)bot=hud.getBoundingClientRect().top-6}
+ if(bot-top<H*.3)bot=top+H*.3;
+ const c=new T.PerspectiveCamera(42,W/H,1,500),v=new T.Vector3();let d=30,x0,x1,y0,y1;
+ for(;d<=260;d+=1){c.position.set(2.5+d*Math.cos(el)*Math.sin(az),.8+d*Math.sin(el),3+d*Math.cos(el)*Math.cos(az));c.lookAt(2.5,.8,3);c.updateMatrixWorld();x0=y0=1e9;x1=y1=-1e9;
+  for(const x of [-18,23])for(const z of [-12,18])for(const y of [0,2.6]){v.set(x,y,z).project(c);const px=(v.x+1)/2*W,py=(1-v.y)/2*H;x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,py);y1=Math.max(y1,py)}
+  if(x1-x0<=right-left&&y1-y0<=bot-top)break}
+ C.setViewOffset(W,H,(x0+x1)/2-(left+right)/2,(y0+y1)/2-(top+bot)/2,W,H);return Math.min(d,260)}
+const phone=()=>VW()<innerHeight||innerHeight<500;
+function setView(n){if(held&&n!=="All")return;view=n;if(!(n==="All"&&phone()))C.clearViewOffset();goal.x=VIEWS[n][0];goal.z=VIEWS[n][1];goal.d=VIEWS[n][2]*(portrait()?1.55:1);if(n!=="Follow")followTarget=null;if(n==="All"){goal.x=2.5;goal.d=phone()?fitMobile():fitDist();if(phone()){tg.x=goal.x;tg.z=goal.z;dist=goal.d}}[...$("views").children].forEach(b=>b.classList.toggle("on",b.textContent===n))}
 Object.keys(VIEWS).forEach(n=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>setView(n);$("views").appendChild(b)});
 /* ---------- input ---------- */
 const ptr=new Map(),V=new T.Vector3(),rc=new T.Raycaster(),ndc=new T.Vector2();let down=null,selA=null;
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);down={x:e.clientX,y:e.clientY,t:Date.now(),n:ptr.size}};
 function manual(){goal.d=0;followTarget=null}
 cv.onpointermove=e=>{if(!ptr.has(e.pointerId))return;const o=ptr.get(e.pointerId),dx=e.clientX-o[0],dy=e.clientY-o[1];
- if(ptr.size===1){az-=dx*.006;el=Math.max(.3,Math.min(1.3,el+dy*.004))}else{const q=[...ptr.entries()].find(a=>a[0]!==e.pointerId)[1],d0=Math.hypot(o[0]-q[0],o[1]-q[1]),d1=Math.hypot(e.clientX-q[0],e.clientY-q[1]);if(Math.hypot(dx,dy)>0){const k=dist*.0007;goal.x=tg.x-(Math.cos(az)*dx+Math.sin(az)*dy)*k;goal.z=tg.z-(-Math.sin(az)*dx+Math.cos(az)*dy)*k;tg.x=goal.x;tg.z=goal.z;manual()}if(d1>10)dist=Math.max(7,Math.min(140,dist*d0/d1))}ptr.set(e.pointerId,[e.clientX,e.clientY])};
+ if(ptr.size===1){az-=dx*.006;el=Math.max(.3,Math.min(1.3,el+dy*.004))}else{const q=[...ptr.entries()].find(a=>a[0]!==e.pointerId)[1],d0=Math.hypot(o[0]-q[0],o[1]-q[1]),d1=Math.hypot(e.clientX-q[0],e.clientY-q[1]);if(Math.hypot(dx,dy)>0){const k=dist*.0007;goal.x=Math.max(-34,Math.min(24,tg.x-(Math.cos(az)*dx+Math.sin(az)*dy)*k));goal.z=Math.max(-14,Math.min(20,tg.z-(-Math.sin(az)*dx+Math.cos(az)*dy)*k));tg.x=goal.x;tg.z=goal.z;manual()}if(d1>10)dist=Math.max(7,Math.min(260,dist*d0/d1))}ptr.set(e.pointerId,[e.clientX,e.clientY])};
 cv.onpointerup=e=>{ptr.delete(e.pointerId);if(down&&down.n===1&&Date.now()-down.t<450&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<8)tap(e.clientX,e.clientY);down=null};cv.onpointercancel=e=>ptr.delete(e.pointerId);
-cv.onwheel=e=>{goal.d=0;dist=Math.max(7,Math.min(140,dist+e.deltaY*.02))};
+cv.onwheel=e=>{goal.d=0;dist=Math.max(7,Math.min(260,dist+e.deltaY*.02))};
 function tapPerson(c){if(c.role==="visitor"){say(B2,c,"Just reading while I wait. 📰",2500);return}if(!arriving){talk(c);return}selA=c;if(c===GD){emote(c,"salute",2);say(B2,c,"All clear, sir. Gate is secure.");return}if(c===DR){say(B2,c,"Car is ready whenever sir needs it.");return}
  if(arriving){say(B2,c,"On my way in, sir!");return}
  if(c.group){disband(c.group,"Sure sir, getting back to work. 👍");return}
@@ -677,7 +689,7 @@ function loop(now){requestAnimationFrame(loop);if(now-lastF<(lite?1000/30:1000/6
  if(view==="Follow"&&followTarget){goal.x=followTarget.position.x;goal.z=followTarget.position.z}
  const k=Math.min(1,dt*2.5);tg.x+=(goal.x-tg.x)*k;tg.z+=(goal.z-tg.z)*k;if(goal.d){dist+=(goal.d-dist)*k}
  C.position.set(tg.x+dist*Math.cos(el)*Math.sin(az),tg.y+dist*Math.sin(el),tg.z+dist*Math.cos(el)*Math.cos(az));C.lookAt(tg);
- const nz=Math.max(1.5,dist*.2);if(Math.abs(C.near-nz)>.2){C.near=nz;C.updateProjectionMatrix()}
+ const nz=Math.max(1.5,dist*.2),fz=Math.max(220,dist+90);S.fog.near=Math.max(135,dist+40);S.fog.far=S.fog.near+95;if(Math.abs(C.near-nz)>.2||Math.abs(C.far-fz)>1){C.near=nz;C.far=fz;C.updateProjectionMatrix()}
  const near=dist<(portrait()?38:30);P.forEach(c=>{const p=scrn(c.g.position.x,2.15*c.g.scale.y,c.g.position.z);p[2]=p[2]&&c.g.visible&&(near||c.role==="boss");place(c.nm,p)});
  LB.forEach(z=>{const p=scrn(z[1],z[2],z[3]);if(!z[0].classList.contains("zone"))p[2]=p[2]&&near;place(z[0],p)});
  const at=cur&&ST[ctx.stationNow];if(at){lamp.position.set(at.x,1.8,at.z);lamp.color.set(at.c)}lamp.intensity+=((at?1.8:0)-lamp.intensity)*dt*4;
@@ -1137,9 +1149,14 @@ function setChat(on,keep){document.body.classList.toggle("chat",on);if(keep)pref
 chatB.onclick=()=>setChat(!document.body.classList.contains("chat"),true);$("hide").onclick=()=>setChat(false,true);
 $("clr").onclick=()=>{if(!confirm("Delete all saved chat lines?"))return;LOG=[];list.textContent="";count();save()};
 eye.onclick=()=>{document.body.classList.toggle("clean");size();if(portrait())resetView()};
-function resetView(){az=portrait()?.25:.55;el=portrait()?.85:.72;selA=null;setView("All")}
+function resetView(){az=.55;el=.72;selA=null;followTarget=null;held=true;setView("All");tg.x=goal.x;tg.z=goal.z;dist=goal.d}
+/* any other tap releases the hold, so view buttons and actions work as before */
+addEventListener("pointerdown",e=>{if(!e.target.closest("#rst,#pz,#eye,#padb,#pad,.zoom"))held=false},true);
+addEventListener("click",e=>{if(!e.target.closest("#rst,#pz,#eye,#padb,#pad,.zoom"))held=false},true);
+/* refit when the header or bottom panel changes height */
+{const ro=new ResizeObserver(()=>{if(view==="All"&&goal.d&&phone())setView("All")});ro.observe(document.querySelector(".top"));ro.observe($("hud"))}
 function turn(a,b){az+=a;el=Math.max(.3,Math.min(1.3,el+b))}
-function zoomBy(k){goal.d=0;dist=Math.max(7,Math.min(140,dist*k))}
+function zoomBy(k){goal.d=0;dist=Math.max(7,Math.min(260,dist*k))}
 function pan(dx,dy){const k=dist*.0014;goal.x=Math.max(-34,Math.min(24,tg.x-(Math.cos(az)*dx+Math.sin(az)*dy)*k));goal.z=Math.max(-14,Math.min(20,tg.z-(-Math.sin(az)*dx+Math.cos(az)*dy)*k));tg.x=goal.x;tg.z=goal.z;manual()}
 {const pad=document.createElement("div");pad.id="pad";pad.hidden=true;
 [["↺","Rotate left",()=>turn(-.08,0)],["▲","Move up",()=>pan(0,30)],["↻","Rotate right",()=>turn(.08,0)],
@@ -1166,8 +1183,8 @@ const show=()=>{const t=PAUSED?"Resume office":"Pause office";b.textContent=PAUS
 b.onclick=()=>{PAUSED=!PAUSED;show()};show();document.body.appendChild(b)}
 LOG.forEach(row);count();setChat(pref("to_chatopen")?pref("to_chatopen")==="1":innerWidth>700);
 /* ---------- desktop zoom buttons ---------- */
-{const z=document.createElement("div");z.className="zoom";[["+","Zoom in",()=>dist*=.8],["−","Zoom out",()=>dist*=1.25],["⌂","Reset view",()=>{az=.55;el=.72;setView("All")}]].forEach(([t,l,fn])=>{const b=document.createElement("button");b.textContent=t;b.title=l;b.setAttribute("aria-label",l);b.onclick=()=>{if(t!=="⌂")goal.d=0;fn();dist=Math.max(7,Math.min(140,dist))};z.appendChild(b)});document.body.appendChild(z)}
-addEventListener("keydown",e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==="+"||e.key==="="){goal.d=0;dist=Math.max(7,dist*.85)}if(e.key==="-"){goal.d=0;dist=Math.min(140,dist*1.18)}});
+{const z=document.createElement("div");z.className="zoom";[["+","Zoom in",()=>dist*=.8],["−","Zoom out",()=>dist*=1.25],["⌂","Reset view",()=>{az=.55;el=.72;setView("All")}]].forEach(([t,l,fn])=>{const b=document.createElement("button");b.textContent=t;b.title=l;b.setAttribute("aria-label",l);b.onclick=()=>{if(t!=="⌂")goal.d=0;fn();dist=Math.max(7,Math.min(260,dist))};z.appendChild(b)});document.body.appendChild(z)}
+addEventListener("keydown",e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==="+"||e.key==="="){goal.d=0;dist=Math.max(7,dist*.85)}if(e.key==="-"){goal.d=0;dist=Math.min(260,dist*1.18)}});
 new MutationObserver(()=>document.body.classList.toggle("talking",$("npc").style.display==="block")).observe($("npc"),{attributes:true,attributeFilter:["style"]});
 /* ---------- position-based talk box ---------- */
 const RL={backtest:"Rule test",sentiment:"Market sentiment",tradeplan:"Trade plan",counter:"Counter trade",gap:"Gap up / down",basis:"Spot vs future",fiidii:"FII / DII",ban:"Ban & MWPL",events:"Events today",preopen:"Pre-open F&O",breadth:"Market stats",active:"Most active",extremes:"52W & block deals",
